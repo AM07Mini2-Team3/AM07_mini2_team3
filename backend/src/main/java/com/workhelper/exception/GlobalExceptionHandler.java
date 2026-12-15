@@ -2,6 +2,9 @@ package com.workhelper.exception;
 
 import com.workhelper.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -103,11 +106,17 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ApiResponse<Void>> createErrorResponse(
             ErrorCode errorCode
     ) {
-        return ResponseEntity
-                .status(errorCode.getHttpStatus())
-                .body(ApiResponse.error(
-                        errorCode.name(),
-                        errorCode.getMessage()
-                ));
+        ResponseEntity.BodyBuilder response =
+                ResponseEntity.status(errorCode.getHttpStatus());
+
+        // HTTP 401 응답에 Bearer 인증 헤더 추가
+        if (errorCode.getHttpStatus() == HttpStatus.UNAUTHORIZED) {
+            response.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        }
+
+        return response.body(ApiResponse.error(
+                errorCode.name(),
+                errorCode.getMessage()
+        ));
     }
 }
