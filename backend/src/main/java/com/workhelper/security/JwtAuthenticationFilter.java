@@ -45,7 +45,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 )
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            String token = authHeader.substring(BEARER_PREFIX.length());
+            // 토큰 앞뒤의 불필요한 공백 제거
+            String token = authHeader
+                    .substring(BEARER_PREFIX.length())
+                    .trim();
 
             authenticate(request, token);
         }
