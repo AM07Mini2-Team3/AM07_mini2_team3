@@ -109,7 +109,9 @@ docker compose up -d
 docker compose ps
 ```
 
-두 데이터베이스는 `localhost:3306` (MariaDB) 및 `localhost:5432` (PostgreSQL)에서만 접근할 수 있습니다. Compose는 로컬 개발용 기본 계정과 비밀번호를 사용하므로 운영 환경에서 재사용하지 마세요. 데이터는 Docker named volume에 보관되며, 컨테이너를 중지할 때는 `docker compose down`을 사용합니다. 데이터까지 삭제하는 `docker compose down -v`는 주의해서 실행하세요.
+두 데이터베이스는 기본적으로 `localhost:3306` (MariaDB) 및 `localhost:5432` (PostgreSQL)에서 접근합니다. 이 PC에서만 MariaDB 호스트 포트를 `3307`로 사용하려면 `.env`의 `DB_PORT`를 `3307`, `DB_URL`을 `jdbc:mariadb://localhost:3307/workhelper`로 설정하세요. `.env.example`은 팀 공통 기본값 `3306`을 유지합니다. 백엔드는 `backend/` 폴더에서 실행하면 루트 `.env`를 자동으로 읽습니다. Compose는 로컬 개발용 기본 계정과 비밀번호를 사용하므로 운영 환경에서 재사용하지 마세요. 데이터는 Docker named volume에 보관되며, 컨테이너를 중지할 때는 `docker compose down`을 사용합니다. 데이터까지 삭제하는 `docker compose down -v`는 주의해서 실행하세요.
+
+이미지 다운로드 중 `context deadline exceeded`가 나오면 Docker Hub 연결이 시간 초과된 것입니다. 네트워크가 안정된 뒤 `docker compose pull mariadb`를 다시 실행하고, 완료되면 `docker compose up -d`를 실행하세요. 계속 실패하면 Docker Desktop을 재시작하고 VPN·프록시·방화벽의 Docker Hub 접근을 확인하세요. 데이터 볼륨을 지울 필요는 없습니다.
 
 ### Backend 컴파일
 
@@ -129,8 +131,19 @@ cd backend
 
 `BUILD SUCCESS`가 출력되면 정상적으로 컴파일된 상태입니다.
 
-> 현재 공통 프로젝트 구조 및 컴파일 환경이 구성되어 있습니다.
-> Compose는 로컬 데이터베이스만 제공하며, 애플리케이션의 DB 연결 설정과 서버 실행 및 통합 테스트 방법은 아직 구성되지 않았습니다.
+### 데이터베이스 및 도메인 구성
+
+- 직원 및 부서 데이터는 MariaDB에 저장하고, AI 문서 벡터는 PostgreSQL(pgvector)에 저장합니다.
+- `spring.datasource.*`는 MariaDB, `app.datasource.vector.*`는 pgvector 연결 설정입니다. 벡터 저장소에는 별도의 `JdbcTemplate`을 주입하여 JPA 기본 데이터소스와 혼용되지 않도록 구성했습니다.
+- `Department`는 부서명과 설명을, `Employee`는 이름·이메일·전화번호·직책 및 소속 부서를 저장합니다. 이메일은 소문자로 정규화되며 이메일과 부서명은 중복될 수 없습니다.
+- 로컬 개발 시 Hibernate가 MariaDB 테이블을 갱신하고 Spring AI가 pgvector 스키마를 초기화합니다. 운영 환경에서는 자동 DDL 대신 마이그레이션 도구를 사용하는 것을 권장합니다.
+
+백엔드 실행:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
 
 ## 6. 브랜치 전략
 
