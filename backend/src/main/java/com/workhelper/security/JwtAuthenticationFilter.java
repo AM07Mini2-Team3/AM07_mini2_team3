@@ -38,8 +38,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         // JWT가 존재하고 아직 인증되지 않은 경우
+        // Bearer 인증 스킴은 대소문자를 구분하지 않음
         if (authHeader != null
-                && authHeader.startsWith(BEARER_PREFIX)
+                && authHeader.regionMatches(
+                        true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length()
+                )
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
 
             String token = authHeader.substring(BEARER_PREFIX.length());
