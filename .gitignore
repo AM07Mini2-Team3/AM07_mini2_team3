@@ -1,0 +1,47 @@
+# 환경변수 및 보안 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Java / Spring Boot / Maven
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle/
+build/
+
+# React / Vite / Next.js
+node_modules/
+dist/
+.next/
+out/
+.vercel/
+coverage/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 로그 및 임시 파일
+*.log
+*.tmp
+
+# 업로드 및 데이터베이스 실행 데이터
+uploads/
+docker-data/
+mariadb-data/
+pgvector-data/
