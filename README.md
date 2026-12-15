@@ -76,6 +76,7 @@ AM07_mini2_team3/
 
 - JDK 17
 - Git
+- Docker Desktop (로컬 데이터베이스 실행)
 - Node.js 및 npm (Frontend)
 
 Maven Wrapper를 사용하므로 Maven을 별도로 설치할 필요는 없습니다.
@@ -87,6 +88,28 @@ git clone https://github.com/AM07Mini2-Team3/AM07_mini2_team3.git
 cd AM07_mini2_team3
 git switch develop
 ```
+
+### 로컬 데이터베이스 실행
+
+Docker Desktop을 실행한 뒤 환경변수 파일을 만들고 MariaDB와 PostgreSQL(pgvector)을 시작합니다.
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+**Git Bash / macOS / Linux**
+
+```bash
+cp .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+두 데이터베이스는 `localhost:3306` (MariaDB) 및 `localhost:5432` (PostgreSQL)에서만 접근할 수 있습니다. Compose는 로컬 개발용 기본 계정과 비밀번호를 사용하므로 운영 환경에서 재사용하지 마세요. 데이터는 Docker named volume에 보관되며, 컨테이너를 중지할 때는 `docker compose down`을 사용합니다. 데이터까지 삭제하는 `docker compose down -v`는 주의해서 실행하세요.
 
 ### Backend 컴파일
 
@@ -107,7 +130,7 @@ cd backend
 `BUILD SUCCESS`가 출력되면 정상적으로 컴파일된 상태입니다.
 
 > 현재 공통 프로젝트 구조 및 컴파일 환경이 구성되어 있습니다.
-> DB 연결, 환경변수 연동, 서버 실행 및 테스트 방법은 개발 환경 확정 후 추가합니다.
+> Compose는 로컬 데이터베이스만 제공하며, 애플리케이션의 DB 연결 설정과 서버 실행 및 통합 테스트 방법은 아직 구성되지 않았습니다.
 
 ## 6. 브랜치 전략
 
