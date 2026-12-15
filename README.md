@@ -1,321 +1,206 @@
-# AM07\_mini2\_team3
-
-Spring AI 기반 사내 업무 도우미 및 문서 자동화 서비스
-
 # WorkHelper (사내 업무 도우미)
 
+LG CNS AM INSPIRE CAMP 7기 · Mini Project 2 · Team 3
 
-
-LG CNS AM INSPIRE CAMP 7기 Mini Project 2 - Team 3
-
-
-
-\## 1. 프로젝트 소개
-
-
+## 1. 프로젝트 소개
 
 Spring Boot와 Spring AI를 활용한 AI 기반 사내 업무 지원 서비스입니다.
 
+직원의 휴가 및 비품 신청, 공지사항 확인, 사내 규정 검색과 개인 업무 정보 조회를 지원하는 것을 목표로 합니다.
 
+### 주요 기능
 
-직원의 휴가 및 비품 신청, 공지사항 확인, 사내 규정 검색과 개인 업무 데이터 조회를 지원합니다.
+- 회원가입 및 로그인 (JWT)
+- 직원 및 부서 관리
+- 휴가 신청 및 승인·반려
+- 비품 신청 및 승인·반려
+- 공지사항 관리
+- AI 챗봇 (Chat, RAG, Tool Calling)
 
+## 2. 기술 스택
 
+| 구분            | 기술                                                  |
+| ------------- | --------------------------------------------------- |
+| Backend       | Java 17, Spring Boot 4.0.10, Spring Data JPA        |
+| Security      | Spring Security, JJWT 0.12.7                        |
+| AI            | Spring AI 2.0.3, OpenAI, RAG, Tool Calling          |
+| Frontend      | React, Vite, React Router, Zustand, Axios           |
+| Database      | MariaDB 11, PostgreSQL 16 + pgvector                |
+| Build         | Maven Wrapper, npm                                  |
+| Collaboration | GitHub, GitHub Projects, GitHub Actions, CodeRabbit |
 
-\## 2. 주요 기능
-
-
-
-\- 회원가입 및 로그인 (JWT)
-
-\- 직원 및 부서 관리
-
-\- 휴가 신청 및 승인
-
-\- 비품 신청 및 승인
-
-\- 공지사항 관리
-
-\- AI 챗봇 (Chat, RAG, Tool)
-
-
-
-\## 3. 기술 스택
-
-
-
-\### Backend
-
-
-
-\- Java 17
-
-\- Spring Boot 4.0.10
-
-\- Spring Data JPA
-
-\- Spring Security
-
-\- Spring AI 2.0.3
-
-\- JJWT 0.12.7
-
-\- Maven
-
-
-
-\### Frontend
-
-
-
-\- React
-
-\- Vite
-
-\- React Router
-
-\- Zustand
-
-\- Axios
-
-
-
-\### Database
-
-
-
-\- MariaDB 11
-
-\- PostgreSQL 16 + pgvector
-
-
-
-\### Collaboration
-
-
-
-\- Git / GitHub
-
-\- GitHub Projects
-
-\- GitHub Actions
-
-\- CodeRabbit
-
-
-
-\## 4. 프로젝트 구조
-
-
+## 3. 프로젝트 구조
 
 ```text
-
-.
-
-├── .github/       # GitHub 협업 및 자동화 설정
-
-├── backend/      # Spring Boot + Spring AI
-
-├── frontend/     # React
-
-├── docs/         # 프로젝트 개발 산출물
-
-├── .env.example  # 환경변수 템플릿
-
+AM07_mini2_team3/
+├── .github/                  # GitHub 협업 및 CI 설정
+├── backend/
+│   ├── src/main/
+│   │   ├── java/com/workhelper/
+│   │   │   ├── ai/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── exception/
+│   │   │   ├── repository/
+│   │   │   └── security/
+│   │   │   └── service/
+│   │   └── resources/
+│   │       ├── docs/
+│   │       ├── prompts/
+│   │       └── application.properties
+│   ├── src/test/
+│   └── pom.xml
+├── frontend/                 # React 프론트엔드
+├── docs/                     # 프로젝트 설계 및 개발 문서
+├── .env.example              # 환경변수 템플릿
 ├── .gitignore
-
 └── README.md
-
 ```
 
+## 4. 팀 구성
 
+| 팀원 | 담당 영역           |
+| -- | --------------- |
+| 석준 | Backend / 공통 설정 |
+| 상아 | Backend         |
+| 해을 | AI              |
+| 창현 | AI              |
+| 수아 | Frontend        |
+| 사빈 | Frontend        |
 
-\## 5. 개발 환경
+## 5. 개발 환경
 
+### 사전 설치
 
+- JDK 17
+- Git
+- Node.js 및 npm (Frontend)
 
-\- JDK 17
+Maven Wrapper를 사용하므로 Maven을 별도로 설치할 필요는 없습니다.
 
-\- Git
-
-\- Node.js 및 npm (Frontend)
-
-\- Maven Wrapper (Backend)
-
-
-
-\### 프로젝트 Clone
-
-
+### 저장소 Clone
 
 ```bash
-
-git clone https://github.com/AM07Mini2-Team3/AM07\_mini2\_team3.git
-
-cd AM07\_mini2\_team3
-
+git clone https://github.com/AM07Mini2-Team3/AM07_mini2_team3.git
+cd AM07_mini2_team3
 git switch develop
-
 ```
 
+### Backend 컴파일
 
+**Windows PowerShell**
 
-\### Backend 컴파일
-
-
-
-Windows:
-
-
-
-```bash
-
+```powershell
 cd backend
-
-mvnw.cmd clean compile
-
+.\mvnw.cmd clean compile
 ```
 
-
-
-Git Bash / macOS / Linux:
-
-
+**Git Bash / macOS / Linux**
 
 ```bash
-
 cd backend
-
 ./mvnw clean compile
-
 ```
 
+`BUILD SUCCESS`가 출력되면 정상적으로 컴파일된 상태입니다.
 
+> 현재 공통 프로젝트 구조 및 컴파일 환경이 구성되어 있습니다.
+> DB 연결, 환경변수 연동, 서버 실행 및 테스트 방법은 개발 환경 확정 후 추가합니다.
 
-DB 연결 및 애플리케이션 실행 방법은 팀 개발 환경 확정 후 추가합니다.
+## 6. 브랜치 전략
 
+| 브랜치         | 용도         |
+| ----------- | ---------- |
+| `main`      | 최종 제출용     |
+| `develop`   | 기능 통합 및 검증 |
+| `feature/*` | 기능 개발      |
+| `fix/*`     | 버그 수정      |
+| `chore/*`   | 환경 및 설정 관리 |
+| `docs/*`    | 문서 작성 및 수정 |
 
+### 작업 및 병합 흐름
 
-\## 6. 브랜치 전략
+```text
+feature/* → Pull Request → develop → Pull Request → main
+```
 
-
-
-| Branch | Description |
-
-|---|---|
-
-| main | 안정적인 최종 버전 |
-
-| develop | 개발 및 통합 브랜치 |
-
-| feature/\* | 기능 개발 |
-
-| fix/\* | 버그 수정 |
-
-| chore/\* | 환경 설정 및 기타 작업 |
-
-| docs/\* | 문서 작성 및 수정 |
-
-
-
-\### 개발 절차
-
-
-
-1\. GitHub Issue 생성
-
-2\. develop 브랜치 최신화
-
-3\. 작업 브랜치 생성
-
-4\. 기능 개발 및 Commit
-
-5\. Push 및 Pull Request 생성
-
-6\. 코드 리뷰
-
-7\. develop 브랜치 병합
-
-
-
-\### 작업 브랜치 생성 예시
-
-
+### 작업 브랜치 생성
 
 ```bash
-
 git switch develop
-
 git pull origin develop
-
 git switch -c feature/auth
-
 ```
 
+### 작업 완료 후
 
+```bash
+git status
+git add <수정한 파일>
+git commit -m "feat: 로그인 API 구현"
+git push -u origin feature/auth
+```
 
-\## 7. Commit Convention
+GitHub에서 `develop`을 대상으로 Pull Request를 생성하고, 코드 리뷰 및 CI 검사 후 병합합니다.
 
+## 7. 커밋 메시지 규칙
 
+| Type       | 설명          |
+| ---------- | ----------- |
+| `feat`     | 기능 추가       |
+| `fix`      | 버그 수정       |
+| `refactor` | 코드 리팩토링     |
+| `docs`     | 문서 수정       |
+| `test`     | 테스트 코드      |
+| `style`    | 코드 스타일 변경   |
+| `chore`    | 환경 및 기타 설정  |
+| `build`    | 빌드 및 의존성 변경 |
+| `ci`       | CI 설정 변경    |
 
-| Type | Description |
+### 작성 예시
 
-|---|---|
+```text
+feat: 문서 업로드 API
+feat(auth): JWT 로그인 구현
+feat(ai): RAG 질의응답 추가
+fix: 타 사용자 문서 조회 차단
+docs: API 명세서 수정
+chore: 공통 개발 환경 구성
+```
 
-| feat | 새로운 기능 |
+## 8. 협업 규칙
 
-| fix | 버그 수정 |
+- `main`, `develop` 브랜치에 직접 Push하지 않습니다.
+- 작업 시작 전 `develop` 브랜치를 최신화합니다.
+- 기능별 작업 브랜치를 생성하여 개발합니다.
+- Pull Request 생성 후 코드 리뷰와 CI 결과를 확인합니다.
+- GitHub Issues 및 Projects를 활용하여 작업을 관리합니다.
+- 다른 팀원의 담당 코드를 수정하기 전 사전에 협의합니다.
 
-| docs | 문서 수정 |
+### 코드 소유권
 
-| refactor | 코드 리팩토링 |
+| 영역                                          | 담당자            |
+| ------------------------------------------- | -------------- |
+| 업무별 Entity, Repository, Service, Controller | 해당 Backend 담당자 |
+| `ai/`                                       | AI 담당자         |
+| `frontend/`                                 | Frontend 담당자   |
+| `security/`, `config/`                      | 공통 설정 담당자      |
+| `pom.xml`, `application.properties`         | 공통 설정 담당자      |
 
-| style | 코드 스타일 변경 |
+공통 설정 파일의 변경이 필요한 경우 담당자에게 요청하거나 사전에 협의합니다.
 
-| test | 테스트 코드 |
+## 9. 보안 및 주의사항
 
-| chore | 개발 환경 및 설정 |
+다음 파일 및 정보는 커밋하지 않습니다.
 
-| build | 빌드 및 의존성 변경 |
+- `.env` 및 실제 환경변수 파일
+- API Key, JWT Secret, DB 비밀번호
+- 개인 키 파일 (`.pem`, `.key`)
+- `node_modules/`, `target/`, `.next/`, `dist/`
+- 기타 로컬 빌드 산출물
 
-| ci | CI 설정 변경 |
+환경변수는 `.env.example`을 참고하며, 실제 값은 별도로 관리합니다.
 
-
-
-\## 8. 팀 구성
-
-
-
-| Name | Role |
-
-|---|---|
-
-| 석준 | Backend |
-
-| 상아 | Backend |
-
-| 해을 | AI |
-
-| 창현 | AI |
-
-| 수아 | Frontend |
-
-| 사빈 | Frontend |
-
-
-
-\## 9. 협업 및 보안 규칙
-
-
-
-\- main 및 develop 브랜치에 직접 Push하지 않습니다.
-
-\- 기능 개발은 개별 작업 브랜치에서 진행합니다.
-
-\- Pull Request를 통해 코드를 병합합니다.
-
-\- 공통 설정 파일은 담당자와 협의 후 수정합니다.
-
-\- API Key, DB 비밀번호, JWT Secret은 GitHub에 업로드하지 않습니다.
-
-\- 환경변수는 .env.example을 참고하여 각자 설정합니다.
+현재 GitHub Actions는 백엔드 컴파일 검사를 수행합니다. DB 연결 및 애플리케이션 실행 테스트는 별도로 확인해야 합니다.
