@@ -37,6 +37,8 @@ public class SecurityConfig {
     ) throws Exception {
 
         return http
+                // Authorization Bearer 헤더 기반 JWT 인증을 사용한다.
+                // 인증용 쿠키 및 세션을 사용하지 않는 API 구조이다.
                 .csrf(csrf -> csrf.disable())
 
                 .cors(Customizer.withDefaults())
