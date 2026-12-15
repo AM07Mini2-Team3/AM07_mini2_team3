@@ -6,9 +6,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,6 +55,22 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException e
     ) {
         return createErrorResponse(ErrorCode.INVALID_INPUT);
+    }
+
+    // 요청 인자의 타입 불일치 (400)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(
+            MethodArgumentTypeMismatchException e
+    ) {
+        return createErrorResponse(ErrorCode.INVALID_INPUT);
+    }
+
+    // 지원하지 않는 Content-Type (415)
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnsupportedMediaType(
+            HttpMediaTypeNotSupportedException e
+    ) {
+        return createErrorResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
     }
 
     // 인증 오류 (401)
