@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -13,7 +14,9 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -52,6 +55,29 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    // 메서드 파라미터 검증 오류
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodValidationException(
+            HandlerMethodValidationException e
+    ) {
+        HttpStatusCode status = e.getStatusCode();
+
+        // 입력값 검증 실패는 400, 반환값 검증 실패는 일반적으로 500
+        ErrorCode errorCode = status.is4xxClientError()
+                ? ErrorCode.INVALID_INPUT
+                : ErrorCode.INTERNAL_SERVER_ERROR;
+
+        if (status.is5xxServerError()) {
+            log.error("메서드 반환값 검증 오류 발생", e);
+        }
+
+        return createErrorResponse(
+                status,
+                errorCode.name(),
+                errorCode.getMessage()
+        );
+    }
+
     // 잘못된 JSON 요청
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleInvalidJson(
@@ -74,6 +100,34 @@ public class GlobalExceptionHandler {
             HttpMediaTypeNotSupportedException e
     ) {
         return createErrorResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    // ResponseStatusException의 HTTP 상태 코드 유지
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Void>> handleResponseStatusException(
+            ResponseStatusException e
+    ) {
+        HttpStatusCode status = e.getStatusCode();
+
+        HttpStatus httpStatus = HttpStatus.resolve(status.value());
+
+        String code = httpStatus != null
+                ? httpStatus.name()
+                : "HTTP_" + status.value();
+
+        String message = e.getReason();
+
+        if (message == null || message.isBlank()) {
+            message = httpStatus != null
+                    ? httpStatus.getReasonPhrase()
+                    : "요청을 처리할 수 없습니다.";
+        }
+
+        if (status.is5xxServerError()) {
+            log.error("HTTP 상태 예외 발생", e);
+        }
+
+        return createErrorResponse(status, code, message);
     }
 
     // 인증 오류 (401)
@@ -102,21 +156,31 @@ public class GlobalExceptionHandler {
         return createErrorResponse(ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
-    // 공통 오류 응답 생성
+    // 공통 오류 응답 생성 (ErrorCode)
     private ResponseEntity<ApiResponse<Void>> createErrorResponse(
             ErrorCode errorCode
     ) {
+        return createErrorResponse(
+                errorCode.getHttpStatus(),
+                errorCode.name(),
+                errorCode.getMessage()
+        );
+    }
+
+    // 공통 오류 응답 생성 (HTTP 상태 코드 직접 지정)
+    private ResponseEntity<ApiResponse<Void>> createErrorResponse(
+            HttpStatusCode status,
+            String code,
+            String message
+    ) {
         ResponseEntity.BodyBuilder response =
-                ResponseEntity.status(errorCode.getHttpStatus());
+                ResponseEntity.status(status);
 
         // HTTP 401 응답에 Bearer 인증 헤더 추가
-        if (errorCode.getHttpStatus() == HttpStatus.UNAUTHORIZED) {
+        if (status.value() == HttpStatus.UNAUTHORIZED.value()) {
             response.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
         }
 
-        return response.body(ApiResponse.error(
-                errorCode.name(),
-                errorCode.getMessage()
-        ));
+        return response.body(ApiResponse.error(code, message));
     }
 }
