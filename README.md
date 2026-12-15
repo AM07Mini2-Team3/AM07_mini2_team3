@@ -96,7 +96,7 @@ Docker Desktop을 실행한 뒤 환경변수 파일을 만들고 MariaDB와 Post
 **Windows PowerShell**
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up -d
 docker compose ps
 ```
@@ -104,12 +104,12 @@ docker compose ps
 **Git Bash / macOS / Linux**
 
 ```bash
-cp .env.example .env
+if [ ! -f .env ]; then cp .env.example .env; fi
 docker compose up -d
 docker compose ps
 ```
 
-두 데이터베이스는 `localhost:3306` (MariaDB) 및 `localhost:5432` (PostgreSQL)에서만 접근할 수 있습니다. Compose는 로컬 개발용 기본 계정과 비밀번호를 사용하므로 운영 환경에서 재사용하지 마세요. 데이터는 Docker named volume에 보관되며, 컨테이너를 중지할 때는 `docker compose down`을 사용합니다. 데이터까지 삭제하는 `docker compose down -v`는 주의해서 실행하세요.
+`.env`가 이미 있으면 위 명령은 덮어쓰지 않습니다. 데이터베이스 호스트 포트는 기본적으로 MariaDB `3306`, PostgreSQL `5432`이며, `.env`의 `DB_PORT`와 `VECTOR_DB_PORT`로 변경할 수 있습니다. 포트를 변경한 경우 애플리케이션의 연결 URL도 같은 호스트 포트를 사용하도록 맞추세요. Compose는 로컬 개발용 기본 계정과 비밀번호를 사용하므로 운영 환경에서 재사용하지 마세요. 데이터는 Docker named volume에 보관되며, 컨테이너를 중지할 때는 `docker compose down`을 사용합니다. 데이터까지 삭제하는 `docker compose down -v`는 주의해서 실행하세요.
 
 ### Backend 컴파일
 
