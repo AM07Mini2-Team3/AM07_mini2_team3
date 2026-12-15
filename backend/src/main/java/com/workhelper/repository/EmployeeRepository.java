@@ -1,8 +1,9 @@
 package com.workhelper.repository;
 
-import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.workhelper.entity.Employee;
@@ -14,5 +15,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
 	boolean existsByEmailIgnoreCase(String email);
 
-	List<Employee> findAllByDepartment_Id(Long departmentId);
+	Page<Employee> findAllByDepartment_Id(Long departmentId, Pageable pageable);
 }

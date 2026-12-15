@@ -19,16 +19,16 @@ public class Department extends BaseTimeEntity {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+	private Long id; // 부서 ID
 
 	@NotBlank
 	@Size(max = 100)
 	@Column(nullable = false, length = 100)
-	private String name;
+	private String name; // 부서명
 
 	@Size(max = 500)
 	@Column(length = 500)
-	private String description;
+	private String description; // 부서 소개
 
 	protected Department() {
 	}
