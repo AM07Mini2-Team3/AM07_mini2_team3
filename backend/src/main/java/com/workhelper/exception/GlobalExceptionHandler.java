@@ -1,0 +1,95 @@
+package com.workhelper.exception;
+
+import com.workhelper.dto.ApiResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // 비즈니스 로직 오류
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBusinessException(
+            BusinessException e
+    ) {
+        return createErrorResponse(e.getErrorCode());
+    }
+
+    // 입력값 검증 오류 (@Valid)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleValidationException(
+            MethodArgumentNotValidException e
+    ) {
+        Map<String, String> errors = new HashMap<>();
+
+        e.getBindingResult()
+                .getFieldErrors()
+                .forEach(error -> errors.put(
+                        error.getField(),
+                        error.getDefaultMessage()
+                ));
+
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.error(
+                        ErrorCode.INVALID_INPUT.name(),
+                        ErrorCode.INVALID_INPUT.getMessage(),
+                        errors
+                ));
+    }
+
+    // 잘못된 JSON 요청
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidJson(
+            HttpMessageNotReadableException e
+    ) {
+        return createErrorResponse(ErrorCode.INVALID_INPUT);
+    }
+
+    // 인증 오류 (401)
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAuthenticationException(
+            AuthenticationException e
+    ) {
+        return createErrorResponse(ErrorCode.UNAUTHORIZED);
+    }
+
+    // 접근 권한 오류 (403)
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(
+            AccessDeniedException e
+    ) {
+        return createErrorResponse(ErrorCode.FORBIDDEN);
+    }
+
+    // 예상하지 못한 서버 오류 (500)
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRuntimeException(
+            RuntimeException e
+    ) {
+        log.error("서버 내부 오류 발생", e);
+
+        return createErrorResponse(ErrorCode.INTERNAL_SERVER_ERROR);
+    }
+
+    // 공통 오류 응답 생성
+    private ResponseEntity<ApiResponse<Void>> createErrorResponse(
+            ErrorCode errorCode
+    ) {
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ApiResponse.error(
+                        errorCode.name(),
+                        errorCode.getMessage()
+                ));
+    }
+}
