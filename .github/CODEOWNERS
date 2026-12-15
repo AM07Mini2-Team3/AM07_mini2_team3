@@ -1,0 +1,8 @@
+# Backend
+/backend/ @AM07Mini2-Team3/backend
+
+# Spring AI
+/backend/src/main/java/**/ai/ @AM07Mini2-Team3/ai
+
+# Frontend
+/frontend/ @AM07Mini2-Team3/frontend
