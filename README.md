@@ -113,6 +113,32 @@ docker compose ps
 
 이미지 다운로드 중 `context deadline exceeded`가 나오면 Docker Hub 연결이 시간 초과된 것입니다. 네트워크가 안정된 뒤 `docker compose pull mariadb`를 다시 실행하고, 완료되면 `docker compose up -d`를 실행하세요. 계속 실패하면 Docker Desktop을 재시작하고 VPN·프록시·방화벽의 Docker Hub 접근을 확인하세요. 데이터 볼륨을 지울 필요는 없습니다.
 
+### 환경변수 설정
+
+백엔드를 실행하기 전 프로젝트 루트의 `.env` 파일에 필수 환경변수를 설정합니다.
+
+| 환경변수 | 설명 |
+| --- | --- |
+| `DB_USERNAME` | MariaDB 사용자 계정 |
+| `DB_PASSWORD` | MariaDB 비밀번호 |
+| `VECTOR_DB_USERNAME` | PostgreSQL 사용자 계정 |
+| `VECTOR_DB_PASSWORD` | PostgreSQL 비밀번호 |
+| `OPENAI_API_KEY` | OpenAI API 인증 키 |
+| `JWT_SECRET` | JWT 서명에 사용하는 비밀 키 |
+
+DB 계정 및 비밀번호는 Docker Compose의 설정과 일치해야 합니다.
+
+`JWT_SECRET`은 최소 32바이트 이상의 충분히 무작위인 값을 사용해야 합니다.
+Git Bash에서 다음 명령어로 생성할 수 있습니다.
+
+```bash
+openssl rand -hex 32
+```
+
+생성된 값을 `.env` 파일의 `JWT_SECRET`에 설정합니다.
+
+실제 API Key, JWT Secret, DB 비밀번호는 GitHub에 커밋하지 않습니다.
+
 ### Backend 컴파일
 
 **Windows PowerShell**
