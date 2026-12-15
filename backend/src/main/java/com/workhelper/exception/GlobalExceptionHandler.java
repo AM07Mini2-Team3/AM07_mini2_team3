@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
@@ -94,6 +95,18 @@ public class GlobalExceptionHandler {
         return createErrorResponse(ErrorCode.INVALID_INPUT);
     }
 
+    // 파일 업로드 크기 초과 (413)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSizeExceeded(
+            MaxUploadSizeExceededException e
+    ) {
+        return createErrorResponse(
+                e.getStatusCode(),
+                "FILE_TOO_LARGE",
+                "파일 업로드 허용 크기를 초과했습니다."
+        );
+    }
+
     // 지원하지 않는 Content-Type (415)
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnsupportedMediaType(
@@ -109,6 +122,17 @@ public class GlobalExceptionHandler {
     ) {
         HttpStatusCode status = e.getStatusCode();
 
+        // 서버 내부 오류의 상세 내용은 로그에만 기록
+        if (status.is5xxServerError()) {
+            log.error("HTTP 상태 예외 발생", e);
+
+            return createErrorResponse(
+                    status,
+                    ErrorCode.INTERNAL_SERVER_ERROR.name(),
+                    ErrorCode.INTERNAL_SERVER_ERROR.getMessage()
+            );
+        }
+
         HttpStatus httpStatus = HttpStatus.resolve(status.value());
 
         String code = httpStatus != null
@@ -121,10 +145,6 @@ public class GlobalExceptionHandler {
             message = httpStatus != null
                     ? httpStatus.getReasonPhrase()
                     : "요청을 처리할 수 없습니다.";
-        }
-
-        if (status.is5xxServerError()) {
-            log.error("HTTP 상태 예외 발생", e);
         }
 
         return createErrorResponse(status, code, message);

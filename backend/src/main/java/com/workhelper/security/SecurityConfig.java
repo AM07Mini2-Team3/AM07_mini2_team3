@@ -74,6 +74,12 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/notices/**"
+                        ).hasRole("ADMIN")
+
+
+                        .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/api/notices/**"
                         ).hasRole("ADMIN")
