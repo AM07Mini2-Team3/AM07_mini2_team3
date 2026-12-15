@@ -1,6 +1,6 @@
 # WorkHelper Frontend
 
-사내 업무 도우미 WorkHelper의 Frontend입니다. (React 19 + Vite)
+사내 업무 도우미 WorkHelper의 Frontend입니다. (React 19 + Vite + Tailwind CSS)
 
 ## 1. 실행 방법
 
@@ -27,16 +27,37 @@ npm run dev               # http://localhost:3000
 > `VITE_` 변수는 브라우저에 그대로 노출됩니다. API Key, 비밀번호 등 비밀값은 절대 넣지 않습니다.
 > `.env`는 커밋하지 않고 `.env.example`만 커밋합니다.
 
+### 추천 VS Code 확장
+
+| 확장 | 이유 |
+| --- | --- |
+| **Tailwind CSS IntelliSense** | 우리 `@theme` 클래스(`bg-primary`, `text-caption` …) 자동완성, 마우스를 올리면 실제 CSS 값 표시 |
+| **ESLint** | 저장할 때 문제 표시 |
+
 ## 2. 기술 스택
 
 | 구분 | 기술 |
 | --- | --- |
 | UI | React 19 |
 | 빌드 | Vite 7 |
+| 스타일 | **Tailwind CSS v4** + `class-variance-authority`(cva) + `tailwind-merge` + `clsx` |
 | 라우팅 | react-router-dom 7 |
 | 상태 관리 | zustand 5 |
 | HTTP | axios |
 | 코드 검사 | ESLint 9 |
+
+### 왜 Tailwind + 직접 만든 컴포넌트인가
+
+- **디자인 값을 코드로 강제합니다.** Tailwind 기본 색·글자 크기·모서리를 끄고 시안 값만 등록했습니다. `bg-blue-500`, `text-sm`처럼 디자인 밖의 값은 클래스 자체가 만들어지지 않습니다.
+- **실행 비용이 없습니다.** 빌드할 때 쓰인 클래스만 CSS로 뽑습니다. (CSS-in-JS처럼 실행 중 스타일을 계산하지 않음)
+- **UI 라이브러리(shadcn/ui 등)는 쓰지 않습니다.** 시안이 이미 정해져 있어 라이브러리 모양을 다시 덮는 비용이 더 크고, 핵심 이점인 Combobox·DatePicker 같은 복잡한 부품이 이 프로젝트엔 필요 없습니다. 선택은 `<select>`, 날짜는 `<input type="date">`, 확인 창은 `<dialog>`를 씁니다.
+  > 복잡한 위젯이 꼭 필요해지면 shadcn/ui 부품을 하나씩 가져올 수 있습니다. (Tailwind 기반이라 그대로 호환)
+
+### 디자인 시안
+
+- 화면·공통 컴포넌트 시안: https://claude.ai/artifact/Kp6jN8dn9Yy2r11xCJAP28
+  - 홈, AI 도우미, 휴가, 비품, 로그인, 계정 등록, **공통 컴포넌트** 보드
+- `src/styles/global.css`의 `@theme` 값은 시안의 "공통 컴포넌트" 보드와 1:1입니다. 색을 바꿀 땐 두 곳을 함께 바꿉니다.
 
 ## 3. 컴포넌트 설계 (Atomic Design)
 
@@ -54,7 +75,7 @@ atoms → molecules → organisms → templates → pages
 | **atoms** | 더 이상 쪼갤 수 없는 가장 작은 UI. 업무 의미 없음 | 버튼, 입력창, 배지, 스피너 |
 | **molecules** | atoms 몇 개를 묶은 작은 단위. 한 가지 역할만 함 | 라벨+입력창+오류문구, 페이지 번호 |
 | **organisms** | 화면의 한 구역. 업무 의미가 생김 | 로그인 폼, 휴가 신청 목록, 사이드바 |
-| **templates** | 화면의 뼈대(배치)만 정함. 실제 데이터 없음 | 사이드바+헤더+본문 레이아웃 |
+| **templates** | 화면의 뼈대(배치)만 정함. 실제 데이터 없음 | 사이드바+본문 레이아웃 |
 | **pages** | 라우트 1개 = 페이지 1개. 데이터를 불러와 organisms에 전달 | 로그인 페이지, 휴가 신청 페이지 |
 
 ### 3.2 폴더 구조
@@ -62,24 +83,29 @@ atoms → molecules → organisms → templates → pages
 ```text
 src/
 ├── components/
-│   ├── atoms/
-│   │   ├── Button.jsx
-│   │   ├── Input.jsx
-│   │   ├── Select.jsx
-│   │   ├── Textarea.jsx
-│   │   ├── Badge.jsx
-│   │   └── Spinner.jsx
+│   ├── atoms/                     # ✅ = 구현 완료
+│   │   ├── Button.jsx             # ✅ variant · size · block · loading
+│   │   ├── Input.jsx              # ✅
+│   │   ├── Select.jsx             # ✅
+│   │   ├── Textarea.jsx           # ✅
+│   │   ├── fieldClasses.js        # ✅ Input·Select·Textarea 공통 클래스
+│   │   ├── Badge.jsx              # ✅ 종류 라벨 (연차, 비품 ...)
+│   │   ├── Card.jsx               # ✅
+│   │   ├── Spinner.jsx            # ✅
+│   │   └── Skeleton.jsx           # ✅ 목록·카드 로딩 자리
 │   ├── molecules/
-│   │   ├── FormField.jsx          # 라벨 + 입력 + 오류 메시지
-│   │   ├── StatusBadge.jsx        # 신청 상태(대기/승인/반려/취소) 배지
+│   │   ├── FormField.jsx          # ✅ 라벨 + 입력 + 도움말/오류 (id·aria 자동 연결)
+│   │   ├── StatusBadge.jsx        # ✅ 신청 상태(대기/승인/반려/취소) 배지 + 반려 사유
+│   │   ├── ErrorMessage.jsx       # ✅ API 오류(ErrorObject.message) 안내
+│   │   ├── EmptyState.jsx         # ✅ 빈 목록 안내 + 다음 행동
+│   │   ├── SegmentedControl.jsx   # 휴가 유형처럼 2~4개 중 하나 선택
+│   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
-│   │   ├── ErrorMessage.jsx
 │   │   ├── NavItem.jsx            # 사이드바 메뉴 1개
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
 │   │   ├── Sidebar.jsx
-│   │   ├── Header.jsx
 │   │   ├── LoginForm.jsx
 │   │   ├── SignupForm.jsx         # 계정 등록 (최초 1회)
 │   │   ├── DataTable.jsx          # 공통 표 (열 정보를 props로 받음) - 휴가·비품 목록 공용
@@ -90,8 +116,8 @@ src/
 │   │   ├── RecentNotices.jsx      # 메인: 최근 공지
 │   │   └── ChatWindow.jsx         # 말풍선 목록 + 입력창
 │   └── templates/
-│       ├── AuthTemplate.jsx       # 로그인·계정 등록 (가운데 카드)
-│       └── MainTemplate.jsx       # 사이드바 + 헤더 + 본문
+│       ├── AuthTemplate.jsx       # ✅ 로그인·계정 등록 (가운데 카드 420px)
+│       └── MainTemplate.jsx       # 사이드바 + 본문
 ├── pages/
 │   ├── LoginPage.jsx
 │   ├── SignupPage.jsx
@@ -104,7 +130,12 @@ src/
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
-├── styles/                        # 공통 CSS 변수, 기본 스타일
+├── constants/
+│   └── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
+├── utils/
+│   └── cn.js                      # ✅ 클래스 합치기 (clsx + tailwind-merge)
+├── styles/
+│   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
 ├── assets/                        # 이미지, 아이콘
 ├── App.jsx                        # 라우트 정의
 └── main.jsx
@@ -119,7 +150,7 @@ src/
    - pages → templates, organisms, molecules, atoms
    - organisms → molecules, atoms
    - molecules → atoms
-   - atoms → 다른 컴포넌트 import 금지
+   - atoms → 다른 컴포넌트 import 금지 (`utils/cn.js`, `fieldClasses.js` 같은 함수·문자열은 가능)
    - 같은 단계끼리, 또는 위 단계를 import하지 않습니다. (예: molecules에서 organisms import 금지)
 2. **API 호출은 pages에서만 합니다.** (`services/` 사용)
    - organisms 이하는 props로 데이터를 받고, 사용자 동작은 `onSubmit`, `onCancel` 같은 콜백 props로 위에 알립니다.
@@ -128,7 +159,7 @@ src/
    - `Button`(O), `LeaveSubmitButton`(X)
    - 업무 의미가 생기면 organisms로 올립니다.
 4. **새 atom을 만들기 전에 이미 있는지 먼저 확인합니다.** 같은 버튼을 두 번 만들지 않습니다.
-5. **파일 이름은 PascalCase**, 컴포넌트 1개당 파일 1개입니다. 스타일이 필요하면 같은 이름의 CSS 파일을 옆에 둡니다. (`Button.jsx` + `Button.css`)
+5. **파일 이름은 PascalCase**, 컴포넌트 1개당 파일 1개입니다. 스타일은 Tailwind 클래스로 jsx 안에 씁니다. (별도 CSS 파일 없음, 4장 참고)
 
 ### 3.4 단계 판단이 헷갈릴 때
 
@@ -148,17 +179,28 @@ src/
 
 | 규칙 | 설명 |
 | --- | --- |
-| `variant`, `size`로 모양 변경 | 모양별로 컴포넌트를 따로 만들지 않습니다. (`PrimaryButton`, `DangerButton` X) |
+| `variant`, `size`로 모양 변경 | 모양별로 컴포넌트를 따로 만들지 않습니다. (`PrimaryButton`, `DangerButton` X) → `cva`로 정의 |
 | `...rest`로 기본 속성 전달 | `onClick`, `disabled`, `type`, `placeholder` 등은 그대로 넘깁니다. |
-| `className` 추가 허용 | 바깥에서 스타일을 덧붙일 수 있게 합니다. |
+| `className` 추가 허용 | 바깥에서 클래스를 덧붙일 수 있게 하고, **반드시 `cn()`으로 합칩니다.** (겹치면 바깥 클래스가 이김) |
 | 내용은 `children` | 버튼 글자, 카드 내용 등은 `children`으로 받습니다. |
-| 기본값 지정 | 자주 쓰는 값은 기본값으로 둡니다. (`variant = 'primary'`) |
+| 기본값 지정 | 자주 쓰는 값은 기본값으로 둡니다. (`cva`의 `defaultVariants`) |
 
 ```jsx
+import { cva } from 'class-variance-authority';
+import { cn } from '../../utils/cn.js';
+
+const buttonVariants = cva('inline-flex items-center justify-center font-semibold', {
+  variants: {
+    variant: { primary: 'bg-primary text-white', danger: 'border border-border-input text-danger' },
+    size: { sm: 'h-9 px-3 text-label', md: 'h-11 px-[18px] text-body' },
+  },
+  defaultVariants: { variant: 'primary', size: 'md' },
+});
+
 // 사용 예: <Button variant="danger" size="sm" onClick={cancel}>취소</Button>
-export default function Button({ variant = 'primary', size = 'md', className = '', children, ...rest }) {
+export default function Button({ variant, size, className, children, ...rest }) {
   return (
-    <button className={`btn btn--${variant} btn--${size} ${className}`} {...rest}>
+    <button className={cn(buttonVariants({ variant, size }), className)} {...rest}>
       {children}
     </button>
   );
@@ -167,13 +209,11 @@ export default function Button({ variant = 'primary', size = 'md', className = '
 
 #### 2) 스타일
 
-- 컴포넌트 자체에 **바깥 여백(`margin`)을 넣지 않습니다.** 간격은 사용하는 쪽에서 정합니다.
-- 색·간격·모서리·그림자는 `styles/`의 **CSS 변수**만 사용합니다. 색상 코드를 직접 쓰지 않습니다.
-  ```css
-  .btn--primary { background: var(--color-primary); }   /* O */
-  .btn--primary { background: #624bff; }                /* X */
-  ```
+- 컴포넌트 자체에 **바깥 여백(`m-*`)을 넣지 않습니다.** 간격은 사용하는 쪽에서 `gap-*`으로 정합니다.
+- 카드는 테두리(`border border-border`)로 구분하고 그림자는 쓰지 않습니다.
+- 로딩은 목록·카드 자리에 `Skeleton`, 버튼 안 짧은 처리 중에는 `<Button loading>`을 씁니다. 내용 한가운데 스피너는 띄우지 않습니다.
 - 너비는 부모에 맞춥니다. 고정 너비가 필요하면 사용하는 쪽에서 `className`으로 지정합니다.
+- 자세한 Tailwind 규칙은 **4장**을 봅니다.
 
 #### 3) 입력 컴포넌트는 controlled 방식
 
@@ -223,13 +263,14 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 #### 8) 사용 설명 주석
 
-공통 컴포넌트 파일 맨 위에 **props와 사용 예시**를 적습니다. 다른 담당자가 파일을 열자마자 쓸 수 있게 합니다.
+공통 컴포넌트 파일 맨 위에 **props와 사용 예시**를 JSDoc으로 적습니다. VS Code가 이 주석으로 자동완성을 보여 줍니다.
 
 ```jsx
 /**
  * 신청 상태 배지
- * @param status 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
- * 사용 예: <StatusBadge status="APPROVED" />
+ * @param {object} props
+ * @param {'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'} props.status
+ * 사용 예: <StatusBadge status={REQUEST_STATUS.APPROVED} />
  */
 ```
 
@@ -244,11 +285,16 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `Select` | atoms | | | O | O | |
 | `Textarea` | atoms | | | O | O | |
 | `Badge` | atoms | | O | O | O | |
-| `Spinner` | atoms | O | O | O | O | O |
+| `Card` | atoms | O | O | O | O | O |
+| `Spinner` | atoms | O | | | | O |
+| `Skeleton` | atoms | | O | O | O | |
 | `FormField` | molecules | O | | O | O | |
 | `StatusBadge` | molecules | | O | O | O | |
-| `Pagination` | molecules | | | O | O | |
 | `ErrorMessage` | molecules | O | O | O | O | O |
+| `EmptyState` | molecules | | O | O | O | |
+| `SegmentedControl` | molecules | | | O | | |
+| `FilterChips` | molecules | | | O | O | |
+| `Pagination` | molecules | | | O | O | |
 | `DataTable` | organisms | | O | O | O | |
 | `AuthTemplate` | templates | O | | | | |
 | `MainTemplate` | templates | | O | O | O | O |
@@ -262,9 +308,51 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 | 영역 | 담당 |
 | --- | --- |
-| 기초 세팅, atoms, molecules, templates, Sidebar, Header | 사빈 |
+| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, Sidebar | 사빈 |
 | 로그인, 계정 등록, 휴가 신청, 비품 신청 (organisms, pages) | 사빈 |
 | 메인 화면, AI 챗봇 (organisms, pages) | 수아 |
 
 > 공통 컴포넌트(atoms, molecules, templates)는 먼저 만들어 두고 함께 사용합니다.
 > 수정이 필요하면 담당자와 협의 후 변경합니다.
+
+## 4. 스타일 가이드 (Tailwind CSS)
+
+### 4.1 구성
+
+| 파일 | 역할 |
+| --- | --- |
+| `vite.config.js` | `@tailwindcss/vite` 플러그인 (별도 `tailwind.config.js` 없음, v4 방식) |
+| `src/styles/global.css` | `@import 'tailwindcss'` + `@theme` 디자인 값 + 기본 스타일(`@layer base`) |
+| `src/utils/cn.js` | 클래스 합치기. 우리 `@theme` 이름을 `tailwind-merge`에 등록해 둠 |
+| `index.html` | 글꼴(IBM Plex Sans KR) 불러오기 |
+
+### 4.2 디자인 값 → 클래스 이름
+
+Tailwind 기본 색·글자 크기·모서리는 **꺼져 있습니다.** 아래 이름만 씁니다.
+
+| 종류 | 클래스 예시 | 값 |
+| --- | --- | --- |
+| 주요 색 | `bg-primary` `hover:bg-primary-strong` `bg-primary-soft` | #5B4BD6 · #4334B8 · #ECE9FD |
+| 배경 | `bg-canvas`(화면) `bg-surface`(카드) `bg-surface-muted`(표 머리, 안내 박스) | #F3F1FC · #FFF · #F7F6FD |
+| 테두리 | `border-border`(카드) `border-border-input`(입력) `border-divider`(구분선) | #E6E2F5 · #DCD6F6 · #EEEBF7 |
+| 글자 색 | `text-fg`(본문) `text-fg-secondary`(라벨) `text-fg-muted`(보조) | #1D1B2E · #3F3C52 · #6B6880 |
+| 오류 | `text-danger` `bg-danger-soft` `border-danger-border` | #B42318 |
+| 신청 상태 | `bg-pending-soft text-pending` / `approved` / `rejected` / `canceled` | 시안 "공통 컴포넌트" 참고 |
+| 글자 크기 | `text-page-title`(28) `text-auth-title`(24) `text-section-title`(17) `text-button-lg`(15) `text-body`(14) `text-label`(13) `text-caption`(12) | px |
+| 모서리 | `rounded-card`(20) `rounded-panel`(16) `rounded-button-lg`(14) `rounded-control`(12) `rounded-button-sm`(10) `rounded-tag`(6) `rounded-full`(칩·배지) | px |
+| 간격·크기 | Tailwind 기본 4px 단위: `p-4`=16px, `gap-5`=20px, `h-11`=44px(입력·버튼), `h-9`=36px, `h-12`=48px | |
+
+### 4.3 규칙
+
+1. **색은 `@theme` 이름만 씁니다.** `bg-[#5b4bd6]`처럼 색상 코드를 직접 넣지 않습니다. 필요한 색이 없으면 `global.css`의 `@theme`에 추가하고 시안에도 반영합니다.
+2. **크기는 4px 단위 클래스를 먼저 씁니다.** 시안 값이 단위에 안 맞을 때만 공통 컴포넌트 안에서 `px-[18px]`처럼 대괄호 값을 씁니다. pages·organisms에서는 대괄호 값을 피합니다.
+3. **`className`을 합칠 땐 항상 `cn()`을 씁니다.** 문자열을 직접 이어 붙이면 `p-2`와 `p-4`가 함께 남아 어느 쪽이 적용될지 보장되지 않습니다.
+   ```jsx
+   className={cn('h-11 px-4', isActive && 'bg-primary-soft', className)}   // O
+   className={`h-11 px-4 ${className}`}                                  // X
+   ```
+4. **variant가 2개 이상이면 `cva`로 정의합니다.** jsx 안에서 삼항 연산자를 겹쳐 쓰지 않습니다.
+5. **상태는 Tailwind 변형으로 표현합니다.** `hover:` `focus:` `disabled:` `aria-invalid:` `not-disabled:` (예: `hover:not-disabled:bg-primary-strong`)
+6. **`@apply`는 `global.css`의 기본 스타일에서만 씁니다.** 컴포넌트용 CSS 파일을 따로 만들지 않습니다.
+7. **반응형은 모바일 기준 + `sm:` `md:` `lg:`** 로 넓은 화면을 덧붙입니다. (예: `p-6 sm:p-8`)
+8. **`@theme`을 바꾸면 `utils/cn.js`의 이름 목록도 함께 바꿉니다.** 글자 크기·모서리 이름을 등록하지 않으면 `cn()`이 `text-caption`을 글자 색으로 오해해 지워 버립니다.
