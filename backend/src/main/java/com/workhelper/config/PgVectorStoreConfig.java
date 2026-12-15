@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class PgVectorStoreConfig {
 
 	@Bean
-	public PgVectorStore vectorStore(
+	public PgVectorStore pgVectorStore(
 			@Qualifier("vectorJdbcTemplate") JdbcTemplate jdbcTemplate,
 			EmbeddingModel embeddingModel,
 			PgVectorStoreProperties properties,

@@ -43,9 +43,6 @@ public class WebConfig {
         // 쿠키 기반 인증은 사용하지 않음
         configuration.setAllowCredentials(false);
 
-        // Preflight 요청 결과 캐싱 (1시간)
-        configuration.setMaxAge(3600L);
-
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
