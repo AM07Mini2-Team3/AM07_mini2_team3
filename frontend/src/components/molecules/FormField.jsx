@@ -30,8 +30,10 @@ export default function FormField({ label, hint, error, required = false, id, cl
     ? cloneElement(child, {
         id: fieldId,
         required: required || child.props.required,
-        'aria-invalid': error ? true : child.props['aria-invalid'],
-        'aria-describedby': message ? messageId : undefined,
+        ...(error && { 'aria-invalid': true }),
+        ...(message && {
+          'aria-describedby': [child.props['aria-describedby'], messageId].filter(Boolean).join(' '),
+        }),
       })
     : child;
 
