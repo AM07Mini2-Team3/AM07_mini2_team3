@@ -23,9 +23,11 @@ public class JwtTokenProvider {
             @Value("${jwt.access-token-validity-seconds}")
             long accessTokenValiditySeconds
     ) {
+
         // HS256 서명에 필요한 비밀 키 길이 검증
         if (secret == null || secret.isBlank()
                 || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+
             throw new IllegalStateException(
                     "JWT 비밀 키는 최소 32바이트 이상이어야 합니다."
             );
@@ -45,13 +47,18 @@ public class JwtTokenProvider {
     }
 
     // JWT 발급
-    public String generateToken(Long employeeId, String role) {
+    public String generateToken(
+            Long employeeId,
+            String role,
+            long tokenVersion
+    ) {
 
         Instant now = Instant.now();
 
         return Jwts.builder()
                 .subject(employeeId.toString())
                 .claim("role", role)
+                .claim("tokenVersion", tokenVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(
                         now.plusSeconds(accessTokenValiditySeconds)

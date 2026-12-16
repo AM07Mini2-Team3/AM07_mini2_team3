@@ -1,5 +1,7 @@
 package com.workhelper.security;
 
+import com.workhelper.repository.EmployeeRepository;
+
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final EmployeeRepository employeeRepository;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
 
@@ -37,6 +40,7 @@ public class SecurityConfig {
     ) throws Exception {
 
         return http
+
                 // Authorization Bearer 헤더 기반 JWT 인증을 사용한다.
                 // 인증용 쿠키 및 세션을 사용하지 않는 API 구조이다.
                 .csrf(csrf -> csrf.disable())
@@ -64,12 +68,13 @@ public class SecurityConfig {
                                 "/api/auth/login"
                         ).permitAll()
 
-                        // 공지 등록·수정·삭제 관리자 전용
+                        // 공지 등록 관리자 전용
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/notices"
                         ).hasRole("ADMIN")
 
+                        // 공지 수정 관리자 전용
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/notices/**"
@@ -80,7 +85,7 @@ public class SecurityConfig {
                                 "/api/notices/**"
                         ).hasRole("ADMIN")
 
-
+                        // 공지 삭제 관리자 전용
                         .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/api/notices/**"
@@ -108,7 +113,10 @@ public class SecurityConfig {
                         ))
 
                 .addFilterBefore(
-                        new JwtAuthenticationFilter(jwtTokenProvider),
+                        new JwtAuthenticationFilter(
+                                jwtTokenProvider,
+                                employeeRepository
+                        ),
                         UsernamePasswordAuthenticationFilter.class
                 )
 
