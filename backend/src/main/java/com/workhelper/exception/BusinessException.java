@@ -1,18 +1,35 @@
 package com.workhelper.exception;
 
-import java.util.Objects;
+import lombok.Getter;
 
-/** 업무 오류 코드를 포함해 서비스 계층의 예외를 전달합니다. */
+import java.util.Map;
+
+@Getter
 public class BusinessException extends RuntimeException {
 
-	private final ErrorCode errorCode;
+    private static final long serialVersionUID = 1L;
 
-	public BusinessException(ErrorCode errorCode) {
-		super(Objects.requireNonNull(errorCode, "errorCode must not be null").getMessage());
-		this.errorCode = errorCode;
-	}
+    private final ErrorCode errorCode;
+    private final Map<String, String> fields;
 
-	public ErrorCode getErrorCode() {
-		return errorCode;
-	}
+    public BusinessException(ErrorCode errorCode) {
+        this(errorCode, errorCode.getMessage(), null);
+    }
+
+    public BusinessException(
+            ErrorCode errorCode,
+            String message
+    ) {
+        this(errorCode, message, null);
+    }
+
+    public BusinessException(
+            ErrorCode errorCode,
+            String message,
+            Map<String, String> fields
+    ) {
+        super(message);
+        this.errorCode = errorCode;
+        this.fields = fields;
+    }
 }
