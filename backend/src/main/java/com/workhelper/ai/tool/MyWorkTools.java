@@ -98,7 +98,6 @@ public class MyWorkTools {
                         request.getId(),
                         request.getItemName(),
                         request.getQuantity(),
-                        request.getReason(),
                         request.getCreatedAt().toLocalDate(),
                         request.getStatus().name(),
                         request.getRejectReason()

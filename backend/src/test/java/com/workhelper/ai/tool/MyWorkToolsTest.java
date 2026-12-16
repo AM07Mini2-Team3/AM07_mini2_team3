@@ -174,7 +174,6 @@ class MyWorkToolsTest {
         when(request.getId()).thenReturn(20L);
         when(request.getItemName()).thenReturn("키보드");
         when(request.getQuantity()).thenReturn(1);
-        when(request.getReason()).thenReturn("기존 장비 고장");
 
         when(request.getCreatedAt())
                 .thenReturn(LocalDateTime.of(2026, 12, 16, 10, 30));
@@ -199,10 +198,11 @@ class MyWorkToolsTest {
         assertEquals(20L, info.requestId());
         assertEquals("키보드", info.itemName());
         assertEquals(1, info.quantity());
-        assertEquals("기존 장비 고장", info.reason());
         assertEquals(LocalDate.of(2026, 12, 16), info.requestDate());
         assertEquals("REJECTED", info.status());
         assertEquals("재고 부족", info.rejectionReason());
+
+        verify(request, never()).getReason();
 
         verify(supplyRequestRepository)
                 .findTop5ByEmployeeIdOrderByCreatedAtDesc(1L);
