@@ -1,35 +1,32 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Navigate, Route, Routes } from 'react-router-dom';
+import MainTemplate from './components/templates/MainTemplate.jsx';
+import { ROUTES } from './constants/routes.js';
+import ChatPage from './pages/ChatPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import SignupPage from './pages/SignupPage.jsx';
+import { GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
 
-function App() {
-  const [count, setCount] = useState(0)
-
+/* 라우트 정의. 주소는 constants/routes.js, 보호 방식은 routes/AuthGate.jsx */
+export default function App() {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <Routes>
+      {/* 로그인 전 전용 (로그인한 사람은 돌아갈 곳으로 이동) */}
+      <Route element={<GuestRoute />}>
+        <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+      </Route>
 
-export default App
+      {/* 로그인 필요 (안 했으면 /login?callbackUrl=원래 주소) + 사이드바 레이아웃 */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainTemplate />}>
+          <Route path={ROUTES.HOME} element={<HomePage />} />
+          <Route path={ROUTES.CHAT} element={<ChatPage />} />
+          {/* 휴가·비품·공지·승인 화면은 같은 MainTemplate 안에 추가 */}
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+    </Routes>
+  );
+}
