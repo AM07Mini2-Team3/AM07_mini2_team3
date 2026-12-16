@@ -44,6 +44,7 @@ npm run dev               # http://localhost:3000
 | 라우팅 | react-router-dom 7 |
 | 상태 관리 | zustand 5 |
 | HTTP | axios |
+| 아이콘 | lucide-react |
 | 코드 검사 | ESLint 9 |
 
 ### 왜 Tailwind + 직접 만든 컴포넌트인가
@@ -52,6 +53,10 @@ npm run dev               # http://localhost:3000
 - **실행 비용이 없습니다.** 빌드할 때 쓰인 클래스만 CSS로 뽑습니다. (CSS-in-JS처럼 실행 중 스타일을 계산하지 않음)
 - **UI 라이브러리(shadcn/ui 등)는 쓰지 않습니다.** 시안이 이미 정해져 있어 라이브러리 모양을 다시 덮는 비용이 더 크고, 핵심 이점인 Combobox·DatePicker 같은 복잡한 부품이 이 프로젝트엔 필요 없습니다. 선택은 `<select>`, 날짜는 `<input type="date">`, 확인 창은 `<dialog>`를 씁니다.
   > 복잡한 위젯이 꼭 필요해지면 shadcn/ui 부품을 하나씩 가져올 수 있습니다. (Tailwind 기반이라 그대로 호환)
+- **아이콘은 lucide-react를 씁니다.** SVG 경로를 직접 붙여 넣지 않습니다. 쓴 아이콘만 빌드에 들어가고, 선 두께·크기가 통일됩니다.
+  - 사용 예: `import { Eye } from 'lucide-react';` → `<Eye size={18} />` (색은 글자색 `text-*`를 따라감)
+  - 장식용 아이콘은 기본으로 스크린 리더에서 숨겨집니다(`aria-hidden`). 아이콘만 있는 버튼은 버튼에 `aria-label`을 붙입니다.
+  - 아이콘 목록: https://lucide.dev/icons · 로고처럼 브랜드 그림만 직접 SVG로 둡니다.
 
 ### 디자인 시안
 
@@ -94,10 +99,12 @@ src/
 │   │   ├── Spinner.jsx            # ✅
 │   │   └── Skeleton.jsx           # ✅ 목록·카드 로딩 자리
 │   ├── molecules/
-│   │   ├── FormField.jsx          # ✅ 라벨 + 입력 + 도움말/오류 (id·aria 자동 연결)
+│   │   ├── FormField.jsx          # ✅ 라벨 + 입력 + 도움말/오류/확인 문구 (id·aria 자동 연결)
+│   │   ├── PasswordInput.jsx      # ✅ 비밀번호 입력 + 보기/숨기기 버튼
 │   │   ├── StatusBadge.jsx        # ✅ 신청 상태(대기/승인/반려/취소) 배지 + 반려 사유
-│   │   ├── ErrorMessage.jsx       # ✅ API 오류(ErrorObject.message) 안내
+│   │   ├── ErrorMessage.jsx       # ✅ API 오류(error.message) 안내
 │   │   ├── EmptyState.jsx         # ✅ 빈 목록 안내 + 다음 행동
+│   │   ├── Stepper.jsx            # ✅ 단계 진행 표시 ①②③ (계정 등록, 현재 단계 aria-current)
 │   │   ├── SegmentedControl.jsx   # 휴가 유형처럼 2~4개 중 하나 선택
 │   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
@@ -106,8 +113,10 @@ src/
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
 │   │   ├── Sidebar.jsx
-│   │   ├── LoginForm.jsx
-│   │   ├── SignupForm.jsx         # 계정 등록 (최초 1회)
+│   │   ├── LoginForm.jsx          # ✅ 이메일 + 비밀번호, 요청 중 표시 · 서버 오류 표시
+│   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
+│   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
+│   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
 │   │   ├── DataTable.jsx          # 공통 표 (열 정보를 props로 받음) - 휴가·비품 목록 공용
 │   │   ├── LeaveRequestForm.jsx
 │   │   ├── SupplyRequestForm.jsx
@@ -119,24 +128,34 @@ src/
 │       ├── AuthTemplate.jsx       # ✅ 로그인·계정 등록 (가운데 카드 420px)
 │       └── MainTemplate.jsx       # 사이드바 + 본문
 ├── pages/
-│   ├── LoginPage.jsx
-│   ├── SignupPage.jsx
+│   ├── LoginPage.jsx              # ✅
+│   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx
 │   ├── SupplyPage.jsx
 │   └── ChatPage.jsx
-├── services/                      # Backend API 호출 (axios)
-├── store/                         # 전역 상태 (zustand, 로그인 정보)
+├── routes/
+│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요) · GuestRoute(로그인 전 전용) · AdminRoute
+├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
+│   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 로그아웃, callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
+│   └── authService.js             # ✅ login · sendSignupCode · signup
+├── store/
+│   └── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
+│   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
 ├── constants/
-│   └── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
+│   ├── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
+│   └── routes.js                  # ✅ 화면 주소 ROUTES · callbackUrl 파라미터 (주소 문자열 직접 쓰기 금지)
 ├── utils/
-│   └── cn.js                      # ✅ 클래스 합치기 (clsx + tailwind-merge)
+│   ├── cn.js                      # ✅ 클래스 합치기 (clsx + tailwind-merge)
+│   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
+│   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
-├── assets/                        # 이미지, 아이콘
+├── assets/                        # 이미지 (아이콘은 lucide-react)
+├── types.js                       # ✅ 공통 데이터 모양 JSDoc @typedef (Employee, LoginResult, ApiResult)
 ├── App.jsx                        # 라우트 정의
 └── main.jsx
 ```
@@ -221,8 +240,8 @@ export default function Button({ variant, size, className, children, ...rest }) 
 - 입력값과 오류는 `useForm` 또는 organisms가 관리합니다.
 
 ```jsx
-<FormField label="사번" error={errors.employeeNo}>
-  <Input name="employeeNo" value={values.employeeNo} onChange={handleChange} />
+<FormField label="이메일" error={errors.email}>
+  <Input type="email" name="email" autoComplete="email" maxLength={254} value={values.email} onChange={handleChange} />
 </FormField>
 ```
 
@@ -289,6 +308,8 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `Spinner` | atoms | O | | | | O |
 | `Skeleton` | atoms | | O | O | O | |
 | `FormField` | molecules | O | | O | O | |
+| `PasswordInput` | molecules | O | | | | |
+| `Stepper` | molecules | O | | | | |
 | `StatusBadge` | molecules | | O | O | O | |
 | `ErrorMessage` | molecules | O | O | O | O | O |
 | `EmptyState` | molecules | | O | O | O | |
@@ -308,9 +329,9 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 | 영역 | 담당 |
 | --- | --- |
-| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, Sidebar | 사빈 |
-| 로그인, 계정 등록, 휴가 신청, 비품 신청 (organisms, pages) | 사빈 |
-| 메인 화면, AI 챗봇 (organisms, pages) | 수아 |
+| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, Sidebar | 사빈 님 |
+| 로그인, 계정 등록, 휴가 신청, 비품 신청 (organisms, pages) | 사빈 님 |
+| 메인 화면, AI 챗봇 (organisms, pages) | 수아 님 |
 
 > 공통 컴포넌트(atoms, molecules, templates)는 먼저 만들어 두고 함께 사용합니다.
 > 수정이 필요하면 담당자와 협의 후 변경합니다.

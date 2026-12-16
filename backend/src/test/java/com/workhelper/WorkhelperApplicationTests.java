@@ -21,7 +21,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.workhelper.entity.AccountInvite;
+import com.workhelper.entity.SignupVerification;
 import com.workhelper.entity.Department;
 import com.workhelper.entity.Employee;
 import com.workhelper.entity.LeaveRequest;
@@ -30,7 +30,7 @@ import com.workhelper.entity.Notice;
 import com.workhelper.entity.RequestStatus;
 import com.workhelper.entity.SupplyRequest;
 import com.workhelper.exception.BusinessException;
-import com.workhelper.repository.AccountInviteRepository;
+import com.workhelper.repository.SignupVerificationRepository;
 import com.workhelper.repository.DepartmentRepository;
 import com.workhelper.repository.EmployeeRepository;
 import com.workhelper.repository.LeaveRequestRepository;
@@ -56,7 +56,7 @@ class WorkhelperApplicationTests {
 	private EmployeeRepository employeeRepository;
 
 	@Autowired
-	private AccountInviteRepository accountInviteRepository;
+	private SignupVerificationRepository signupVerificationRepository;
 
 	@Autowired
 	private LeaveRequestRepository leaveRequestRepository;
@@ -103,11 +103,23 @@ class WorkhelperApplicationTests {
 		assertEquals(1, employees.getTotalElements());
 		assertEquals(employee.getId(), employees.getContent().get(0).getId());
 
-		AccountInvite invite = accountInviteRepository.save(new AccountInvite(
-				employee, "a".repeat(64), LocalDateTime.now().plusDays(1)));
-		assertEquals(employee.getId(), accountInviteRepository.findByEmployeeId(employee.getId()).orElseThrow()
-				.getEmployeeId());
-		assertTrue(invite.isUsableAt(LocalDateTime.now()));
+		LocalDateTime now = LocalDateTime.now();
+
+		SignupVerification verification = signupVerificationRepository.save(
+				new SignupVerification(
+						employee,
+						"a".repeat(64),
+						now,
+						now.plusMinutes(10)
+				)
+		);
+
+		assertEquals(employee.getId(),
+				signupVerificationRepository.findByEmployeeId(employee.getId())
+						.orElseThrow()
+						.getEmployeeId());
+
+		assertTrue(verification.isUsableAt(now, 5));
 
 		LeaveRequest leaveRequest = leaveRequestRepository.save(new LeaveRequest(
 				employee,
@@ -116,6 +128,7 @@ class WorkhelperApplicationTests {
 				LocalDate.now(),
 				BigDecimal.ZERO.setScale(1),
 				"Medical leave"));
+				
 		assertEquals(1, leaveRequestRepository.findByEmployeeIdAndStatus(
 				employee.getId(), RequestStatus.PENDING, PageRequest.of(0, 10)).getTotalElements());
 		leaveRequest.approve();

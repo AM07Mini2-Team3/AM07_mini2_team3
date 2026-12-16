@@ -9,7 +9,7 @@
  * @param {import('react').ReactNode} [props.footer] 카드 하단 링크 영역
  *
  * 사용 예:
- * <AuthTemplate title="로그인" description="사번과 비밀번호를 입력해 주세요." footer={<Link to="/signup">계정 등록</Link>}>
+ * <AuthTemplate title="로그인" description="이메일과 비밀번호를 입력해 주세요." footer={<Link to="/signup">계정 등록</Link>}>
  *   <LoginForm onSubmit={handleLogin} />
  * </AuthTemplate>
  */
