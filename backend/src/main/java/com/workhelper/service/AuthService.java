@@ -46,6 +46,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final ApplicationEventPublisher eventPublisher;
+    private final LoginAttemptService loginAttemptService;
 
     @Value("${jwt.refresh-token-validity-seconds}")
     private long refreshTokenValiditySeconds;
@@ -62,14 +63,11 @@ public class AuthService {
     // 회원가입 인증 코드 발송
     @Transactional
     public VerificationCodeResponse sendVerificationCode(
-            VerificationCodeRequest request
-    ) {
+            VerificationCodeRequest request) {
 
-        VerificationCodeResponse response =
-                new VerificationCodeResponse(
-                        codeValiditySeconds,
-                        resendAfterSeconds
-                );
+        VerificationCodeResponse response = new VerificationCodeResponse(
+                codeValiditySeconds,
+                resendAfterSeconds);
 
         // 직원 조회 및 잠금
         Employee employee = employeeRepository
@@ -86,17 +84,15 @@ public class AuthService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        SignupVerification verification =
-                signupVerificationRepository
-                        .findByEmployeeId(employee.getId())
-                        .orElse(null);
+        SignupVerification verification = signupVerificationRepository
+                .findByEmployeeId(employee.getId())
+                .orElse(null);
 
         // 인증 코드 재발송 제한 확인
         if (verification != null
                 && !verification.canResendAt(
                         now,
-                        resendAfterSeconds
-                )) {
+                        resendAfterSeconds)) {
 
             return response;
         }
@@ -105,13 +101,11 @@ public class AuthService {
         String code = String.format(
                 Locale.ROOT,
                 "%06d",
-                RANDOM.nextInt(1_000_000)
-        );
+                RANDOM.nextInt(1_000_000));
 
         String codeHash = sha256(code);
 
-        LocalDateTime expiresAt =
-                now.plusSeconds(codeValiditySeconds);
+        LocalDateTime expiresAt = now.plusSeconds(codeValiditySeconds);
 
         // 최초 인증 코드 발급
         if (verification == null) {
@@ -121,9 +115,7 @@ public class AuthService {
                             employee,
                             codeHash,
                             now,
-                            expiresAt
-                    )
-            );
+                            expiresAt));
 
         } else {
 
@@ -131,8 +123,7 @@ public class AuthService {
             verification.reissue(
                     codeHash,
                     now,
-                    expiresAt
-            );
+                    expiresAt);
         }
 
         // DB 커밋 후 인증 메일 발송
@@ -140,9 +131,7 @@ public class AuthService {
                 new SignupMailSender.VerificationMail(
                         employee.getEmail(),
                         code,
-                        codeValiditySeconds
-                )
-        );
+                        codeValiditySeconds));
 
         return response;
     }
@@ -159,9 +148,7 @@ public class AuthService {
                     ErrorCode.INVALID_INPUT.getMessage(),
                     Map.of(
                             "passwordConfirm",
-                            "비밀번호가 일치하지 않습니다."
-                    )
-            );
+                            "비밀번호가 일치하지 않습니다."));
         }
 
         // 직원 조회 및 동시 등록 방지
@@ -178,10 +165,9 @@ public class AuthService {
         LocalDateTime now = LocalDateTime.now();
 
         // 인증 코드 조회
-        SignupVerification verification =
-                signupVerificationRepository
-                        .findByEmployeeId(employee.getId())
-                        .orElseThrow(this::invalidVerificationCode);
+        SignupVerification verification = signupVerificationRepository
+                .findByEmployeeId(employee.getId())
+                .orElseThrow(this::invalidVerificationCode);
 
         // 인증 코드 사용 여부, 만료 시간, 실패 횟수 확인
         if (!verification.isUsableAt(now, maxAttempts)) {
@@ -191,8 +177,7 @@ public class AuthService {
 
         // 인증 코드 해시 비교
         if (!verification.getCodeHash().equals(
-                sha256(request.verificationCode())
-        )) {
+                sha256(request.verificationCode()))) {
 
             verification.recordFailure();
 
@@ -207,8 +192,7 @@ public class AuthService {
 
         // BCrypt 비밀번호 저장
         employee.register(
-                passwordEncoder.encode(request.password())
-        );
+                passwordEncoder.encode(request.password()));
 
         // 인증 코드 사용 처리
         verification.markUsed(now);
@@ -216,46 +200,62 @@ public class AuthService {
         return new SignUpResponse(
                 employee.getId(),
                 employee.getEmail(),
-                employee.getName()
-        );
+                employee.getName());
     }
 
     // 로그인
     @Transactional
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(
+            LoginRequest request,
+            String ip) {
 
-        Employee employee = employeeRepository
-                .findByEmailIgnoreCase(request.email())
-                .orElseThrow(() ->
-                        new BusinessException(ErrorCode.LOGIN_FAILED));
+        // 로그인 제한 확인
+        LoginAttemptService.LoginAttempt attempt = loginAttemptService.begin(request.email(), ip);
 
-        // 계정 등록 여부 및 비밀번호 확인
-        if (!employee.isRegistered()
-                || !passwordEncoder.matches(
-                        request.password(),
-                        employee.getPassword()
-                )) {
+        boolean failed = false;
 
-            throw new BusinessException(ErrorCode.LOGIN_FAILED);
+        try {
+
+            Employee employee = employeeRepository
+                    .findByEmailIgnoreCase(request.email())
+                    .orElse(null);
+
+            // 계정 등록 여부 및 비밀번호 확인
+            if (employee == null
+                    || !employee.isRegistered()
+                    || !passwordEncoder.matches(
+                            request.password(),
+                            employee.getPassword())) {
+
+                failed = true;
+
+                throw new BusinessException(
+                        ErrorCode.LOGIN_FAILED);
+            }
+
+            LocalDateTime now = LocalDateTime.now();
+
+            // Refresh Token 생성
+            String refreshToken = generateRefreshToken();
+
+            // Refresh Token 해시 저장
+            refreshTokenRepository.save(
+                    new RefreshToken(
+                            employee,
+                            sha256(refreshToken),
+                            employee.getTokenVersion(),
+                            now,
+                            now.plusSeconds(refreshTokenValiditySeconds)));
+
+            return createLoginResponse(
+                    employee,
+                    refreshToken);
+
+        } finally {
+
+            // 로그인 시도 완료 및 실패 횟수 기록
+            loginAttemptService.finish(attempt, failed);
         }
-
-        LocalDateTime now = LocalDateTime.now();
-
-        // Refresh Token 생성
-        String refreshToken = generateRefreshToken();
-
-        // Refresh Token 해시 저장
-        refreshTokenRepository.save(
-                new RefreshToken(
-                        employee,
-                        sha256(refreshToken),
-                        employee.getTokenVersion(),
-                        now,
-                        now.plusSeconds(refreshTokenValiditySeconds)
-                )
-        );
-
-        return createLoginResponse(employee, refreshToken);
     }
 
     // 토큰 재발급
@@ -264,16 +264,14 @@ public class AuthService {
 
         RefreshToken savedToken = refreshTokenRepository
                 .findByTokenHashForUpdate(sha256(refreshToken))
-                .orElseThrow(() ->
-                        new BusinessException(ErrorCode.UNAUTHORIZED));
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
 
         Employee employee = savedToken.getEmployee();
 
         // 만료 여부, 계정 등록 여부, 토큰 버전 확인
         if (savedToken.isExpired(LocalDateTime.now())
                 || !employee.isRegistered()
-                || savedToken.getTokenVersion()
-                        != employee.getTokenVersion()) {
+                || savedToken.getTokenVersion() != employee.getTokenVersion()) {
 
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
@@ -299,33 +297,28 @@ public class AuthService {
     // 로그인 응답 생성
     private LoginResponse createLoginResponse(
             Employee employee,
-            String refreshToken
-    ) {
+            String refreshToken) {
 
         String role = employee.getAuthenticationRole();
 
         String accessToken = jwtTokenProvider.generateToken(
                 employee.getId(),
                 role,
-                employee.getTokenVersion()
-        );
+                employee.getTokenVersion());
 
-        LoginResponse.EmployeeInfo employeeInfo =
-                new LoginResponse.EmployeeInfo(
-                        employee.getId(),
-                        employee.getEmail(),
-                        employee.getName(),
-                        role,
-                        employee.getDepartment().getName()
-                );
+        LoginResponse.EmployeeInfo employeeInfo = new LoginResponse.EmployeeInfo(
+                employee.getId(),
+                employee.getEmail(),
+                employee.getName(),
+                role,
+                employee.getDepartment().getName());
 
         return new LoginResponse(
                 accessToken,
                 refreshToken,
                 "Bearer",
                 jwtTokenProvider.getAccessTokenValiditySeconds(),
-                employeeInfo
-        );
+                employeeInfo);
     }
 
     // Refresh Token 생성
@@ -345,12 +338,10 @@ public class AuthService {
 
         try {
 
-            MessageDigest digest =
-                    MessageDigest.getInstance("SHA-256");
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
             byte[] hash = digest.digest(
-                    value.getBytes(StandardCharsets.UTF_8)
-            );
+                    value.getBytes(StandardCharsets.UTF_8));
 
             return HexFormat.of().formatHex(hash);
 
@@ -358,8 +349,7 @@ public class AuthService {
 
             throw new IllegalStateException(
                     "SHA-256 해시 생성에 실패했습니다.",
-                    e
-            );
+                    e);
         }
     }
 
@@ -369,7 +359,6 @@ public class AuthService {
         return new BusinessException(
                 ErrorCode.INVALID_INPUT,
                 "인증 코드가 올바르지 않거나 만료되었습니다. "
-                        + "코드를 다시 받아 주세요."
-        );
+                        + "코드를 다시 받아 주세요.");
     }
 }

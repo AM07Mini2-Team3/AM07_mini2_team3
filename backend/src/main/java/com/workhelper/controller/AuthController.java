@@ -11,6 +11,7 @@ import com.workhelper.dto.response.VerificationCodeResponse;
 import com.workhelper.service.AuthService;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,62 +30,54 @@ public class AuthController {
     // 회원가입 인증 코드 발송
     @PostMapping("/signup/verification-code")
     public ApiResponse<VerificationCodeResponse> sendVerificationCode(
-            @Valid @RequestBody VerificationCodeRequest request
-    ) {
+            @Valid @RequestBody VerificationCodeRequest request) {
 
-        VerificationCodeResponse response =
-                authService.sendVerificationCode(request);
+        VerificationCodeResponse response = authService.sendVerificationCode(request);
 
         return ApiResponse.success(
                 response,
-                "입력한 정보가 인사 정보와 일치하면 인증 코드를 보냈습니다."
-        );
+                "입력한 정보가 인사 정보와 일치하면 인증 코드를 보냈습니다.");
     }
 
     // 회원가입
     @PostMapping("/signup")
     public ApiResponse<SignUpResponse> signup(
-            @Valid @RequestBody SignUpRequest request
-    ) {
+            @Valid @RequestBody SignUpRequest request) {
 
         return ApiResponse.success(
-                authService.signup(request)
-        );
+                authService.signup(request));
     }
 
     // 로그인
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request
-    ) {
-
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest) {
+                
         return ApiResponse.success(
-                authService.login(request)
-        );
+                authService.login(
+                        request,
+                        httpRequest.getRemoteAddr()));
     }
 
     // 토큰 재발급
     @PostMapping("/refresh")
     public ApiResponse<LoginResponse> refresh(
-            @Valid @RequestBody TokenRefreshRequest request
-    ) {
+            @Valid @RequestBody TokenRefreshRequest request) {
 
         return ApiResponse.success(
-                authService.refresh(request.refreshToken())
-        );
+                authService.refresh(request.refreshToken()));
     }
 
     // 로그아웃
     @PostMapping("/logout")
     public ApiResponse<Void> logout(
-            @Valid @RequestBody TokenRefreshRequest request
-    ) {
+            @Valid @RequestBody TokenRefreshRequest request) {
 
         authService.logout(request.refreshToken());
 
         return ApiResponse.success(
                 null,
-                "로그아웃되었습니다."
-        );
+                "로그아웃되었습니다.");
     }
 }
