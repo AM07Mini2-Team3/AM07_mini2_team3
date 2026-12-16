@@ -2,6 +2,7 @@ package com.workhelper.ai.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -115,7 +116,10 @@ public class DocumentIngestService {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
 		// 경로를 떼고 파일명만 사용합니다. 따옴표는 필터식을 깨뜨리므로 받지 않습니다.
-		String name = StringUtils.getFilename(StringUtils.cleanPath(String.valueOf(file.getOriginalFilename())));
+		// macOS 등에서 오는 한글 파일명(NFD)을 NFC로 맞춰야 같은 문서의 기존 청크를 교체할 수 있습니다.
+		String name = Normalizer.normalize(
+				StringUtils.getFilename(StringUtils.cleanPath(String.valueOf(file.getOriginalFilename()))),
+				Normalizer.Form.NFC);
 		String extension = StringUtils.getFilenameExtension(name);
 		if (!StringUtils.hasText(name) || name.contains("'") || name.contains("\"") || extension == null) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
