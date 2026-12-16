@@ -1,7 +1,7 @@
 import { cn } from '../../utils/cn.js';
 
 /**
- * API 오류 등 화면 단위 오류 안내. 서버 ErrorObject의 message를 그대로 보여 줍니다.
+ * API 오류 등 화면 단위 오류 안내. 서버 응답의 error.message(ApiResult의 message)를 그대로 보여 줍니다.
  * 입력 칸 하나의 오류는 FormField의 error를 사용합니다.
  *
  * @param {object} props

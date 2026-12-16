@@ -9,21 +9,23 @@ import { cn } from '../../utils/cn.js';
  * @param {string} props.label
  * @param {string} [props.hint] 입력 방법 안내 (오류가 있으면 오류 문구가 대신 보임)
  * @param {string} [props.error] 검증 오류 문구
+ * @param {string} [props.success] 확인 완료 문구 (예: 비밀번호 일치). 오류가 없을 때 안내 대신 보임
  * @param {boolean} [props.required=false] 라벨 옆 * 표시 + 입력에 required 전달
  * @param {string} [props.id] 입력 id (생략하면 자동 생성)
  * @param {string} [props.className]
- * @param {import('react').ReactElement} props.children Input · Select · Textarea 중 하나
+ * @param {import('react').ReactElement} props.children Input · PasswordInput · Select · Textarea 중 하나
  *
  * 사용 예:
- * <FormField label="사번" hint="숫자 7자리예요." error={errors.employeeNo} required>
- *   <Input name="employeeNo" inputMode="numeric" maxLength={7} value={values.employeeNo} onChange={handleChange} />
+ * <FormField label="이메일" hint="인사 정보에 등록된 이메일을 입력해 주세요." error={errors.email} required>
+ *   <Input type="email" name="email" autoComplete="email" maxLength={254} value={values.email} onChange={handleChange} />
  * </FormField>
  */
-export default function FormField({ label, hint, error, required = false, id, className, children }) {
+export default function FormField({ label, hint, error, success, required = false, id, className, children }) {
   const autoId = useId();
   const fieldId = id ?? `field-${autoId}`;
   const messageId = `${fieldId}-message`;
-  const message = error || hint;
+  const message = error || success || hint;
+  const tone = error ? 'error' : success ? 'success' : 'hint';
 
   const child = Children.only(children);
   const control = isValidElement(child)
@@ -51,12 +53,20 @@ export default function FormField({ label, hint, error, required = false, id, cl
       {message && (
         <span
           id={messageId}
-          className={cn('flex items-center gap-1.5 text-caption', error ? 'text-danger' : 'text-fg-muted')}
+          className={cn(
+            'flex items-center gap-1.5 text-caption',
+            { error: 'text-danger', success: 'text-approved', hint: 'text-fg-muted' }[tone],
+          )}
         >
-          {error && (
+          {tone === 'error' && (
             <svg className="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 8v5M12 16h.01" />
+            </svg>
+          )}
+          {tone === 'success' && (
+            <svg className="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <path d="M5 12l5 5L20 7" />
             </svg>
           )}
           {message}
