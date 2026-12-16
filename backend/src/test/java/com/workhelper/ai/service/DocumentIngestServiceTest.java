@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,12 +38,14 @@ class DocumentIngestServiceTest {
 			""";
 
 	private VectorStore vectorStore;
+	private Consumer<String> documentLock;
 	private DocumentIngestService service;
 
 	@BeforeEach
 	void setUp() {
 		vectorStore = mock(VectorStore.class);
-		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), 500);
+		documentLock = mockLock();
+		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500);
 	}
 
 	@Test
@@ -53,7 +56,8 @@ class DocumentIngestServiceTest {
 		assertThat(response.collection()).isEqualTo("regulation");
 		assertThat(response.chunkCount()).isPositive();
 
-		InOrder order = inOrder(vectorStore);
+		InOrder order = inOrder(documentLock, vectorStore);
+		order.verify(documentLock).accept("regulation/01_취업규칙.md");
 		order.verify(vectorStore).delete(any(Filter.Expression.class));
 		@SuppressWarnings("unchecked")
 		ArgumentCaptor<List<Document>> captor = ArgumentCaptor.forClass(List.class);
@@ -75,6 +79,15 @@ class DocumentIngestServiceTest {
 		assertThat(captor.getValue().toString())
 				.contains("collection").contains("regulation")
 				.contains("source").contains("01_취업규칙.md");
+	}
+
+	@Test
+	void rejectsBrokenPdfAsInvalidDocument() {
+		MockMultipartFile brokenPdf = new MockMultipartFile(
+				"file", "a.pdf", "application/pdf", "hello".getBytes(StandardCharsets.UTF_8));
+
+		assertInvalid(() -> service.ingest(brokenPdf, "regulation"));
+		verify(vectorStore, never()).add(anyList());
 	}
 
 	@Test
@@ -109,6 +122,11 @@ class DocumentIngestServiceTest {
 				.isInstanceOf(BusinessException.class)
 				.extracting(e -> ((BusinessException) e).getErrorCode())
 				.isEqualTo(ErrorCode.DOCUMENT_INGEST_FAILED);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Consumer<String> mockLock() {
+		return mock(Consumer.class);
 	}
 
 	private void assertInvalid(Runnable call) {

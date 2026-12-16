@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.sql.DataSource;
 
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
@@ -51,18 +53,27 @@ public class DocumentIngestService {
 	private final VectorStore vectorStore;
 	private final TransactionOperations vectorTransaction;
 	private final TokenTextSplitter splitter;
+	private final Consumer<String> documentLock;
 
 	@Autowired
 	public DocumentIngestService(VectorStore vectorStore,
 			@Qualifier("vectorDataSource") DataSource vectorDataSource,
 			@Value("${rag.chunk-size:500}") int chunkSize) {
-		this(vectorStore, new TransactionTemplate(new DataSourceTransactionManager(vectorDataSource)), chunkSize);
+		this(vectorStore, new TransactionTemplate(new DataSourceTransactionManager(vectorDataSource)),
+				advisoryLock(new JdbcTemplate(vectorDataSource)), chunkSize);
 	}
 
-	DocumentIngestService(VectorStore vectorStore, TransactionOperations vectorTransaction, int chunkSize) {
+	DocumentIngestService(VectorStore vectorStore, TransactionOperations vectorTransaction,
+			Consumer<String> documentLock, int chunkSize) {
 		this.vectorStore = vectorStore;
 		this.vectorTransaction = vectorTransaction;
+		this.documentLock = documentLock;
 		this.splitter = TokenTextSplitter.builder().withChunkSize(chunkSize).build();
+	}
+
+	// 같은 문서의 동시 교체를 한 요청씩 처리합니다. 청크가 없는 문서도 잠글 수 있고, 커밋이나 롤백 때 풀립니다.
+	private static Consumer<String> advisoryLock(JdbcTemplate jdbcTemplate) {
+		return key -> jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> null, key);
 	}
 
 	public DocumentIngestResponse ingest(MultipartFile file, String collection) {
@@ -77,6 +88,7 @@ public class DocumentIngestService {
 
 		try {
 			vectorTransaction.executeWithoutResult(status -> {
+				documentLock.accept(normalizedCollection + "/" + source);
 				vectorStore.delete(sameDocument(normalizedCollection, source));
 				vectorStore.add(chunks);
 			});
@@ -124,17 +136,16 @@ public class DocumentIngestService {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
 
-		DocumentReader reader;
-		if (PDF_EXTENSION.equals(extension)) {
-			reader = new PagePdfDocumentReader(resource);
-		}
-		else {
-			TextReader textReader = new TextReader(resource);
-			textReader.setCharset(StandardCharsets.UTF_8);
-			reader = textReader;
-		}
-
 		try {
+			DocumentReader reader;
+			if (PDF_EXTENSION.equals(extension)) {
+				reader = new PagePdfDocumentReader(resource);
+			}
+			else {
+				TextReader textReader = new TextReader(resource);
+				textReader.setCharset(StandardCharsets.UTF_8);
+				reader = textReader;
+			}
 			return reader.get();
 		}
 		catch (RuntimeException e) {
