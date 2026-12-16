@@ -11,15 +11,18 @@ public class ChatController {
 
     // 2. 생성자를 통한 의존성 전달
     public ChatController(ChatService chatService) {
+
         this.chatService = chatService;
     }
 
     // 3. 사용자 질문 처리
-    public ChatResponse chat(Long employeeId, ChatRequest request) {
-
+    public ChatResponse chat(
+            Long employeeId,
+            ChatRequest request
+    ) {
         String answer = chatService.ask(
                 employeeId,
-                request.message()
+                request.question()
         );
 
         return new ChatResponse(answer);
