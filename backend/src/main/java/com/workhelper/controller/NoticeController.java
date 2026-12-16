@@ -5,7 +5,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -60,15 +60,14 @@ public class NoticeController {
         return ApiResponse.success(noticeService.getNotice(noticeId));
     }
 
-    /** 공지를 등록합니다. 로그인 인증의 name 값은 직원 ID(sub)여야 합니다. */
+    /** 공지를 등록합니다. 작성자 직원 ID는 인증 principal의 id 값에서 가져옵니다. */
     @PostMapping
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<NoticeResponse> createNotice(
             @Valid @RequestBody NoticeRequest request,
-            Authentication authentication
+            @AuthenticationPrincipal(expression = "id") Long authorId
     ) {
-        Long authorId = extractEmployeeId(authentication);
         return ApiResponse.success(noticeService.createNotice(authorId, request));
     }
 
@@ -88,16 +87,5 @@ public class NoticeController {
     public ApiResponse<Void> deleteNotice(@PathVariable Long noticeId) {
         noticeService.deleteNotice(noticeId);
         return ApiResponse.successMessage("공지가 삭제되었습니다.");
-    }
-
-    private Long extractEmployeeId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new IllegalStateException("인증 정보에서 직원 ID를 확인할 수 없습니다.");
-        }
-        try {
-            return Long.valueOf(authentication.getName());
-        } catch (NumberFormatException exception) {
-            throw new IllegalStateException("인증 정보의 name 값은 직원 ID여야 합니다.");
-        }
     }
 }
