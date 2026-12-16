@@ -1,3 +1,4 @@
+import { Check, CircleAlert } from 'lucide-react';
 import { Children, cloneElement, isValidElement, useId } from 'react';
 import { cn } from '../../utils/cn.js';
 
@@ -58,17 +59,8 @@ export default function FormField({ label, hint, error, success, required = fals
             { error: 'text-danger', success: 'text-approved', hint: 'text-fg-muted' }[tone],
           )}
         >
-          {tone === 'error' && (
-            <svg className="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 8v5M12 16h.01" />
-            </svg>
-          )}
-          {tone === 'success' && (
-            <svg className="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-              <path d="M5 12l5 5L20 7" />
-            </svg>
-          )}
+          {tone === 'error' && <CircleAlert size={14} className="flex-none" />}
+          {tone === 'success' && <Check size={14} strokeWidth={2.5} className="flex-none" />}
           {message}
         </span>
       )}

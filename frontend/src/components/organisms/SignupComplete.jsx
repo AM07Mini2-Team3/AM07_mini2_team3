@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useRef } from 'react';
 import Button from '../atoms/Button.jsx';
 import { useFieldFocus } from '../../hooks/useFieldFocus.js';
@@ -15,9 +16,7 @@ export default function SignupComplete({ onLogin }) {
   return (
     <div ref={sectionRef} className="flex flex-col items-center gap-3 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-approved-soft text-approved" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path d="M5 12l5 5L20 7" />
-        </svg>
+        <Check size={24} strokeWidth={2.5} />
       </span>
       <h2 tabIndex={-1} data-autofocus className="text-section-title font-semibold text-fg focus:outline-none">
         계정 등록이 완료되었습니다.

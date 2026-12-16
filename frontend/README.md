@@ -44,6 +44,7 @@ npm run dev               # http://localhost:3000
 | 라우팅 | react-router-dom 7 |
 | 상태 관리 | zustand 5 |
 | HTTP | axios |
+| 아이콘 | lucide-react |
 | 코드 검사 | ESLint 9 |
 
 ### 왜 Tailwind + 직접 만든 컴포넌트인가
@@ -52,6 +53,10 @@ npm run dev               # http://localhost:3000
 - **실행 비용이 없습니다.** 빌드할 때 쓰인 클래스만 CSS로 뽑습니다. (CSS-in-JS처럼 실행 중 스타일을 계산하지 않음)
 - **UI 라이브러리(shadcn/ui 등)는 쓰지 않습니다.** 시안이 이미 정해져 있어 라이브러리 모양을 다시 덮는 비용이 더 크고, 핵심 이점인 Combobox·DatePicker 같은 복잡한 부품이 이 프로젝트엔 필요 없습니다. 선택은 `<select>`, 날짜는 `<input type="date">`, 확인 창은 `<dialog>`를 씁니다.
   > 복잡한 위젯이 꼭 필요해지면 shadcn/ui 부품을 하나씩 가져올 수 있습니다. (Tailwind 기반이라 그대로 호환)
+- **아이콘은 lucide-react를 씁니다.** SVG 경로를 직접 붙여 넣지 않습니다. 쓴 아이콘만 빌드에 들어가고, 선 두께·크기가 통일됩니다.
+  - 사용 예: `import { Eye } from 'lucide-react';` → `<Eye size={18} />` (색은 글자색 `text-*`를 따라감)
+  - 장식용 아이콘은 기본으로 스크린 리더에서 숨겨집니다(`aria-hidden`). 아이콘만 있는 버튼은 버튼에 `aria-label`을 붙입니다.
+  - 아이콘 목록: https://lucide.dev/icons · 로고처럼 브랜드 그림만 직접 SVG로 둡니다.
 
 ### 디자인 시안
 
@@ -149,7 +154,7 @@ src/
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
-├── assets/                        # 이미지, 아이콘
+├── assets/                        # 이미지 (아이콘은 lucide-react)
 ├── types.js                       # ✅ 공통 데이터 모양 JSDoc @typedef (Employee, LoginResult, ApiResult)
 ├── App.jsx                        # 라우트 정의
 └── main.jsx

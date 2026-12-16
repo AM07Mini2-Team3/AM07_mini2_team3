@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority';
+import { Check } from 'lucide-react';
 import { cn } from '../../utils/cn.js';
 
 const circleVariants = cva(
@@ -48,13 +49,7 @@ export default function Stepper({ steps, current, className }) {
               />
             )}
             <span className={circleVariants({ state })} aria-hidden="true">
-              {state === 'done' ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <path d="M5 12l5 5L20 7" />
-                </svg>
-              ) : (
-                index + 1
-              )}
+              {state === 'done' ? <Check size={16} strokeWidth={3} /> : index + 1}
             </span>
             <span
               className={cn(
