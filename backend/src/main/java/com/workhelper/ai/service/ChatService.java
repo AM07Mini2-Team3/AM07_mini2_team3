@@ -2,9 +2,12 @@ package com.workhelper.ai.service;
 
 import com.workhelper.ai.tool.MyWorkTools;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+@Service
 public class ChatService {
 
     private static final int MAX_QUESTION_LENGTH = 500;
@@ -13,7 +16,7 @@ public class ChatService {
     private final MyWorkTools myWorkTools;
 
     public ChatService(
-            ChatClient chatClient,
+            @Qualifier("workHelperChatClient") ChatClient chatClient,
             MyWorkTools myWorkTools
     ) {
         this.chatClient = chatClient;
