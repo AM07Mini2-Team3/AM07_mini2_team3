@@ -1,7 +1,9 @@
 package com.workhelper.service;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -82,7 +84,8 @@ public class LeaveService {
 	private void validateDates(LeaveType type, LocalDate startDate, LocalDate endDate) {
 		if (endDate.isBefore(startDate)
 				|| startDate.isBefore(LocalDate.now())
-				|| (type == LeaveType.HALF && !startDate.equals(endDate))) {
+				|| (type == LeaveType.HALF && !startDate.equals(endDate))
+				|| (type == LeaveType.ANNUAL && countWeekdays(startDate, endDate) == 0)) {
 			throw new BusinessException(ErrorCode.INVALID_DATE_RANGE);
 		}
 	}
@@ -91,7 +94,21 @@ public class LeaveService {
 		return switch (type) {
 			case HALF -> new BigDecimal("0.5");
 			case SICK -> BigDecimal.ZERO.setScale(1);
-			case ANNUAL -> BigDecimal.valueOf(startDate.datesUntil(endDate.plusDays(1)).count()).setScale(1);
+			case ANNUAL -> BigDecimal.valueOf(countWeekdays(startDate, endDate)).setScale(1);
 		};
+	}
+
+	private long countWeekdays(LocalDate startDate, LocalDate endDate) {
+		long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
+		long completeWeeks = totalDays / 7;
+		long weekdays = completeWeeks * 5;
+		LocalDate remainderStart = startDate.plusDays(completeWeeks * 7);
+		for (long day = 0; day < totalDays % 7; day++) {
+			DayOfWeek dayOfWeek = remainderStart.plusDays(day).getDayOfWeek();
+			if (dayOfWeek != DayOfWeek.SATURDAY && dayOfWeek != DayOfWeek.SUNDAY) {
+				weekdays++;
+			}
+		}
+		return weekdays;
 	}
 }

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -46,12 +47,13 @@ class LeaveServiceTest {
 	private LeaveService leaveService;
 
 	@Test
-	void createsAnnualRequestUsingInclusiveCalendarDayCount() {
+	void createsAnnualRequestExcludingWeekendsFromDayCount() {
 		Employee employee = employee();
 		when(employee.getName()).thenReturn("테스트 직원");
 		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("15.0"));
-		LocalDate start = LocalDate.now().plusDays(2);
-		LocalDate end = start.plusDays(2);
+		LocalDate nextMonday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
+		LocalDate start = nextMonday.plusDays(4);
+		LocalDate end = start.plusDays(3);
 		when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
 		when(leaveRequestRepository.save(any(LeaveRequest.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
@@ -60,7 +62,7 @@ class LeaveServiceTest {
 				1L, new LeaveRequestCreateRequest(LeaveType.ANNUAL, start, end, "개인 일정"));
 
 		assertEquals("ANNUAL", response.type());
-		assertEquals(new BigDecimal("3.0"), response.days());
+		assertEquals(new BigDecimal("2.0"), response.days());
 		assertEquals(RequestStatus.PENDING, response.status());
 	}
 
@@ -79,6 +81,19 @@ class LeaveServiceTest {
 						1L,
 						new LeaveRequestCreateRequest(LeaveType.HALF, start, start.plusDays(1), null)))
 						.getErrorCode());
+	}
+
+	@Test
+	void rejectsAnnualRequestContainingOnlyWeekendDays() {
+		LocalDate nextSaturday = LocalDate.now().with(
+				java.time.temporal.TemporalAdjusters.next(DayOfWeek.SATURDAY));
+
+		BusinessException exception = assertThrows(
+				BusinessException.class,
+				() -> leaveService.create(1L, new LeaveRequestCreateRequest(
+						LeaveType.ANNUAL, nextSaturday, nextSaturday.plusDays(1), null)));
+
+		assertEquals(ErrorCode.INVALID_DATE_RANGE, exception.getErrorCode());
 	}
 
 	@Test
