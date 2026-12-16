@@ -1,0 +1,1 @@
+export const ROLE = { EMPLOYEE: 'EMPLOYEE', ADMIN: 'ADMIN' };
