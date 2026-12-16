@@ -1,3 +1,4 @@
+import { useAuthStore } from '../store/authStore.js';
 import client, { callApi } from './client.js';
 
 /*
@@ -20,4 +21,18 @@ export function signup({ email, name, verificationCode, password, passwordConfir
   return callApi(
     client.post('/auth/signup', { email, name, verificationCode, password, passwordConfirm }),
   );
+}
+
+/*
+ * 로그아웃: 로컬 로그인 상태를 먼저 지우고, 서버에 Refresh Token 폐기를 요청합니다. (POST /auth/logout)
+ * 서버 요청이 실패해도 사용자에게 따로 알리지 않습니다. 화면에서는 이미 로그아웃됐고,
+ * 폐기되지 않은 Refresh Token은 최초 발급 7일 뒤 만료됩니다. (docs/6.Frontend_개발_명세서.md 7.3)
+ * 서버 응답을 기다리지 않으므로 호출한 쪽은 바로 로그인 화면으로 이동하면 됩니다.
+ */
+export function logout() {
+  const { refreshToken } = useAuthStore.getState();
+  useAuthStore.getState().logout();
+  if (refreshToken) {
+    client.post('/auth/logout', { refreshToken }, { skipAuth: true, skipRefresh: true }).catch(() => {});
+  }
 }

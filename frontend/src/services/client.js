@@ -6,9 +6,10 @@ import { useAuthStore } from '../store/authStore.js';
  *
  * - 주소는 frontend/.env의 VITE_API_URL. 개발 서버(npm run dev)에서만 없으면 로컬 백엔드(.env.example과 같은 값)를 씁니다.
  *   배포 빌드에서 빠지면 요청을 보내지 않고 "API 주소가 설정되지 않았습니다." 오류를 돌려줘 설정 누락을 바로 알 수 있습니다.
- * - 로그인 상태면 Authorization: Bearer <token>을 자동으로 붙입니다.
- * - 현재 토큰을 붙인 요청이 401이면 만료로 보고 로그아웃합니다. (화면 이동은 ProtectedRoute가 처리)
- *   로그인 요청 자체의 401(LOGIN_FAILED)은 토큰이 없으므로 로그아웃하지 않고 폼에 표시합니다.
+ * - 로그인 상태면 Authorization: Bearer <token>을 자동으로 붙입니다. (config.skipAuth면 붙이지 않음)
+ * - 토큰 만료(보호 API의 401)면 Refresh Token으로 재발급받아 실패한 요청을 한 번 다시 보냅니다.
+ *   재발급도 실패하면 로그아웃합니다. (화면 이동은 ProtectedRoute가 처리) — docs/6.Frontend_개발_명세서.md 7.3
+ * - 로그인 요청 자체의 401(LOGIN_FAILED)은 토큰 없이 보낸 요청이라 재발급하지 않고 폼에 표시합니다.
  */
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080/api' : '');
 const CONFIG_ERROR = 'CONFIG_ERROR';
@@ -22,21 +23,64 @@ const client = axios.create({
 client.interceptors.request.use((config) => {
   if (!API_URL) return Promise.reject(Object.assign(new Error('VITE_API_URL is not set'), { code: CONFIG_ERROR }));
   const { token } = useAuthStore.getState();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.skipAuth) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
+let refreshing = null; // 진행 중인 재발급. 여러 요청이 동시에 401을 받아도 재발급은 한 번만 합니다.
+
+/**
+ * POST /auth/refresh로 토큰을 재발급받아 저장합니다. (Access Token 없이 Refresh Token만 보냄)
+ * 서버가 Refresh Token도 새 값으로 교체하므로 응답의 두 토큰을 함께 저장합니다.
+ * @returns {Promise<void>} 실패하면 reject
+ */
+function refreshTokens() {
+  if (!refreshing) {
+    const { refreshToken } = useAuthStore.getState();
+    const request = refreshToken
+      ? client.post('/auth/refresh', { refreshToken }, { skipAuth: true, skipRefresh: true })
+      : Promise.reject(new Error('no refresh token'));
+    refreshing = request
+      .then(({ data: body }) => useAuthStore.getState().login(body.data))
+      .catch((error) => {
+        // 그사이 다시 로그인했으면(Refresh Token이 바뀜) 새 세션은 지우지 않습니다
+        if (useAuthStore.getState().refreshToken === refreshToken) useAuthStore.getState().logout();
+        throw error;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
+
 client.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // 지금 로그인 토큰으로 보낸 요청이 401일 때만 로그아웃합니다.
-    // 이전 세션의 늦은 401이 새로 로그인한 세션을 지우지 않게 하기 위해서입니다.
+  async (error) => {
+    const config = error.config;
+    const sentAuth = config?.headers?.Authorization;
+    // 401이 아니거나, 토큰 없이 보낸 요청(로그인 등)이거나, 재발급·로그아웃 요청 자체이면 그대로 실패
+    if (error.response?.status !== 401 || !sentAuth || config.skipRefresh) return Promise.reject(error);
+
     const { token } = useAuthStore.getState();
-    const sentAuth = error.config?.headers?.Authorization;
-    if (error.response?.status === 401 && token && sentAuth === `Bearer ${token}`) {
-      useAuthStore.getState().logout();
+    if (!token) return Promise.reject(error);
+
+    if (config.retried) {
+      // 새 토큰으로 다시 보냈는데도 401: 권한·계정 상태 문제 → 지금 세션의 요청일 때만 로그아웃
+      if (sentAuth === `Bearer ${token}`) useAuthStore.getState().logout();
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+    config.retried = true;
+
+    // 다른 요청이 이미 재발급했다면(보낸 토큰 ≠ 현재 토큰) 재발급 없이 새 토큰으로 다시 보냄
+    if (sentAuth === `Bearer ${token}`) {
+      try {
+        await refreshTokens();
+      } catch {
+        return Promise.reject(error);
+      }
+    }
+    return client(config); // request 인터셉터가 현재 토큰을 다시 붙임
   },
 );
 

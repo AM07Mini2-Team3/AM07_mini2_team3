@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
-import { db, isoDate, nowDateTime, remainingLeave } from './db.js';
+import { db, isoDate, nowDateTime, remainingLeave, saveTokens } from './db.js';
 
 /**
  * 개발용 가짜 API 요청 처리
@@ -42,12 +42,36 @@ function invalidFields(fields) {
 
 // ---------- 인증 ----------
 
-const tokenOf = (employee) => `mock-access-token-${employee.id}`;
+/** 43자 URL-safe 무작위 문자열 (백엔드 Refresh Token 형식과 같게) */
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 로그인·재발급 응답 (LoginResponse). Access·Refresh Token을 새로 발급해 저장 */
+function issueTokens(employee) {
+  const accessToken = `mock-access-${randomToken()}`;
+  const refreshToken = randomToken();
+  db.accessTokens.set(accessToken, employee.id);
+  db.refreshTokens.set(refreshToken, employee.id);
+  saveTokens();
+  const { id, email, name, role, departmentName } = employee;
+  return { accessToken, refreshToken, tokenType: 'Bearer', expiresIn: 3600, employee: { id, email, name, role, departmentName } };
+}
 
 /** Authorization 헤더의 토큰으로 로그인 직원 찾기 */
 function currentEmployee(request) {
-  const match = request.headers.get('Authorization')?.match(/^Bearer mock-access-token-(\d+)$/);
-  return match ? db.employees.find((e) => e.id === Number(match[1]) && e.registered) : undefined;
+  const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+  const id = token && db.accessTokens.get(token);
+  return id ? db.employees.find((e) => e.id === id && e.registered) : undefined;
+}
+
+/** 재발급·로그아웃 요청의 refreshToken 확인: 형식 오류 400, 없는 토큰 401 */
+async function refreshTokenOf(request) {
+  const { refreshToken } = await request.json().catch(() => ({}));
+  if (!/^[A-Za-z0-9_-]{43}$/.test(refreshToken ?? '')) return { error: fail('INVALID_INPUT') };
+  if (!db.refreshTokens.has(refreshToken)) return { error: fail('UNAUTHORIZED') };
+  return { refreshToken };
 }
 
 /** 로그인이 필요한 처리를 감쌉니다. 토큰이 없거나 틀리면 401 UNAUTHORIZED */
@@ -81,15 +105,27 @@ const authHandlers = [
 
     const employee = db.employees.find((e) => e.email === normalizeEmail(body.email));
     if (!employee?.registered || employee.password !== body.password) return fail('LOGIN_FAILED');
+    return ok(issueTokens(employee));
+  }),
 
-    const { id, email, name, role, departmentName } = employee;
-    return ok({
-      accessToken: tokenOf(employee),
-      refreshToken: `mock-refresh-token-${id}`,
-      tokenType: 'Bearer',
-      expiresIn: 3600,
-      employee: { id, email, name, role, departmentName },
-    });
+  // 재발급: 이전 Refresh Token은 폐기하고 두 토큰을 새로 발급 (Access Token 불필요)
+  http.post(`${API}/auth/refresh`, async ({ request }) => {
+    await delay(LATENCY_MS);
+    const { refreshToken, error } = await refreshTokenOf(request);
+    if (error) return error;
+    const employeeId = db.refreshTokens.get(refreshToken);
+    db.refreshTokens.delete(refreshToken);
+    return ok(issueTokens(db.employees.find((e) => e.id === employeeId)));
+  }),
+
+  // 로그아웃: 제출한 Refresh Token만 삭제 (기존 Access Token은 만료 전까지 유효 — 백엔드와 같음)
+  http.post(`${API}/auth/logout`, async ({ request }) => {
+    await delay(LATENCY_MS);
+    const { refreshToken, error } = await refreshTokenOf(request);
+    if (error) return error;
+    db.refreshTokens.delete(refreshToken);
+    saveTokens();
+    return HttpResponse.json({ success: true, message: '로그아웃되었습니다.' });
   }),
 
   // 정보가 맞지 않아도 같은 200 응답 (직원 존재 여부를 숨기는 설계와 같게)
@@ -187,10 +223,15 @@ function countWeekdays(startDate, endDate) {
   return count;
 }
 
-const leaveResponse = (leave) => {
-  const { employeeId, ...rest } = leave;
-  return { ...rest, employeeName: db.employees.find((e) => e.id === employeeId)?.name ?? '' };
-};
+/**
+ * 본인 신청 응답: 백엔드(@JsonInclude NON_NULL)처럼 null 필드는 빼고, 신청자 이름(employeeName)은 관리자 목록에만 넣습니다.
+ * employeeId는 가짜 저장소 내부 값이라 응답에 넣지 않습니다.
+ */
+function ownResponse(item) {
+  return Object.fromEntries(Object.entries(item).filter(([key, value]) => key !== 'employeeId' && value != null));
+}
+
+const leaveResponse = ownResponse;
 
 const leaveHandlers = [
   http.post(`${API}/leaves`, authed(async ({ request, me }) => {
@@ -244,10 +285,7 @@ const leaveHandlers = [
 
 // ---------- 비품 ----------
 
-const supplyResponse = (supply) => {
-  const { employeeId, ...rest } = supply;
-  return { ...rest, employeeName: db.employees.find((e) => e.id === employeeId)?.name ?? '' };
-};
+const supplyResponse = ownResponse;
 
 const supplyHandlers = [
   http.post(`${API}/supplies`, authed(async ({ request, me }) => {

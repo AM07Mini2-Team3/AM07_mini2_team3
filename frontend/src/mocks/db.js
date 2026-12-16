@@ -79,7 +79,35 @@ export const db = {
   supplies,
   notices,
   nextId: 1000,
+  /** 발급한 Access Token → 직원 id (서버 저장소 흉내. 만료 테스트는 sessionStorage의 token 값을 바꿔서 함) */
+  accessTokens: new Map(),
+  /** 발급한 Refresh Token → 직원 id (재발급 때 교체, 로그아웃 때 삭제) */
+  refreshTokens: new Map(),
 };
+
+/*
+ * 발급한 토큰 목록은 sessionStorage에 따로 저장합니다.
+ * 신청 데이터와 달리 토큰까지 새로고침 때 사라지면, 새로고침할 때마다 로그아웃되어 개발이 불편하기 때문입니다.
+ */
+const TOKEN_STORAGE_KEY = 'workhelper-mock-tokens';
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem(TOKEN_STORAGE_KEY) ?? 'null');
+  if (saved) {
+    db.accessTokens = new Map(saved.accessTokens);
+    db.refreshTokens = new Map(saved.refreshTokens);
+  }
+} catch {
+  // 저장값이 깨졌으면 빈 목록으로 시작 (다시 로그인)
+}
+
+/** 토큰 목록을 바꾼 뒤 호출 */
+export function saveTokens() {
+  sessionStorage.setItem(
+    TOKEN_STORAGE_KEY,
+    JSON.stringify({ accessTokens: [...db.accessTokens], refreshTokens: [...db.refreshTokens] }),
+  );
+}
 
 /** 잔여 휴가 = 총 휴가 - 사용 (백엔드 Employee.getRemainingLeave와 같은 계산) */
 export function remainingLeave(employee) {
