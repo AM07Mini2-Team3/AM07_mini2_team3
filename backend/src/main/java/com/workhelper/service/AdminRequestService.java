@@ -40,14 +40,14 @@ public class AdminRequestService {
 		PageRequest pageable = PageRequest.of(
 				page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Page<LeaveRequest> requests = leaveRequestRepository.findAllByStatusWithEmployee(status, pageable);
-		return PageResponse.from(requests, LeaveResponse::from);
+		return PageResponse.from(requests, LeaveResponse::fromAdminList);
 	}
 
 	public PageResponse<SupplyResponse> getSupplyRequests(RequestStatus status, int page, int size) {
 		PageRequest pageable = PageRequest.of(
 				page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 		Page<SupplyRequest> requests = supplyRequestRepository.findAllByStatusWithEmployee(status, pageable);
-		return PageResponse.from(requests, SupplyResponse::from);
+		return PageResponse.from(requests, SupplyResponse::fromAdminList);
 	}
 
 	@Transactional

@@ -2,9 +2,11 @@ package com.workhelper.dto;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.workhelper.entity.RequestStatus;
 import com.workhelper.entity.SupplyRequest;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record SupplyResponse(
 		Long id,
 		String itemName,
@@ -16,6 +18,18 @@ public record SupplyResponse(
 		String employeeName) {
 
 	public static SupplyResponse from(SupplyRequest request) {
+		return new SupplyResponse(
+				request.getId(),
+				request.getItemName(),
+				request.getQuantity(),
+				request.getReason(),
+				request.getStatus(),
+				request.getRejectReason(),
+				request.getCreatedAt(),
+				null);
+	}
+
+	public static SupplyResponse fromAdminList(SupplyRequest request) {
 		return new SupplyResponse(
 				request.getId(),
 				request.getItemName(),

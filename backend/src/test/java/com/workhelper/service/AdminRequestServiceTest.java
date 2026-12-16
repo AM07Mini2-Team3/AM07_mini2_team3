@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import com.workhelper.dto.LeaveResponse;
 import com.workhelper.dto.SupplyResponse;
@@ -49,7 +53,6 @@ class AdminRequestServiceTest {
 	void approvalConsumesLeaveBalanceInSameServiceTransaction() {
 		Employee employee = employee();
 		when(employee.getId()).thenReturn(1L);
-		when(employee.getName()).thenReturn("테스트 직원");
 		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("10.0"));
 		LeaveRequest request = leaveRequest(employee);
 		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
@@ -82,7 +85,6 @@ class AdminRequestServiceTest {
 	@Test
 	void rejectsOnlyPendingSupplyRequestsAndStoresReason() {
 		Employee employee = employee();
-		when(employee.getName()).thenReturn("테스트 직원");
 		SupplyRequest request = new SupplyRequest(employee, "모니터", 1, null);
 		when(supplyRequestRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(request));
 
@@ -104,6 +106,26 @@ class AdminRequestServiceTest {
 
 		assertEquals(ErrorCode.INVALID_STATUS, exception.getErrorCode());
 		verify(employeeRepository, never()).findByIdForUpdate(1L);
+	}
+
+	@Test
+	void includesApplicantNameInAdminRequestLists() {
+		Employee employee = employee();
+		when(employee.getName()).thenReturn("테스트 직원");
+		LeaveRequest leaveRequest = leaveRequest(employee);
+		SupplyRequest supplyRequest = new SupplyRequest(employee, "모니터", 1, null);
+		PageRequest pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
+		when(leaveRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, pageable))
+				.thenReturn(new PageImpl<>(List.of(leaveRequest)));
+		when(supplyRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, pageable))
+				.thenReturn(new PageImpl<>(List.of(supplyRequest)));
+
+		assertEquals("테스트 직원",
+				adminRequestService.getLeaveRequests(RequestStatus.PENDING, 0, 10).content().get(0)
+						.employeeName());
+		assertEquals("테스트 직원",
+				adminRequestService.getSupplyRequests(RequestStatus.PENDING, 0, 10).content().get(0)
+						.employeeName());
 	}
 
 	private Employee employee() {

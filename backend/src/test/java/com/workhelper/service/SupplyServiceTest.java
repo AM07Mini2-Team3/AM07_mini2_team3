@@ -1,6 +1,7 @@
 package com.workhelper.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -45,7 +46,6 @@ class SupplyServiceTest {
 	@Test
 	void createsSupplyRequestForCurrentEmployee() {
 		Employee employee = employee();
-		when(employee.getName()).thenReturn("테스트 직원");
 		when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
 		when(supplyRequestRepository.save(any(SupplyRequest.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
@@ -55,14 +55,13 @@ class SupplyServiceTest {
 
 		assertEquals("모니터", response.itemName());
 		assertEquals(2, response.quantity());
-		assertEquals("테스트 직원", response.employeeName());
+		assertNull(response.employeeName());
 		assertEquals(RequestStatus.PENDING, response.status());
 	}
 
 	@Test
 	void returnsPagedRequestsFilteredByStatus() {
 		Employee employee = employee();
-		when(employee.getName()).thenReturn("테스트 직원");
 		SupplyRequest request = new SupplyRequest(employee, "모니터", 1, null);
 		when(supplyRequestRepository.findByEmployeeIdAndStatus(
 				1L, RequestStatus.PENDING,
@@ -80,7 +79,6 @@ class SupplyServiceTest {
 	void cancelsOwnPendingRequestOnly() {
 		Employee employee = employee();
 		when(employee.getId()).thenReturn(1L);
-		when(employee.getName()).thenReturn("테스트 직원");
 		SupplyRequest request = new SupplyRequest(employee, "모니터", 1, null);
 		when(supplyRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
 

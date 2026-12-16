@@ -1,6 +1,7 @@
 package com.workhelper.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -49,7 +50,6 @@ class LeaveServiceTest {
 	@Test
 	void createsAnnualRequestExcludingWeekendsFromDayCount() {
 		Employee employee = employee();
-		when(employee.getName()).thenReturn("테스트 직원");
 		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("15.0"));
 		LocalDate nextMonday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
 		LocalDate start = nextMonday.plusDays(4);
@@ -64,6 +64,7 @@ class LeaveServiceTest {
 		assertEquals("ANNUAL", response.type());
 		assertEquals(new BigDecimal("2.0"), response.days());
 		assertEquals(RequestStatus.PENDING, response.status());
+		assertNull(response.employeeName());
 	}
 
 	@Test
@@ -99,7 +100,6 @@ class LeaveServiceTest {
 	@Test
 	void filtersMyRequestsAndSortsNewestFirst() {
 		Employee employee = employee();
-		when(employee.getName()).thenReturn("테스트 직원");
 		LeaveRequest request = new LeaveRequest(
 				employee, LeaveType.HALF, LocalDate.now().plusDays(1), LocalDate.now().plusDays(1),
 				new BigDecimal("0.5"), null);
@@ -119,7 +119,6 @@ class LeaveServiceTest {
 	void cancelsOnlyOwnPendingRequest() {
 		Employee employee = employee();
 		when(employee.getId()).thenReturn(1L);
-		when(employee.getName()).thenReturn("테스트 직원");
 		LeaveRequest request = new LeaveRequest(
 				employee, LeaveType.ANNUAL, LocalDate.now().plusDays(1), LocalDate.now().plusDays(1),
 				new BigDecimal("1.0"), null);

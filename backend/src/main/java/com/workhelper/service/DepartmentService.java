@@ -1,6 +1,7 @@
 package com.workhelper.service;
 
-import org.springframework.data.domain.Page;
+import java.util.List;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ public class DepartmentService {
 		this.employeeRepository = employeeRepository;
 	}
 
-	public java.util.List<DepartmentResponse> getDepartments() {
+	public List<DepartmentResponse> getDepartments() {
 		return departmentRepository.findAll(Sort.by(Sort.Direction.ASC, "name")).stream()
 				.map(DepartmentResponse::from)
 				.toList();
@@ -36,11 +37,10 @@ public class DepartmentService {
 		if (!departmentRepository.existsById(departmentId)) {
 			throw new BusinessException(ErrorCode.NOT_FOUND);
 		}
-		Page<EmployeeResponse> employees = employeeRepository
+		return PageResponse.from(employeeRepository
 				.findAllByDepartment_Id(
 						departmentId,
 						PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name")))
-				.map(EmployeeResponse::from);
-		return PageResponse.from(employees, employee -> employee);
+				.map(EmployeeResponse::from));
 	}
 }
