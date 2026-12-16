@@ -17,6 +17,7 @@ import com.workhelper.dto.common.PageResponse;
 import com.workhelper.service.DepartmentService;
 
 @Validated
+/** 부서 목록과 부서별 직원 페이징 조회 API를 제공합니다. */
 @RestController
 @RequestMapping("/api/departments")
 public class DepartmentController {

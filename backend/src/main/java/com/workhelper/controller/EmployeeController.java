@@ -10,6 +10,7 @@ import com.workhelper.dto.common.ApiResponse;
 import com.workhelper.security.CurrentEmployeeId;
 import com.workhelper.service.EmployeeService;
 
+/** 내 정보와 잔여 휴가 조회 API를 제공합니다. */
 @RestController
 @RequestMapping("/api/employees")
 public class EmployeeController {
