@@ -1,4 +1,4 @@
-import { getData } from './request.js';
+import { getData } from './http.js';
 import { REQUEST_STATUS } from '../constants/requestStatus.js';
 import { fetchAllPages, toPage } from '../utils/paging.js';
 

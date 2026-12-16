@@ -1,4 +1,4 @@
-import { getData } from './request.js';
+import { getData } from './http.js';
 import { toPage } from '../utils/paging.js';
 import { normalizeNotice } from '../utils/requests.js';
 

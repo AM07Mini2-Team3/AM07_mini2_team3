@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useAsync } from '../../../hooks/useAsync.js';
 import { getMe } from '../../../services/employeeService.js';
-import { getMyLeaves } from '../../../services/leaveService.js';
+import { getMyPendingLeaves } from '../../../services/leaveService.js';
 import { ROUTES } from '../../../constants/routes.js';
-import { REQUEST_STATUS } from '../../../constants/requestStatus.js';
 import Card from '../../atoms/Card.jsx';
 import Badge from '../../atoms/Badge.jsx';
 import Button from '../../atoms/Button.jsx';
@@ -18,10 +17,9 @@ const HOW = [
 export default function ChatSummaryPanel() {
   const navigate = useNavigate();
   const me = useAsync(getMe);
-  const leaves = useAsync(() => getMyLeaves());
+  const pending = useAsync(getMyPendingLeaves);
 
-  const pendingCount = (leaves.data ?? []).filter((l) => l.status === REQUEST_STATUS.PENDING).length;
-const remaining = me.data?.remainingLeave ?? null;
+  const remaining = me.data?.remainingLeave ?? null;
 
   return (
     <aside aria-label="내 요약" className="hidden min-w-0 flex-[1_1_260px] flex-col gap-5 md:flex">
@@ -33,7 +31,7 @@ const remaining = me.data?.remainingLeave ?? null;
         </div>
         <div className="flex items-baseline justify-between">
           <span className="text-label text-fg-muted">승인 대기</span>
-          <span className="text-body font-semibold">{leaves.data ? `${pendingCount}건` : '–'}</span>
+          <span className="text-body font-semibold">{pending.data ? `${pending.data.length}건` : '–'}</span>
         </div>
         <Button variant="secondary" size="sm" onClick={() => navigate(ROUTES.LEAVES)}>휴가 신청하기</Button>
       </Card>
