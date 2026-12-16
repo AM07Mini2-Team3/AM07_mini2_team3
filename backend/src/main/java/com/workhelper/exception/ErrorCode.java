@@ -30,6 +30,9 @@ public enum ErrorCode {
         LOGIN_BLOCKED(
                         "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
                         HttpStatus.TOO_MANY_REQUESTS),
+        LOGIN_UNAVAILABLE(
+                        "현재 로그인 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+                        HttpStatus.SERVICE_UNAVAILABLE),
         UNAUTHORIZED(
                         "인증이 필요합니다.",
                         HttpStatus.UNAUTHORIZED),

@@ -131,6 +131,7 @@ fi
 | `VECTOR_DB_PASSWORD` | PostgreSQL 사용자 비밀번호 |
 | `OPENAI_API_KEY` | OpenAI API 인증 키 |
 | `JWT_SECRET` | JWT 서명에 사용하는 비밀 키 |
+| `SIGNUP_HMAC_SECRET` | 이메일 인증 코드 보호용 HMAC 비밀 키 |
 
 `DB_NAME` 또는 `DB_PORT`를 변경하는 경우 `DB_URL`의 데이터베이스 이름과 포트도 함께 변경합니다.
 
@@ -162,7 +163,17 @@ openssl rand -hex 32
 
 생성된 값을 `.env` 파일의 `JWT_SECRET`에 설정하고, `OPENAI_API_KEY`에는 사용 가능한 OpenAI API 인증 키를 설정합니다.
 
-실제 API Key, JWT Secret, DB 비밀번호는 GitHub에 커밋하지 않습니다.
+`SIGNUP_HMAC_SECRET`은 이메일 인증 코드의 HMAC-SHA256 생성에 사용합니다. 기존 JWT 비밀 키와는 별도의 32바이트 무작위 키를 사용합니다.
+
+Git Bash에서 다음 명령어를 다시 실행합니다.
+
+```bash
+openssl rand -hex 32
+```
+
+생성된 64자리 16진수 문자열을 `.env`의 `SIGNUP_HMAC_SECRET`에 설정합니다. 값이 없거나 형식이 올바르지 않으면 백엔드가 시작되지 않습니다. 같은 DB에서 인증 코드를 발급하고 검증하는 서버들은 동일한 키를 사용해야 합니다. 키를 변경하거나 기존 SHA-256 저장 방식에서 전환한 경우 인증 코드를 다시 발급받아야 합니다.
+
+실제 API Key, JWT Secret, Signup HMAC Secret, DB 비밀번호는 GitHub에 커밋하지 않습니다.
 
 ### 로컬 데이터베이스 실행
 
@@ -362,7 +373,7 @@ chore: 공통 개발 환경 구성
 다음 파일 및 정보는 커밋하지 않습니다.
 
 - `.env` 및 실제 환경변수 파일
-- API Key, JWT Secret, DB 비밀번호
+- API Key, JWT Secret, Signup HMAC Secret, DB 비밀번호
 - 개인 키 파일 (`.pem`, `.key`)
 - `node_modules/`, `target/`, `.next/`, `dist/`
 - 기타 로컬 빌드 산출물

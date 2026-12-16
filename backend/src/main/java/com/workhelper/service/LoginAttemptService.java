@@ -14,6 +14,7 @@ import java.util.Map;
 public class LoginAttemptService {
 
     private static final int MAX_ENTRIES = 10_000;
+    private static final long CLEANUP_INTERVAL_SECONDS = 60;
 
     private final Map<String, AttemptState> emailAttempts =
             new HashMap<>();
@@ -21,20 +22,48 @@ public class LoginAttemptService {
     private final Map<String, AttemptState> ipAttempts =
             new HashMap<>();
 
-    @Value("${app.login.max-email-attempts}")
-    private int maxEmailAttempts;
+    private final int maxEmailAttempts;
+    private final int maxIpAttempts;
+    private final long windowSeconds;
+    private final long blockSeconds;
 
-    @Value("${app.login.max-ip-attempts}")
-    private int maxIpAttempts;
+    private Instant nextCleanup = Instant.EPOCH;
 
-    @Value("${app.login.window-seconds}")
-    private long windowSeconds;
+    public LoginAttemptService(
+            @Value("${app.login.max-email-attempts}")
+            int maxEmailAttempts,
 
-    @Value("${app.login.block-seconds}")
-    private long blockSeconds;
+            @Value("${app.login.max-ip-attempts}")
+            int maxIpAttempts,
+
+            @Value("${app.login.window-seconds}")
+            long windowSeconds,
+
+            @Value("${app.login.block-seconds}")
+            long blockSeconds
+    ) {
+
+        if (maxEmailAttempts <= 0
+                || maxIpAttempts <= 0
+                || windowSeconds <= 0
+                || blockSeconds <= 0) {
+
+            throw new IllegalArgumentException(
+                    "로그인 제한 설정은 0보다 커야 합니다."
+            );
+        }
+
+        this.maxEmailAttempts = maxEmailAttempts;
+        this.maxIpAttempts = maxIpAttempts;
+        this.windowSeconds = windowSeconds;
+        this.blockSeconds = blockSeconds;
+    }
 
     // 로그인 시도 정보
-    public record LoginAttempt(String email, String ip) {
+    public record LoginAttempt(
+            String email,
+            String ip
+    ) {
     }
 
     // 로그인 실패 및 차단 상태
@@ -42,10 +71,12 @@ public class LoginAttemptService {
 
         private int failures;
         private int inProgress;
+
         private Instant windowEnd;
         private Instant blockedUntil = Instant.EPOCH;
 
         private AttemptState(Instant windowEnd) {
+
             this.windowEnd = windowEnd;
         }
     }
@@ -58,20 +89,49 @@ public class LoginAttemptService {
 
         Instant now = Instant.now();
 
-        removeExpired(emailAttempts, now);
-        removeExpired(ipAttempts, now);
-
-        AttemptState ipState = getState(ipAttempts, ip, now);
-        checkAllowed(ipState, maxIpAttempts, now);
+        cleanup(now);
 
         AttemptState emailState =
-                getState(emailAttempts, email, now);
+                emailAttempts.get(email);
 
-        checkAllowed(emailState, maxEmailAttempts, now);
+        AttemptState ipState =
+                ipAttempts.get(ip);
+
+        // 이메일 및 IP 차단 여부 확인
+        checkAllowed(
+                emailState,
+                maxEmailAttempts,
+                now
+        );
+
+        checkAllowed(
+                ipState,
+                maxIpAttempts,
+                now
+        );
+
+        // 신규 기록을 저장할 공간이 있는지 확인
+        checkCapacity(emailAttempts, email);
+        checkCapacity(ipAttempts, ip);
+
+        // 모든 제한 조건을 통과한 후 기록 생성
+        emailState = emailAttempts.computeIfAbsent(
+                email,
+                key -> new AttemptState(
+                        now.plusSeconds(windowSeconds)
+                )
+        );
+
+        ipState = ipAttempts.computeIfAbsent(
+                ip,
+                key -> new AttemptState(
+                        now.plusSeconds(windowSeconds)
+                )
+        );
 
         // 동시에 들어오는 로그인 요청도 제한에 포함
-        ipState.inProgress++;
         emailState.inProgress++;
+        ipState.inProgress++;
 
         return new LoginAttempt(email, ip);
     }
@@ -85,46 +145,20 @@ public class LoginAttemptService {
         Instant now = Instant.now();
 
         completeAttempt(
-                emailAttempts.get(attempt.email()),
+                emailAttempts,
+                attempt.email(),
                 maxEmailAttempts,
                 failed,
                 now
         );
 
         completeAttempt(
-                ipAttempts.get(attempt.ip()),
+                ipAttempts,
+                attempt.ip(),
                 maxIpAttempts,
                 failed,
                 now
         );
-    }
-
-    // 로그인 상태 조회 또는 생성
-    private AttemptState getState(
-            Map<String, AttemptState> attempts,
-            String key,
-            Instant now
-    ) {
-
-        AttemptState state = attempts.get(key);
-
-        if (state == null) {
-
-            // 메모리에 저장되는 기록 수 제한
-            if (attempts.size() >= MAX_ENTRIES) {
-                throw new BusinessException(ErrorCode.LOGIN_BLOCKED);
-            }
-
-            state = new AttemptState(
-                    now.plusSeconds(windowSeconds)
-            );
-
-            attempts.put(key, state);
-        }
-
-        resetExpiredWindow(state, now);
-
-        return state;
     }
 
     // 로그인 제한 확인
@@ -134,20 +168,47 @@ public class LoginAttemptService {
             Instant now
     ) {
 
-        if (now.isBefore(state.blockedUntil)
-                || state.failures + state.inProgress >= maxAttempts) {
+        if (state == null) {
+            return;
+        }
 
-            throw new BusinessException(ErrorCode.LOGIN_BLOCKED);
+        resetExpiredWindow(state, now);
+
+        if (now.isBefore(state.blockedUntil)
+                || state.failures + state.inProgress
+                        >= maxAttempts) {
+
+            throw new BusinessException(
+                    ErrorCode.LOGIN_BLOCKED
+            );
+        }
+    }
+
+    // 신규 기록 저장 공간 확인
+    private void checkCapacity(
+            Map<String, AttemptState> attempts,
+            String key
+    ) {
+
+        if (!attempts.containsKey(key)
+                && attempts.size() >= MAX_ENTRIES) {
+
+            throw new BusinessException(
+                    ErrorCode.LOGIN_UNAVAILABLE
+            );
         }
     }
 
     // 로그인 성공 또는 실패 처리
     private void completeAttempt(
-            AttemptState state,
+            Map<String, AttemptState> attempts,
+            String key,
             int maxAttempts,
             boolean failed,
             Instant now
     ) {
+
+        AttemptState state = attempts.get(key);
 
         state.inProgress--;
 
@@ -164,6 +225,14 @@ public class LoginAttemptService {
                         now.plusSeconds(blockSeconds);
             }
         }
+
+        // 실패 기록과 진행 중인 요청이 없으면 제거
+        if (state.failures == 0
+                && state.inProgress == 0
+                && !now.isBefore(state.blockedUntil)) {
+
+            attempts.remove(key);
+        }
     }
 
     // 집계 시간 또는 차단 시간이 지나면 초기화
@@ -172,15 +241,37 @@ public class LoginAttemptService {
             Instant now
     ) {
 
-        if (!now.isBefore(state.windowEnd)
-                && !now.isBefore(state.blockedUntil)) {
+        boolean blockExpired =
+                !state.blockedUntil.equals(Instant.EPOCH)
+                        && !now.isBefore(state.blockedUntil);
+
+        boolean windowExpired =
+                !now.isBefore(state.windowEnd)
+                        && !now.isBefore(state.blockedUntil);
+
+        if (blockExpired || windowExpired) {
 
             state.failures = 0;
+
             state.windowEnd =
                     now.plusSeconds(windowSeconds);
 
             state.blockedUntil = Instant.EPOCH;
         }
+    }
+
+    // 일정 간격으로 만료된 기록 정리
+    private void cleanup(Instant now) {
+
+        if (now.isBefore(nextCleanup)) {
+            return;
+        }
+
+        removeExpired(emailAttempts, now);
+        removeExpired(ipAttempts, now);
+
+        nextCleanup =
+                now.plusSeconds(CLEANUP_INTERVAL_SECONDS);
     }
 
     // 만료된 로그인 기록 제거
@@ -193,9 +284,16 @@ public class LoginAttemptService {
 
             AttemptState state = entry.getValue();
 
+            boolean blockExpired =
+                    !state.blockedUntil.equals(Instant.EPOCH)
+                            && !now.isBefore(state.blockedUntil);
+
+            boolean windowExpired =
+                    !now.isBefore(state.windowEnd)
+                            && !now.isBefore(state.blockedUntil);
+
             return state.inProgress == 0
-                    && !now.isBefore(state.windowEnd)
-                    && !now.isBefore(state.blockedUntil);
+                    && (blockExpired || windowExpired);
         });
     }
 }

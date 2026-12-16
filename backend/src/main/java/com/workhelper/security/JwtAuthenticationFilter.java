@@ -1,6 +1,8 @@
 package com.workhelper.security;
 
+import com.workhelper.dto.ApiResponse;
 import com.workhelper.entity.Employee;
+import com.workhelper.exception.ErrorCode;
 import com.workhelper.repository.EmployeeRepository;
 
 import io.jsonwebtoken.Claims;
@@ -14,13 +16,17 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import tools.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Slf4j
@@ -31,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final EmployeeRepository employeeRepository;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected void doFilterInternal(
@@ -54,7 +61,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     .substring(BEARER_PREFIX.length())
                     .trim();
 
-            authenticate(request, token);
+            try {
+                authenticate(request, token);
+
+            } catch (RuntimeException e) {
+                SecurityContextHolder.clearContext();
+
+                // DB 연결 실패 등 인증 과정의 서버 오류는 500으로 처리
+                log.error("JWT 인증 처리 중 서버 오류 발생", e);
+
+                ErrorCode errorCode = ErrorCode.INTERNAL_SERVER_ERROR;
+
+                response.setStatus(errorCode.getHttpStatus().value());
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+
+                objectMapper.writeValue(
+                        response.getWriter(),
+                        ApiResponse.error(errorCode.name(), errorCode.getMessage()));
+
+                return;
+            }
         }
 
         // 다음 필터 실행
