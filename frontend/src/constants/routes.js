@@ -11,6 +11,8 @@ export const ROUTES = {
   SUPPLIES: '/supplies',
   NOTICES: '/notices',
   NOTICE_DETAIL: (id) => `/notices/${id}`,
+  NOTICE_NEW: '/notices/new',
+  NOTICE_EDIT: (id) => `/notices/${id}/edit`,
   ADMIN_APPROVALS: '/admin/approvals',
 };
 
