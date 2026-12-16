@@ -10,27 +10,41 @@ import { createJSONStorage, persist } from 'zustand/middleware';
  * - 백엔드가 쿠키 없이 JSON으로만 주고받는 구조라 httpOnly 쿠키는 쓸 수 없습니다.
  * - 메모리에만 두면 새로고침마다 다시 로그인해야 해서, 탭 단위로 지워지는 sessionStorage를 씁니다.
  * - 재발급 때마다 서버가 값을 교체하고 이전 값은 거부하며, 최초 발급 7일 뒤에는 만료됩니다.
+ *
+ * sessionId: 로그인할 때마다 새로 만들고, 토큰 재발급에서는 유지합니다.
+ * 로그아웃·재로그인 전에 보낸 요청이나 재발급 응답이 늦게 도착해도 지금 세션에 섞이지 않게 비교하는 값입니다. (services/client.js)
  */
+const newSessionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const tokens = ({ accessToken, refreshToken, expiresIn, employee }) => ({
+  token: accessToken,
+  refreshToken,
+  expiresAt: Date.now() + expiresIn * 1000,
+  employee,
+});
+
 export const useAuthStore = create(
   persist(
     (set) => ({
       token: null,
       expiresAt: null, // Access Token 만료 시각(ms)
       refreshToken: null,
+      sessionId: null,
       /** @type {import('../types.js').Employee | null} */
       employee: null,
 
-      /** 로그인·토큰 재발급 응답을 저장 (두 응답 모양이 같음) @param {import('../types.js').LoginResult} result */
-      login: ({ accessToken, refreshToken, expiresIn, employee }) =>
-        set({ token: accessToken, refreshToken, expiresAt: Date.now() + expiresIn * 1000, employee }),
+      /** 로그인 응답 저장 (새 세션 시작) @param {import('../types.js').LoginResult} result */
+      login: (result) => set({ ...tokens(result), sessionId: newSessionId() }),
+
+      /** 토큰 재발급 응답 저장 (같은 세션 유지, 응답 모양은 로그인과 같음) @param {import('../types.js').LoginResult} result */
+      refreshed: (result) => set(tokens(result)),
 
       /** 로컬 로그인 상태만 지웁니다. 서버 로그아웃까지 하려면 services/authService.js의 logout() */
-      logout: () => set({ token: null, expiresAt: null, refreshToken: null, employee: null }),
+      logout: () => set({ token: null, expiresAt: null, refreshToken: null, sessionId: null, employee: null }),
     }),
     {
       name: 'workhelper-auth',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ token, expiresAt, refreshToken, employee }) => ({ token, expiresAt, refreshToken, employee }),
+      partialize: ({ token, expiresAt, refreshToken, sessionId, employee }) => ({ token, expiresAt, refreshToken, sessionId, employee }),
     },
   ),
 );
@@ -43,6 +57,11 @@ export function isLoggedIn(state) {
   if (!state.token) return false;
   const accessValid = typeof state.expiresAt === 'number' && state.expiresAt > Date.now();
   return accessValid || Boolean(state.refreshToken);
+}
+
+/* 로그인 상태이지만 Access Token이 만료돼 재발급이 필요한지 (ProtectedRoute가 화면을 보여 주기 전에 확인) */
+export function needsRefresh(state) {
+  return isLoggedIn(state) && !(typeof state.expiresAt === 'number' && state.expiresAt > Date.now());
 }
 
 /* 관리자인지 */

@@ -135,7 +135,7 @@ src/
 │   ├── SupplyPage.jsx
 │   └── ChatPage.jsx
 ├── routes/
-│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요) · GuestRoute(로그인 전 전용) · AdminRoute
+│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
 │   └── authService.js             # ✅ login · sendSignupCode · signup

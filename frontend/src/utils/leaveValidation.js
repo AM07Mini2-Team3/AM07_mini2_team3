@@ -12,12 +12,26 @@ export function todayIso() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** 시작일~종료일의 평일 수. 날짜가 비었거나 역순이면 0 */
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 'YYYY-MM-DD' → UTC 자정 기준 일 번호 (서머타임 영향 없음) */
+const dayNumber = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+};
+
+/**
+ * 시작일~종료일의 평일 수. 날짜가 비었거나 역순이면 0
+ * 백엔드 LeaveService.countWeekdays와 같은 방식: 완전한 주 × 5 + 남은 0~6일만 하나씩 셈 (기간이 길어도 계산량 일정)
+ */
 export function countWeekdays(startDate, endDate) {
   if (!startDate || !endDate || endDate < startDate) return 0;
-  let count = 0;
-  for (let d = new Date(`${startDate}T00:00:00`); d <= new Date(`${endDate}T00:00:00`); d.setDate(d.getDate() + 1)) {
-    if (d.getDay() !== 0 && d.getDay() !== 6) count += 1;
+  const start = dayNumber(startDate);
+  const totalDays = dayNumber(endDate) - start + 1;
+  let count = Math.floor(totalDays / 7) * 5;
+  const remainderStart = start + Math.floor(totalDays / 7) * 7;
+  for (let day = remainderStart; day < start + totalDays; day += 1) {
+    const weekday = new Date(day * DAY_MS).getUTCDay(); // 0 일요일 ~ 6 토요일
+    if (weekday !== 0 && weekday !== 6) count += 1;
   }
   return count;
 }
