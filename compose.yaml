@@ -42,6 +42,14 @@ services:
       retries: 10
       start_period: 10s
 
+    # 회원가입 인증 메일 테스트용 SMTP 서버
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+
 volumes:
   mariadb-data:
   pgvector-data:
