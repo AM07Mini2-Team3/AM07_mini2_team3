@@ -31,4 +31,21 @@ export function getErrorMessage(err, fallback = '요청을 처리하지 못했�
 // Spring Page({content: [...]}) 와 배열 응답을 모두 배열로 맞춤
 export const toList = (data) => (Array.isArray(data) ? data : data?.content ?? []);
 
+// 응답 외피 { success, data, message } 가 있으면 data만, 없으면 본문 그대로 돌려줍니다.
+export const unwrap = (res) => {
+  const body = res?.data;
+  const wrapped = body && typeof body === 'object' && !Array.isArray(body) && 'data' in body && !('content' in body);
+  return wrapped ? body.data : body;
+};
+
+// 목록 응답 → { items, totalPages }
+// 배열 / Page({content, totalPages}) / Page DTO({content, page:{totalPages}}) 모두 지원
+export const toPage = (data) => {
+  if (Array.isArray(data)) return { items: data, totalPages: 1 };
+  return {
+    items: data?.content ?? data?.items ?? [],
+    totalPages: data?.totalPages ?? data?.page?.totalPages ?? 1,
+  };
+};
+
 export default api;
