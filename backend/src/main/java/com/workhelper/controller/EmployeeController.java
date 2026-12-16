@@ -1,6 +1,6 @@
 package com.workhelper.controller;
 
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,7 +22,8 @@ public class EmployeeController {
 	}
 
 	@GetMapping("/me")
-	public ApiResponse<MyInfoResponse> getMyInfo(Authentication authentication) {
-		return ApiResponse.success(employeeService.getMyInfo(CurrentEmployeeId.from(authentication)));
+	public ApiResponse<MyInfoResponse> getMyInfo(
+			@AuthenticationPrincipal(expression = "id") Long employeeId) {
+		return ApiResponse.success(employeeService.getMyInfo(CurrentEmployeeId.from(employeeId)));
 	}
 }
