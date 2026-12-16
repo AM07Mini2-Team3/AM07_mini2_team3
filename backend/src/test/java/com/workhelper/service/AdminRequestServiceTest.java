@@ -1,0 +1,122 @@
+package com.workhelper.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.workhelper.dto.LeaveResponse;
+import com.workhelper.dto.SupplyResponse;
+import com.workhelper.entity.Employee;
+import com.workhelper.entity.LeaveRequest;
+import com.workhelper.entity.LeaveType;
+import com.workhelper.entity.RequestStatus;
+import com.workhelper.entity.SupplyRequest;
+import com.workhelper.exception.BusinessException;
+import com.workhelper.exception.ErrorCode;
+import com.workhelper.repository.EmployeeRepository;
+import com.workhelper.repository.LeaveRequestRepository;
+import com.workhelper.repository.SupplyRequestRepository;
+
+@ExtendWith(MockitoExtension.class)
+class AdminRequestServiceTest {
+
+	@Mock
+	private EmployeeRepository employeeRepository;
+
+	@Mock
+	private LeaveRequestRepository leaveRequestRepository;
+
+	@Mock
+	private SupplyRequestRepository supplyRequestRepository;
+
+	@InjectMocks
+	private AdminRequestService adminRequestService;
+
+	@Test
+	void approvalConsumesLeaveBalanceInSameServiceTransaction() {
+		Employee employee = employee();
+		when(employee.getId()).thenReturn(1L);
+		when(employee.getName()).thenReturn("테스트 직원");
+		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("10.0"));
+		LeaveRequest request = leaveRequest(employee);
+		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+
+		LeaveResponse response = adminRequestService.approveLeave(4L);
+
+		assertEquals(RequestStatus.APPROVED, response.status());
+		verify(employeeRepository).findByIdForUpdate(1L);
+		verify(employee).useLeave(new BigDecimal("2.0"));
+	}
+
+	@Test
+	void doesNotApproveLeaveWhenBalanceIsInsufficient() {
+		Employee employee = employee();
+		when(employee.getId()).thenReturn(1L);
+		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("1.0"));
+		LeaveRequest request = leaveRequest(employee);
+		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+
+		BusinessException exception = assertThrows(
+				BusinessException.class, () -> adminRequestService.approveLeave(4L));
+
+		assertEquals(ErrorCode.INSUFFICIENT_LEAVE, exception.getErrorCode());
+		assertEquals(RequestStatus.PENDING, request.getStatus());
+		verify(employee, never()).useLeave(new BigDecimal("2.0"));
+	}
+
+	@Test
+	void rejectsOnlyPendingSupplyRequestsAndStoresReason() {
+		Employee employee = employee();
+		when(employee.getName()).thenReturn("테스트 직원");
+		SupplyRequest request = new SupplyRequest(employee, "모니터", 1, null);
+		when(supplyRequestRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(request));
+
+		SupplyResponse response = adminRequestService.rejectSupply(8L, "예산 부족");
+
+		assertEquals(RequestStatus.REJECTED, response.status());
+		assertEquals("예산 부족", response.rejectReason());
+	}
+
+	@Test
+	void refusesToProcessAlreadyApprovedRequests() {
+		Employee employee = employee();
+		LeaveRequest request = leaveRequest(employee);
+		request.approve();
+		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
+
+		BusinessException exception = assertThrows(
+				BusinessException.class, () -> adminRequestService.approveLeave(4L));
+
+		assertEquals(ErrorCode.INVALID_STATUS, exception.getErrorCode());
+		verify(employeeRepository, never()).findByIdForUpdate(1L);
+	}
+
+	private Employee employee() {
+		return mock(Employee.class);
+	}
+
+	private LeaveRequest leaveRequest(Employee employee) {
+		return new LeaveRequest(
+				employee,
+				LeaveType.ANNUAL,
+				LocalDate.now().plusDays(1),
+				LocalDate.now().plusDays(2),
+				new BigDecimal("2.0"),
+				null);
+	}
+}
