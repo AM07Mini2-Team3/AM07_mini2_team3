@@ -1,6 +1,6 @@
 package com.workhelper.controller;
 
-import com.workhelper.dto.ApiResponse;
+import com.workhelper.dto.common.ApiResponse;
 import com.workhelper.dto.request.LoginRequest;
 import com.workhelper.dto.request.SignUpRequest;
 import com.workhelper.dto.request.TokenRefreshRequest;
