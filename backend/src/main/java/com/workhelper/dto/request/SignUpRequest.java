@@ -18,8 +18,12 @@ public record SignUpRequest(
         @Size(max = 100, message = "이름은 100자 이하여야 합니다.")
         String name,
 
-        @NotBlank(message = "초대 코드를 입력해 주세요.")
-        String inviteCode,
+        @NotBlank(message = "인증 코드를 입력해 주세요.")
+        @Pattern(
+                regexp = "^\\d{6}$",
+                message = "인증 코드는 숫자 6자리여야 합니다."
+        )
+        String verificationCode,
 
         @NotBlank(message = "비밀번호를 입력해 주세요.")
         @Size(min = 8, max = 20, message = "비밀번호는 8~20자여야 합니다.")

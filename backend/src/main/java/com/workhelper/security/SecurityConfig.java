@@ -61,11 +61,14 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
 
-                        // 회원가입 및 로그인
+                        // 회원가입, 로그인 및 토큰 관리
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/api/auth/signup/verification-code",
                                 "/api/auth/signup",
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/logout"
                         ).permitAll()
 
                         // 공지 등록 관리자 전용
