@@ -69,7 +69,10 @@ public class DocumentIngestService {
 		this.vectorStore = vectorStore;
 		this.vectorTransaction = vectorTransaction;
 		this.documentLock = documentLock;
-		this.splitter = TokenTextSplitter.builder().withChunkSize(chunkSize).build();
+		this.splitter = TokenTextSplitter.builder()
+        .withChunkSize(chunkSize)
+        .withMinChunkLengthToEmbed(0)
+        .build();
 	}
 
 	// 같은 문서의 동시 교체를 한 요청씩 처리합니다. 청크가 없는 문서도 잠글 수 있고, 커밋이나 롤백 때 풀립니다.

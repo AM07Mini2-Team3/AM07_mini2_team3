@@ -82,6 +82,16 @@ class DocumentIngestServiceTest {
 	}
 
 	@Test
+	void keepsShortDocument() {
+    	MockMultipartFile shortText = new MockMultipartFile(
+            "file", "short.txt", "text/plain", "휴가".getBytes(StandardCharsets.UTF_8));
+
+    	DocumentIngestResponse response = service.ingest(shortText, "regulation");
+
+    assertThat(response.chunkCount()).isEqualTo(1);
+}
+	
+	@Test
 	void rejectsBrokenPdfAsInvalidDocument() {
 		MockMultipartFile brokenPdf = new MockMultipartFile(
 				"file", "a.pdf", "application/pdf", "hello".getBytes(StandardCharsets.UTF_8));
