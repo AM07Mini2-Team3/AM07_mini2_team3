@@ -1,5 +1,4 @@
-import api from './api.js';
+import api, { unwrap } from './api.js';
 
-// 예상 응답: { id, name, role, departmentName, position,
-//             totalLeaveDays, usedLeaveDays, remainingLeaveDays }
-export const getMe = () => api.get('/employees/me').then((r) => r.data);
+// 응답 필드: id, name, role, departmentName, position, totalLeave, usedLeave, remainingLeave
+export const getMe = () => api.get('/employees/me').then(unwrap);
