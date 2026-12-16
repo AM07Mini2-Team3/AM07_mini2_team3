@@ -15,6 +15,7 @@ import { useAuthStore } from '../store/authStore.js';
  */
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080/api' : '');
 const CONFIG_ERROR = 'CONFIG_ERROR';
+const SESSION_CHANGED = 'SESSION_CHANGED';
 
 const client = axios.create({
   baseURL: API_URL,
@@ -25,9 +26,13 @@ const client = axios.create({
 client.interceptors.request.use((config) => {
   if (!API_URL) return Promise.reject(Object.assign(new Error('VITE_API_URL is not set'), { code: CONFIG_ERROR }));
   const { token, sessionId } = useAuthStore.getState();
+  if ('sessionId' in config) {
+    // 다시 보내는 요청: 토큰을 붙이기 직전에 세션을 한 번 더 확인 (다른 직원의 새 토큰이 붙지 않게)
+    if (config.sessionId !== sessionId) return Promise.reject(Object.assign(new Error('session changed'), { code: SESSION_CHANGED, config }));
+  } else {
+    config.sessionId = sessionId; // 처음 보낼 때의 로그인 세션을 기록
+  }
   if (token && !config.skipAuth) config.headers.Authorization = `Bearer ${token}`;
-  // 처음 보낼 때의 로그인 세션을 기록 (다시 보낼 때는 처음 값을 유지)
-  if (!('sessionId' in config)) config.sessionId = sessionId;
   return config;
 });
 
@@ -100,6 +105,7 @@ client.interceptors.response.use(
 const NETWORK_ERROR_MESSAGE = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.';
 const UNKNOWN_ERROR_MESSAGE = '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 const CONFIG_ERROR_MESSAGE = 'API 주소가 설정되지 않았습니다. 관리자에게 문의해 주세요.';
+const SESSION_CHANGED_MESSAGE = '로그인 상태가 바뀌어 요청을 보내지 않았습니다. 다시 시도해 주세요.';
 
 /**
  * Backend 응답(ApiResponse)을 ApiResult(types.js)로 바꿉니다. 예외를 던지지 않습니다.
@@ -115,6 +121,9 @@ export async function callApi(request) {
   } catch (error) {
     if (error.code === CONFIG_ERROR) {
       return { ok: false, status: 0, code: CONFIG_ERROR, message: CONFIG_ERROR_MESSAGE, fieldErrors: {} };
+    }
+    if (error.code === SESSION_CHANGED) {
+      return { ok: false, status: 0, code: SESSION_CHANGED, message: SESSION_CHANGED_MESSAGE, fieldErrors: {} };
     }
     if (!error.response) {
       return { ok: false, status: 0, code: 'NETWORK_ERROR', message: NETWORK_ERROR_MESSAGE, fieldErrors: {} };

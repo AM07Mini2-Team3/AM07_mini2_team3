@@ -14,7 +14,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
  * sessionId: 로그인할 때마다 새로 만들고, 토큰 재발급에서는 유지합니다.
  * 로그아웃·재로그인 전에 보낸 요청이나 재발급 응답이 늦게 도착해도 지금 세션에 섞이지 않게 비교하는 값입니다. (services/client.js)
  */
-const newSessionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+/* 예측할 수 없는 값으로 만듭니다 (crypto.getRandomValues는 https가 아닌 주소에서도 동작) */
+const newSessionId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 const tokens = ({ accessToken, refreshToken, expiresIn, employee }) => ({
   token: accessToken,
   refreshToken,
