@@ -1,4 +1,4 @@
-import api, { unwrap } from './api.js';
+import { getData } from './request.js';
 
 // 응답 필드: id, name, role, departmentName, position, totalLeave, usedLeave, remainingLeave
-export const getMe = () => api.get('/employees/me').then(unwrap);
+export const getMe = () => getData('/employees/me');

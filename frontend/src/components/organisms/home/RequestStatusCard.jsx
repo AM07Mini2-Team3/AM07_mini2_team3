@@ -6,7 +6,7 @@ import Badge from '../../atoms/Badge.jsx';
 import CardHeader from '../../molecules/CardHeader.jsx';
 import StatusBadge from '../../molecules/StatusBadge.jsx';
 import ErrorMessage from '../../molecules/ErrorMessage.jsx';
-import { getErrorMessage } from '../../../services/api.js';
+import { getErrorMessage } from '../../../services/apiError.js';
 import DataTable from '../common/DataTable.jsx';
 import SkeletonRows from '../common/SkeletonRows.jsx';
 
