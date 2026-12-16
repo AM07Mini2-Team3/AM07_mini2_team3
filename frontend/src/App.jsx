@@ -3,6 +3,7 @@ import MainTemplate from './components/templates/MainTemplate.jsx';
 import { ROUTES } from './constants/routes.js';
 import ChatPage from './pages/ChatPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LeavePage from './pages/LeavePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import { GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
@@ -22,7 +23,8 @@ export default function App() {
         <Route element={<MainTemplate />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
           <Route path={ROUTES.CHAT} element={<ChatPage />} />
-          {/* 휴가·비품·공지·승인 화면은 같은 MainTemplate 안에 추가 */}
+          <Route path={ROUTES.LEAVES} element={<LeavePage />} />
+          {/* 비품·공지·승인 화면은 같은 MainTemplate 안에 추가 */}
         </Route>
       </Route>
 

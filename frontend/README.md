@@ -23,9 +23,20 @@ npm run dev               # http://localhost:3000
 | 이름 | 예시 | 설명 |
 | --- | --- | --- |
 | `VITE_API_URL` | `http://localhost:8080/api` | Backend API 주소 |
+| `VITE_USE_MOCK` | `false` | `true`면 개발 서버에서 가짜 API(MSW) 사용 |
 
 > `VITE_` 변수는 브라우저에 그대로 노출됩니다. API Key, 비밀번호 등 비밀값은 절대 넣지 않습니다.
 > `.env`는 커밋하지 않고 `.env.example`만 커밋합니다.
+
+### 백엔드 없이 화면 확인 (가짜 API)
+
+1. `frontend/.env`에 `VITE_USE_MOCK=true`를 넣고 `npm run dev`를 다시 시작합니다.
+2. 테스트 계정 `kim@workhelper.com` / `password1`로 로그인합니다. (관리자 `admin@workhelper.com` / `admin1234`, 계정 등록 테스트는 `park@workhelper.com` · 박하늘 · 인증 코드 `123456`)
+3. 백엔드와 연결할 때는 `VITE_USE_MOCK=false`로 바꾸고 개발 서버를 다시 시작합니다.
+
+- 가짜 응답은 `src/mocks/`에 있고, 형식은 백엔드 DTO와 `docs/4.API_설계서.md`를 따릅니다. 화면·services 코드는 실제 API와 같은 코드를 씁니다.
+- 데이터는 메모리에만 있어 새로고침하면 처음 상태로 돌아갑니다.
+- 배포 빌드(`npm run build`)에서는 꺼집니다. `public/mockServiceWorker.js`는 `npx msw init`이 만든 파일이라 직접 고치지 않습니다.
 
 ### 추천 VS Code 확장
 
