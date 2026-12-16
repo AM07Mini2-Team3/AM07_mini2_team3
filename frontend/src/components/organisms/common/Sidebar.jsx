@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore.js';
+import { logout } from '../../../services/authService.js';
 import { ADMIN_MENUS, MAIN_MENUS } from '../../../constants/menus.js';
 import { ROLE } from '../../../constants/role.js';
 import { ROUTES } from '../../../constants/routes.js';
@@ -12,9 +13,9 @@ import NavItem from '../../molecules/NavItem.jsx';
 export default function Sidebar({ open, onNavigate }) {
   const navigate = useNavigate();
   const employee = useAuthStore((s) => s.employee);
-  const logout = useAuthStore((s) => s.logout);
   const isAdmin = employee?.role === ROLE.ADMIN;
 
+  // 서버 로그아웃(Refresh Token 폐기) + 로컬 상태 정리
   const handleLogout = () => {
     logout();
     navigate(ROUTES.LOGIN, { replace: true });

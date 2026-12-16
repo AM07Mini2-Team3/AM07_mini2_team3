@@ -16,11 +16,12 @@
  */
 
 /**
- * 로그인 성공 응답 data
+ * 로그인·토큰 재발급(POST /auth/refresh) 성공 응답 data
  * @typedef {object} LoginResult
  * @property {string} accessToken
+ * @property {string} refreshToken 재발급용 (43자, 최초 발급 7일 뒤 만료, 재발급 때마다 새 값으로 교체)
  * @property {string} tokenType
- * @property {number} expiresIn 토큰 유효 시간(초)
+ * @property {number} expiresIn Access Token 유효 시간(초)
  * @property {Employee} employee
  */
 

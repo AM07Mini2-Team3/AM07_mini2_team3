@@ -108,6 +108,7 @@ src/
 │   │   ├── SegmentedControl.jsx   # 휴가 유형처럼 2~4개 중 하나 선택
 │   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
+│   │   ├── QuantityInput.jsx      # ✅ 수량 입력 (− 숫자 + , 최소·최대 안에서만)
 │   │   ├── NavItem.jsx            # 사이드바 메뉴 1개
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
@@ -118,8 +119,9 @@ src/
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
 │   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
 │   │   ├── DataTable.jsx          # 공통 표 (열 정보를 props로 받음) - 휴가·비품 목록 공용
-│   │   ├── LeaveRequestForm.jsx
-│   │   ├── SupplyRequestForm.jsx
+│   │   ├── common/RequestList.jsx # ✅ 내 신청 목록 틀 (상태 필터 + 표 + 페이지 이동) - 휴가·비품 공용
+│   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
+│   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가
 │   │   ├── RecentRequests.jsx     # 메인: 최근 신청
 │   │   ├── RecentNotices.jsx      # 메인: 최근 공지
@@ -135,10 +137,12 @@ src/
 │   ├── SupplyPage.jsx
 │   └── ChatPage.jsx
 ├── routes/
-│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요) · GuestRoute(로그인 전 전용) · AdminRoute
+│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
-│   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 로그아웃, callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
-│   └── authService.js             # ✅ login · sendSignupCode · signup
+│   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
+│   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
+│   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 상세 · 취소 · 잔여 휴가
+│   └── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
 ├── store/
 │   └── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
@@ -316,7 +320,9 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `SegmentedControl` | molecules | | | O | | |
 | `FilterChips` | molecules | | | O | O | |
 | `Pagination` | molecules | | | O | O | |
+| `QuantityInput` | molecules | | | | O | |
 | `DataTable` | organisms | | O | O | O | |
+| `RequestList` | organisms | | | O | O | |
 | `AuthTemplate` | templates | O | | | | |
 | `MainTemplate` | templates | | O | O | O | O |
 | `usePagedList` | hooks | | | O | O | |

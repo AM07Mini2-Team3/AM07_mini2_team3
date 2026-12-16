@@ -21,7 +21,10 @@ public enum ErrorCode {
     INVALID_STATUS("이미 처리되었거나 변경할 수 없는 신청입니다.", HttpStatus.CONFLICT),
 
     INVALID_CHAT_INPUT("챗봇 질문이 올바르지 않습니다.", HttpStatus.BAD_REQUEST),
-    AI_ERROR("잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY);
+    AI_ERROR("잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY),
+
+    INVALID_DOCUMENT("MD·TXT·PDF 문서(최대 5MB)와 분류(regulation, welfare)를 확인해 주세요.", HttpStatus.BAD_REQUEST),
+    DOCUMENT_INGEST_FAILED("문서를 적재하지 못했습니다. 잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY);
 
     private final String message;
     private final HttpStatus httpStatus;
@@ -39,7 +42,6 @@ public enum ErrorCode {
         return httpStatus;
     }
 
-    /** 업무 API에서 사용하는 기존 상태 코드 접근자를 유지합니다. */
     public HttpStatus getStatus() {
         return httpStatus;
     }

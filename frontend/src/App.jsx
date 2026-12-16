@@ -3,8 +3,10 @@ import MainTemplate from './components/templates/MainTemplate.jsx';
 import { ROUTES } from './constants/routes.js';
 import ChatPage from './pages/ChatPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LeavePage from './pages/LeavePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
+import SupplyPage from './pages/SupplyPage.jsx';
 import { GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
 
 /* 라우트 정의. 주소는 constants/routes.js, 보호 방식은 routes/AuthGate.jsx */
@@ -22,7 +24,9 @@ export default function App() {
         <Route element={<MainTemplate />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
           <Route path={ROUTES.CHAT} element={<ChatPage />} />
-          {/* 휴가·비품·공지·승인 화면은 같은 MainTemplate 안에 추가 */}
+          <Route path={ROUTES.LEAVES} element={<LeavePage />} />
+          <Route path={ROUTES.SUPPLIES} element={<SupplyPage />} />
+          {/* 비품·공지·승인 화면은 같은 MainTemplate 안에 추가 */}
         </Route>
       </Route>
 
