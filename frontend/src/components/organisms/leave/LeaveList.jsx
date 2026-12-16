@@ -1,53 +1,19 @@
 import { LEAVE_TYPE_LABEL } from '../../../constants/leaveType.js';
-import { REQUEST_STATUS, REQUEST_STATUS_LABEL } from '../../../constants/requestStatus.js';
+import { REQUEST_STATUS } from '../../../constants/requestStatus.js';
 import { formatDate, formatDays, formatPeriod } from '../../../utils/dateFormat.js';
 import Badge from '../../atoms/Badge.jsx';
 import Button from '../../atoms/Button.jsx';
-import ErrorMessage from '../../molecules/ErrorMessage.jsx';
-import FilterChips from '../../molecules/FilterChips.jsx';
-import Pagination from '../../molecules/Pagination.jsx';
 import StatusBadge from '../../molecules/StatusBadge.jsx';
-import DataTable from '../common/DataTable.jsx';
-
-const STATUS_FILTERS = [
-  { value: '', label: '전체' },
-  ...Object.values(REQUEST_STATUS).map((status) => ({ value: status, label: REQUEST_STATUS_LABEL[status] })),
-];
+import RequestList from '../common/RequestList.jsx';
 
 /**
- * 내 휴가 신청 목록 (상태 필터 + 표 + 페이지 이동 + 대기 신청 취소)
- * 데이터와 동작은 페이지가 props로 넘깁니다. (usePagedList 결과를 그대로 전달)
+ * 내 휴가 신청 목록: 휴가용 열을 정해 RequestList(상태 필터 + 표 + 페이지 이동)에 넘깁니다.
  *
- * @param {object} props
- * @param {object[]} props.items LeaveResponse 목록
- * @param {boolean} props.loading
- * @param {import('../../../types.js').ApiFailure | null} props.error 목록 불러오기 실패
- * @param {string} props.status '' = 전체
- * @param {(status: string) => void} props.onStatusChange
- * @param {number} props.page 0부터
- * @param {number} props.totalPages
- * @param {(page: number) => void} props.onPageChange
- * @param {() => void} props.onRetry
+ * @param {object} props RequestList의 목록 props(items, loading, error, status, onStatusChange, page, totalPages, onPageChange, onRetry, message, messageTone)
  * @param {(leave: object) => void} props.onCancel 취소 버튼 (확인·API 호출은 페이지가 함)
  * @param {number | null} [props.cancelingId] 취소 처리 중인 신청 id
- * @param {string} [props.message] 취소 결과 등 목록 위 안내 (오류면 messageTone="error")
- * @param {'error' | 'info'} [props.messageTone='info']
  */
-export default function LeaveList({
-  items,
-  loading,
-  error,
-  status,
-  onStatusChange,
-  page,
-  totalPages,
-  onPageChange,
-  onRetry,
-  onCancel,
-  cancelingId = null,
-  message = '',
-  messageTone = 'info',
-}) {
+export default function LeaveList({ onCancel, cancelingId = null, ...listProps }) {
   const columns = [
     {
       key: 'period', header: '기간', rowHeader: true,
@@ -96,31 +62,11 @@ export default function LeaveList({
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <FilterChips label="신청 상태" options={STATUS_FILTERS} value={status} onChange={onStatusChange} disabled={loading} />
-
-      {messageTone === 'error' ? (
-        <ErrorMessage message={message} />
-      ) : (
-        <p role="status" className={message ? 'text-label text-fg-muted' : 'sr-only'}>{message}</p>
-      )}
-
-      {error ? (
-        <div className="flex flex-col items-start gap-2">
-          <ErrorMessage message={error.message} className="w-full" />
-          <Button variant="ghost" size="sm" onClick={onRetry}>다시 시도</Button>
-        </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={items}
-          loading={loading}
-          emptyTitle={status ? `${REQUEST_STATUS_LABEL[status]} 상태의 신청이 없어요` : '아직 신청한 휴가가 없어요'}
-          emptyDescription={status ? undefined : '휴가를 신청하면 이곳에서 처리 상태를 확인할 수 있어요.'}
-        />
-      )}
-
-      <Pagination page={page} totalPages={totalPages} onChange={onPageChange} disabled={loading} />
-    </div>
+    <RequestList
+      {...listProps}
+      columns={columns}
+      emptyTitle="아직 신청한 휴가가 없어요"
+      emptyDescription="휴가를 신청하면 이곳에서 처리 상태를 확인할 수 있어요."
+    />
   );
 }
