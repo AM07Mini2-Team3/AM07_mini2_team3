@@ -21,9 +21,19 @@ export const CALLBACK_PARAM = 'callbackUrl';
 export const GUEST_ONLY_PATHS = [ROUTES.LOGIN, ROUTES.SIGNUP];
 
 /**
+ * 화면 주소 + 로그인 후 돌아올 곳. 돌아올 곳이 없으면 주소만 돌려줍니다.
+ * 로그인 ↔ 계정 등록을 오갈 때도 callbackUrl을 이어 붙이는 데 씁니다.
+ * @param {string} path 예: ROUTES.SIGNUP
+ * @param {string | null | undefined} returnTo 예: '/leaves?page=2'
+ */
+export function withCallback(path, returnTo) {
+  return returnTo ? `${path}?${CALLBACK_PARAM}=${encodeURIComponent(returnTo)}` : path;
+}
+
+/**
  * 로그인 화면 주소 + 돌아올 곳
- * @param {string} returnTo 예: '/leaves?page=2'
+ * @param {string | null | undefined} returnTo 예: '/leaves?page=2'
  */
 export function loginPath(returnTo) {
-  return `${ROUTES.LOGIN}?${CALLBACK_PARAM}=${encodeURIComponent(returnTo)}`;
+  return withCallback(ROUTES.LOGIN, returnTo);
 }

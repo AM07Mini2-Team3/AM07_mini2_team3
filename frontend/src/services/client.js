@@ -7,7 +7,7 @@ import { useAuthStore } from '../store/authStore.js';
  * - 주소는 frontend/.env의 VITE_API_URL. 개발 서버(npm run dev)에서만 없으면 로컬 백엔드(.env.example과 같은 값)를 씁니다.
  *   배포 빌드에서 빠지면 요청을 보내지 않고 "API 주소가 설정되지 않았습니다." 오류를 돌려줘 설정 누락을 바로 알 수 있습니다.
  * - 로그인 상태면 Authorization: Bearer <token>을 자동으로 붙입니다.
- * - 토큰을 붙인 요청이 401이면 만료로 보고 로그아웃합니다. (화면 이동은 ProtectedRoute가 처리)
+ * - 현재 토큰을 붙인 요청이 401이면 만료로 보고 로그아웃합니다. (화면 이동은 ProtectedRoute가 처리)
  *   로그인 요청 자체의 401(LOGIN_FAILED)은 토큰이 없으므로 로그아웃하지 않고 폼에 표시합니다.
  */
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080/api' : '');
@@ -29,8 +29,11 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    const sentToken = Boolean(error.config?.headers?.Authorization);
-    if (error.response?.status === 401 && sentToken) {
+    // 지금 로그인 토큰으로 보낸 요청이 401일 때만 로그아웃합니다.
+    // 이전 세션의 늦은 401이 새로 로그인한 세션을 지우지 않게 하기 위해서입니다.
+    const { token } = useAuthStore.getState();
+    const sentAuth = error.config?.headers?.Authorization;
+    if (error.response?.status === 401 && token && sentAuth === `Bearer ${token}`) {
       useAuthStore.getState().logout();
     }
     return Promise.reject(error);

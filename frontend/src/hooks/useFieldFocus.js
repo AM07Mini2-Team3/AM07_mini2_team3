@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * 폼 포커스 예약. 다음 렌더가 끝난 뒤(요청 중이 아닐 때)
@@ -15,6 +15,9 @@ import { useCallback, useEffect, useRef } from 'react';
  */
 export function useFieldFocus(containerRef, { pending = false, onMount = false } = {}) {
   const requested = useRef(onMount);
+  // 같은 오류로 다시 제출해 다른 상태가 바뀌지 않아도 렌더가 일어나도록, 요청할 때마다 값을 올립니다.
+  // (렌더 없이 요청만 남으면 다음 타이핑 때 포커스가 엉뚱한 칸으로 튀기 때문)
+  const [, setRequestCount] = useState(0);
 
   useEffect(() => {
     if (!requested.current || pending) return;
@@ -25,5 +28,6 @@ export function useFieldFocus(containerRef, { pending = false, onMount = false }
 
   return useCallback(() => {
     requested.current = true;
+    setRequestCount((count) => count + 1);
   }, []);
 }

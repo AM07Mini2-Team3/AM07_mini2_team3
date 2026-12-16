@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Stepper from '../components/molecules/Stepper.jsx';
 import SignupCodeForm from '../components/organisms/SignupCodeForm.jsx';
 import SignupComplete from '../components/organisms/SignupComplete.jsx';
 import SignupInfoForm from '../components/organisms/SignupInfoForm.jsx';
 import AuthTemplate from '../components/templates/AuthTemplate.jsx';
-import { ROUTES } from '../constants/routes.js';
+import { CALLBACK_PARAM, loginPath } from '../constants/routes.js';
 import { sendSignupCode, signup } from '../services/authService.js';
 
 const STEP = { INFO: 0, CODE: 1, DONE: 2 };
@@ -20,6 +20,9 @@ const INFO_FIELDS = ['email', 'name', 'password', 'passwordConfirm'];
  */
 export default function SignupPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // 로그인 화면에서 넘어온 callbackUrl을 로그인으로 돌아갈 때 그대로 전달 (없으면 로그인 후 홈)
+  const backToLogin = loginPath(searchParams.get(CALLBACK_PARAM));
   const [step, setStep] = useState(STEP.INFO);
   const [info, setInfo] = useState(null); // 코드 요청에 쓴 1단계 값 (2단계 등록 요청에 함께 보냄)
   const [infoError, setInfoError] = useState(null); // 2단계에서 받은 1단계 칸 오류
@@ -91,7 +94,7 @@ export default function SignupPage() {
       footer={
         <>
           <span>이미 계정이 있나요?</span>
-          <Link to={ROUTES.LOGIN} className="rounded-tag font-semibold">로그인</Link>
+          <Link to={backToLogin} className="rounded-tag font-semibold">로그인</Link>
         </>
       }
     >
@@ -118,7 +121,7 @@ export default function SignupPage() {
             onEdit={handleEditInfo}
           />
         )}
-        {step === STEP.DONE && <SignupComplete onLogin={() => navigate(ROUTES.LOGIN, { replace: true })} />}
+        {step === STEP.DONE && <SignupComplete onLogin={() => navigate(backToLogin, { replace: true })} />}
       </div>
     </AuthTemplate>
   );
