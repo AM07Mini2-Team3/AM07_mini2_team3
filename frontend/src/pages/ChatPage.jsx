@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
 import { askChat } from '../services/chatService.js';
-import { getErrorMessage } from '../services/api.js';
+import { getErrorMessage } from '../services/apiError.js';
 import { CHAT_MAX_LENGTH, CHAT_TEXT } from '../constants/chat.js';
 import { ROUTES } from '../constants/routes.js';
 import Card from '../components/atoms/Card.jsx';
