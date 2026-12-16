@@ -132,6 +132,12 @@ fi
 | `OPENAI_API_KEY` | OpenAI API 인증 키 |
 | `JWT_SECRET` | JWT 서명에 사용하는 비밀 키 |
 
+`DB_NAME` 또는 `DB_PORT`를 변경하는 경우 `DB_URL`의 데이터베이스 이름과 포트도 함께 변경합니다.
+
+`VECTOR_DB_NAME` 또는 `VECTOR_DB_PORT`를 변경하는 경우에도 `VECTOR_DB_URL`을 동일하게 수정합니다.
+
+기존 DB 볼륨이 있는 경우 환경변수 변경만으로 기존 데이터베이스 이름이 변경되지는 않습니다.
+
 DB 계정 및 비밀번호는 Docker Compose의 설정과 일치해야 합니다. 기존 DB 볼륨이 있다면 현재 DB에 등록된 계정 정보를 사용합니다.
 
 Docker Compose와 Spring Boot의 properties 로더가 같은 `.env` 파일을 읽으므로 DB 비밀번호에는 충분히 긴 무작위 영문·숫자 또는 16진수 문자열을 사용합니다.

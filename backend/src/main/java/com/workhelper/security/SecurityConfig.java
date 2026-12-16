@@ -49,6 +49,7 @@ public class SecurityConfig {
 
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+                .logout(logout -> logout.disable())
 
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
