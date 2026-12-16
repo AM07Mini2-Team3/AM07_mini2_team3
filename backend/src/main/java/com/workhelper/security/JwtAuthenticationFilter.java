@@ -1,6 +1,6 @@
 package com.workhelper.security;
 
-import com.workhelper.dto.ApiResponse;
+import com.workhelper.dto.common.ApiResponse;
 import com.workhelper.entity.Employee;
 import com.workhelper.exception.ErrorCode;
 import com.workhelper.repository.EmployeeRepository;
