@@ -1,26 +1,28 @@
 package com.workhelper.ai.service;
 
+import com.workhelper.ai.tool.MyWorkTools;
 import org.springframework.ai.chat.client.ChatClient;
 
 import java.util.Map;
 
 public class ChatService {
 
-    // 1. 최대 질문 길이 설정
-    private static final int MAX_MESSAGE_LENGTH = 500;
+    private static final int MAX_QUESTION_LENGTH = 500;
 
-    // 2. ChatClient 의존성 선언
     private final ChatClient chatClient;
+    private final MyWorkTools myWorkTools;
 
-    // 3. 생성자를 통한 의존성 전달
-    public ChatService(ChatClient chatClient) {
+    public ChatService(
+            ChatClient chatClient,
+            MyWorkTools myWorkTools
+    ) {
         this.chatClient = chatClient;
+        this.myWorkTools = myWorkTools;
     }
 
-    // 4. 사용자 질문 처리 및 AI 호출
-    public String ask(Long employeeId, String message) {
+    public String ask(Long employeeId, String question) {
 
-        validate(message);
+        validate(question);
 
         if (employeeId == null || employeeId <= 0) {
             throw new IllegalArgumentException(
@@ -29,7 +31,8 @@ public class ChatService {
         }
 
         String answer = chatClient.prompt()
-                .user(message)
+                .user(question)
+                .tools(myWorkTools)
                 .toolContext(Map.of("employeeId", employeeId))
                 .call()
                 .content();
@@ -43,16 +46,15 @@ public class ChatService {
         return answer;
     }
 
-    // 5. 입력값 검증
-    private void validate(String message) {
+    private void validate(String question) {
 
-        if (message == null || message.isBlank()) {
+        if (question == null || question.isBlank()) {
             throw new IllegalArgumentException(
                     "질문을 입력해 주세요."
             );
         }
 
-        if (message.length() > MAX_MESSAGE_LENGTH) {
+        if (question.length() > MAX_QUESTION_LENGTH) {
             throw new IllegalArgumentException(
                     "질문은 최대 500자까지 입력할 수 있습니다."
             );

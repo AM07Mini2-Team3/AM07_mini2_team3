@@ -21,7 +21,7 @@ export default function ChatSummaryPanel() {
   const leaves = useAsync(() => getMyLeaves());
 
   const pendingCount = (leaves.data ?? []).filter((l) => l.status === REQUEST_STATUS.PENDING).length;
-  const remaining = me.data?.remainingLeaveDays ?? (me.data ? me.data.totalLeaveDays - me.data.usedLeaveDays : null);
+const remaining = me.data?.remainingLeave ?? null;
 
   return (
     <aside aria-label="내 요약" className="hidden min-w-0 flex-[1_1_260px] flex-col gap-5 md:flex">

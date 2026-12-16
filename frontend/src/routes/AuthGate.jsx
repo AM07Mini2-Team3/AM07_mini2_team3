@@ -35,6 +35,7 @@ export function ProtectedRoute({ children }) {
   const expiresAt = useAuthStore((s) => s.expiresAt);
   const [failures, setFailures] = useState(0); // 연속으로 일시 실패한 횟수
   const [retrying, setRetrying] = useState(false);
+  const [, setExpiryTick] = useState(0);
 
   const tryRefresh = () =>
     refreshTokens().then(
@@ -49,6 +50,14 @@ export function ProtectedRoute({ children }) {
     const timer = setTimeout(tryRefresh, delay);
     return () => clearTimeout(timer);
   }, [loggedIn, expiresAt, failures]);
+
+  // 시간이 지나는 것만으로는 다시 그려지지 않으므로, 만료 시각에 한 번 다시 그려서
+  // 재발급이 실패한 채 만료되면 화면 대신 안내로 바꿉니다.
+  useEffect(() => {
+    if (!loggedIn || expired) return undefined;
+    const timer = setTimeout(() => setExpiryTick((n) => n + 1), Math.max(0, (expiresAt ?? 0) - Date.now()) + 50);
+    return () => clearTimeout(timer);
+  }, [loggedIn, expired, expiresAt]);
 
   async function handleRetry() {
     setRetrying(true);

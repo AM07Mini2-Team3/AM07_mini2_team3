@@ -16,10 +16,10 @@ function Stat({ label, value }) {
 }
 
 export default function LeaveBalanceCard({ me, loading, error, onRetry, pendingDays = 0 }) {
-  const total = me?.totalLeaveDays ?? 0;
-  const used = me?.usedLeaveDays ?? 0;
-  const remaining = me?.remainingLeaveDays ?? total - used;
-  const pct = (n) => (total > 0 ? Math.min(100, (n / total) * 100) : 0);
+    const total = me?.totalLeave ?? 0;
+    const used = me?.usedLeave ?? 0;
+    const remaining = me?.remainingLeave ?? total - used;
+    const pct = (n) => (total > 0 ? Math.min(100, (n / total) * 100) : 0);
 
   return (
     <Card>
