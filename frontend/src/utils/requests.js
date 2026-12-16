@@ -1,8 +1,7 @@
 import { REQUEST_STATUS } from '../constants/requestStatus.js';
 import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
 
-// 휴가/비품 신청 응답을 홈 화면용 한 가지 모양으로 맞춥니다.
-// 백엔드 필드명이 다르면 이 파일만 고치면 됩니다.
+// 응답 → 홈 화면용 모양으로 맞춥니다. 백엔드 필드명이 다르면 이 파일만 고치면 됩니다.
 const md = (iso) => (iso ? iso.slice(5, 10).replace('-', '.') : '');
 const diffDays = (s, e) => Math.round((new Date(e) - new Date(s)) / 86400000) + 1;
 
@@ -39,9 +38,20 @@ export function normalizeSupply(s) {
   };
 }
 
-// 공지: 화면(NoticePreview)이 읽는 이름으로 맞춥니다
+// 공지: NoticePreview가 읽는 이름으로 맞춥니다
 export const normalizeNotice = (n) => ({
   ...n,
   pinned: n.pinned ?? n.isPinned ?? n.fixed ?? false,
   authorName: n.authorName ?? n.writerName ?? n.employeeName,
 });
+
+// 휴가·비품을 합쳐 대기 목록과 최근 처리 목록으로 나눕니다
+export function splitRequests(leaves, supplies) {
+  const all = [...leaves.map(normalizeLeave), ...supplies.map(normalizeSupply)].sort((a, b) =>
+    String(b.createdAt).localeCompare(String(a.createdAt)),
+  );
+  return {
+    pending: all.filter((r) => r.status === REQUEST_STATUS.PENDING),
+    recent: all.filter((r) => r.status !== REQUEST_STATUS.PENDING && r.status !== REQUEST_STATUS.CANCELED).slice(0, 3),
+  };
+}
