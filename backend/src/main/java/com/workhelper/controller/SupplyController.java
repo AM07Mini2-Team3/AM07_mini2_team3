@@ -35,6 +35,7 @@ public class SupplyController {
 		this.supplyService = supplyService;
 	}
 
+	/** 로그인한 직원의 비품 신청을 등록합니다. */
 	@PostMapping
 	public ApiResponse<SupplyResponse> create(
 			@Valid @RequestBody SupplyRequestCreateRequest request,
@@ -42,6 +43,7 @@ public class SupplyController {
 		return ApiResponse.success(supplyService.create(CurrentEmployeeId.from(employeeId), request));
 	}
 
+	/** 로그인한 직원의 비품 신청 목록을 상태별로 페이지 조회합니다. */
 	@GetMapping("/me")
 	public ApiResponse<PageResponse<SupplyResponse>> getMyRequests(
 			@RequestParam(required = false) RequestStatus status,
@@ -52,6 +54,7 @@ public class SupplyController {
 				CurrentEmployeeId.from(employeeId), status, page, size));
 	}
 
+	/** 본인의 대기 중인 비품 신청을 취소합니다. */
 	@PatchMapping("/{id}/cancel")
 	public ApiResponse<SupplyResponse> cancel(
 			@PathVariable @Min(1) Long id,

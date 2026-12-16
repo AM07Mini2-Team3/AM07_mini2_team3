@@ -36,6 +36,7 @@ public class LeaveController {
 		this.leaveService = leaveService;
 	}
 
+	/** 로그인한 직원의 휴가 신청을 등록합니다. */
 	@PostMapping
 	public ApiResponse<LeaveResponse> create(
 			@Valid @RequestBody LeaveRequestCreateRequest request,
@@ -43,6 +44,7 @@ public class LeaveController {
 		return ApiResponse.success(leaveService.create(CurrentEmployeeId.from(employeeId), request));
 	}
 
+	/** 로그인한 직원의 휴가 신청 목록을 상태별로 페이지 조회합니다. */
 	@GetMapping("/me")
 	public ApiResponse<PageResponse<LeaveResponse>> getMyRequests(
 			@RequestParam(required = false) RequestStatus status,
@@ -53,6 +55,7 @@ public class LeaveController {
 				CurrentEmployeeId.from(employeeId), status, page, size));
 	}
 
+	/** 휴가 신청 상세 정보를 본인 또는 관리자가 조회합니다. */
 	@GetMapping("/{id}")
 	public ApiResponse<LeaveResponse> getById(
 			@PathVariable @Min(1) Long id,
@@ -65,6 +68,7 @@ public class LeaveController {
 				currentEmployeeId, id, administrator));
 	}
 
+	/** 본인의 대기 중인 휴가 신청을 취소합니다. */
 	@PatchMapping("/{id}/cancel")
 	public ApiResponse<LeaveResponse> cancel(
 			@PathVariable @Min(1) Long id,

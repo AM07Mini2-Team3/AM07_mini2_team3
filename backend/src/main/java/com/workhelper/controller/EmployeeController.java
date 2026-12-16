@@ -21,6 +21,7 @@ public class EmployeeController {
 		this.employeeService = employeeService;
 	}
 
+	/** 로그인한 직원의 기본 정보와 잔여 휴가를 조회합니다. */
 	@GetMapping("/me")
 	public ApiResponse<MyInfoResponse> getMyInfo(
 			@AuthenticationPrincipal(expression = "id") Long employeeId) {

@@ -35,6 +35,7 @@ public class AdminController {
 		this.adminRequestService = adminRequestService;
 	}
 
+	/** 관리자의 휴가 신청 목록을 상태별로 페이지 조회합니다. */
 	@GetMapping("/leaves")
 	public ApiResponse<PageResponse<LeaveResponse>> getLeaveRequests(
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
@@ -43,11 +44,13 @@ public class AdminController {
 		return ApiResponse.success(adminRequestService.getLeaveRequests(status, page, size));
 	}
 
+	/** 대기 중인 휴가 신청을 승인하고 직원의 사용 휴가를 반영합니다. */
 	@PatchMapping("/leaves/{id}/approve")
 	public ApiResponse<LeaveResponse> approveLeave(@PathVariable @Min(1) Long id) {
 		return ApiResponse.success(adminRequestService.approveLeave(id));
 	}
 
+	/** 휴가 신청을 반려하고 반려 사유를 저장합니다. */
 	@PatchMapping("/leaves/{id}/reject")
 	public ApiResponse<LeaveResponse> rejectLeave(
 			@PathVariable @Min(1) Long id,
@@ -55,6 +58,7 @@ public class AdminController {
 		return ApiResponse.success(adminRequestService.rejectLeave(id, request.rejectReason()));
 	}
 
+	/** 관리자의 비품 신청 목록을 상태별로 페이지 조회합니다. */
 	@GetMapping("/supplies")
 	public ApiResponse<PageResponse<SupplyResponse>> getSupplyRequests(
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
@@ -63,11 +67,13 @@ public class AdminController {
 		return ApiResponse.success(adminRequestService.getSupplyRequests(status, page, size));
 	}
 
+	/** 대기 중인 비품 신청을 승인합니다. */
 	@PatchMapping("/supplies/{id}/approve")
 	public ApiResponse<SupplyResponse> approveSupply(@PathVariable @Min(1) Long id) {
 		return ApiResponse.success(adminRequestService.approveSupply(id));
 	}
 
+	/** 비품 신청을 반려하고 반려 사유를 저장합니다. */
 	@PatchMapping("/supplies/{id}/reject")
 	public ApiResponse<SupplyResponse> rejectSupply(
 			@PathVariable @Min(1) Long id,
