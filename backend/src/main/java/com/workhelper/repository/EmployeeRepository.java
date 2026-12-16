@@ -20,15 +20,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 
-    Page<Employee> findAllByDepartment_Id(
-            Long departmentId,
-            Pageable pageable
-    );
+    Page<Employee> findAllByDepartment_Id(Long departmentId, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Employee e where e.id = :id")
+    Optional<Employee> findByIdForUpdate(@Param("id") Long id);
 
     // 동시 계정 등록 방지를 위한 직원 조회
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Employee e where e.email = :email")
-    Optional<Employee> findByEmailForUpdate(
-            @Param("email") String email
-    );
+    Optional<Employee> findByEmailForUpdate(@Param("email") String email);
 }
