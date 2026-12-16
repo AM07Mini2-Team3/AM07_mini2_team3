@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn.js';
 import { fieldClasses } from './fieldClasses.js';
 
@@ -31,20 +32,7 @@ export default function Select({ options, placeholder, invalid = false, classNam
           </option>
         ))}
       </select>
-      <svg
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-muted"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M6 9l6 6 6-6" />
-      </svg>
+      <ChevronDown size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-muted" />
     </div>
   );
 }
