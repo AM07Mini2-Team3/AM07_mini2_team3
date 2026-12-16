@@ -6,9 +6,12 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   SIGNUP: '/signup',
+  CHAT: '/chat',
   LEAVES: '/leaves',
   SUPPLIES: '/supplies',
-  CHAT: '/chat',
+  NOTICES: '/notices',
+  NOTICE_DETAIL: (id) => `/notices/${id}`,
+  ADMIN_APPROVALS: '/admin/approvals',
 };
 
 /** 로그인 후 돌아갈 주소를 담는 쿼리 파라미터 이름 (예: /login?callbackUrl=%2Fleaves) */
