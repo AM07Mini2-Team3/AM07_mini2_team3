@@ -22,6 +22,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.core.io.ClassPathResource;
 
 import com.workhelper.config.ChatClientConfig;
@@ -61,5 +62,7 @@ class ChatClientConfigTest {
 		ArgumentCaptor<SearchRequest> search = ArgumentCaptor.forClass(SearchRequest.class);
 		verify(vectorStore).similaritySearch(search.capture());
 		assertThat(search.getValue().getTopK()).isEqualTo(4);
+		assertThat(search.getValue().getFilterExpression())
+				.isEqualTo(new FilterExpressionBuilder().in("collection", "regulation", "welfare").build());
 	}
 }

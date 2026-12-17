@@ -20,7 +20,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import com.workhelper.ai.service.DocumentIngestService;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.ai.vectorstore.pgvector.table-name=vector_store_test")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
 class RagChatTests {

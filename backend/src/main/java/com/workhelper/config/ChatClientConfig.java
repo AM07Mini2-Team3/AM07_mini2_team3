@@ -17,6 +17,8 @@ import org.springframework.core.io.Resource;
 @Configuration(proxyBeanMethods = false)
 public class ChatClientConfig {
 
+	static final String RAG_FILTER = "collection in ['regulation', 'welfare']";
+
 	@Bean
 	public ChatClient workHelperChatClient(ChatClient.Builder builder,
 			@Value("classpath:prompts/work-helper-system.st") Resource systemPrompt,
@@ -27,7 +29,6 @@ public class ChatClientConfig {
 				.build();
 	}
 
-	// 질문과 비슷한 문서 청크를 pgvector에서 찾아 사용자 메시지 뒤에 참고 자료로 붙입니다.
 	@Bean
 	public QuestionAnswerAdvisor ragAdvisor(VectorStore vectorStore,
 			@Value("classpath:prompts/rag-context.st") Resource ragPrompt,
@@ -37,6 +38,7 @@ public class ChatClientConfig {
 				.searchRequest(SearchRequest.builder()
 						.topK(topK)
 						.similarityThreshold(similarityThreshold)
+						.filterExpression(RAG_FILTER)
 						.build())
 				.promptTemplate(new PromptTemplate(read(ragPrompt)))
 				.build();

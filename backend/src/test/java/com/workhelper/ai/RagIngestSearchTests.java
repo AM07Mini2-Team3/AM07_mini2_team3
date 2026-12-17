@@ -19,7 +19,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import com.workhelper.ai.dto.DocumentIngestResponse;
 import com.workhelper.ai.service.DocumentIngestService;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.ai.vectorstore.pgvector.table-name=vector_store_test")
 @EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
 class RagIngestSearchTests {
 
