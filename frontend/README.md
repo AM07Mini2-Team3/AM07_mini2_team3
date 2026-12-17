@@ -153,6 +153,7 @@ src/
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
+│   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
 ├── constants/
 │   ├── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
@@ -333,6 +334,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `AuthTemplate` | templates | O | | | | | |
 | `MainTemplate` | templates | | O | O | O | O | O |
 | `usePagedList` | hooks | | | O | O | O | |
+| `useMountedRef` | hooks | | | | | O | |
 | `useForm` | hooks | O | | O | O | | |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.

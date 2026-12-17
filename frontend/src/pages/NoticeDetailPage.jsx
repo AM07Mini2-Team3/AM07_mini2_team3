@@ -7,6 +7,7 @@ import Card from '../components/atoms/Card.jsx';
 import ErrorMessage from '../components/molecules/ErrorMessage.jsx';
 import SkeletonRows from '../components/organisms/common/SkeletonRows.jsx';
 import { ROUTES } from '../constants/routes.js';
+import { useMountedRef } from '../hooks/useMountedRef.js';
 import { deleteNotice, getNotice } from '../services/noticeBoardService.js';
 import { isAdmin, useAuthStore } from '../store/authStore.js';
 import { formatDate } from '../utils/dateFormat.js';
@@ -23,6 +24,7 @@ export default function NoticeDetailPage() {
   const [version, setVersion] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState('');
+  const mountedRef = useMountedRef();
 
   const key = `${noticeId}|${version}`;
   const loading = result.id !== key;
@@ -43,6 +45,8 @@ export default function NoticeDetailPage() {
     setDeleting(true);
     setActionError('');
     const response = await deleteNotice(notice.id);
+    // 삭제를 기다리는 사이 '공지 목록' 등으로 떠났으면 그 화면을 그대로 둠
+    if (!mountedRef.current) return;
     if (response.ok) {
       navigate(ROUTES.NOTICES, { replace: true, state: { message: `'${notice.title}' 공지를 삭제했어요.` } });
       return;

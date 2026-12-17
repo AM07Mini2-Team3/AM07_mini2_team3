@@ -7,6 +7,7 @@ import PageHeader from '../components/molecules/PageHeader.jsx';
 import SkeletonRows from '../components/organisms/common/SkeletonRows.jsx';
 import NoticeForm from '../components/organisms/notice/NoticeForm.jsx';
 import { ROUTES } from '../constants/routes.js';
+import { useMountedRef } from '../hooks/useMountedRef.js';
 import { createNotice, getNotice, updateNotice } from '../services/noticeBoardService.js';
 
 /*
@@ -19,6 +20,7 @@ export default function NoticeFormPage() {
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState({ id: null, data: null, error: null });
   const [version, setVersion] = useState(0);
+  const mountedRef = useMountedRef();
 
   const key = `${noticeId}|${version}`;
   const loading = editing && loaded.id !== key;
@@ -36,7 +38,8 @@ export default function NoticeFormPage() {
 
   async function handleSubmit(body) {
     const response = editing ? await updateNotice(noticeId, body) : await createNotice(body);
-    if (response.ok) navigate(ROUTES.NOTICE_DETAIL(response.data?.id ?? noticeId), { replace: true });
+    // 저장을 기다리는 사이 다른 화면으로 떠났으면 상세로 끌고 가지 않음
+    if (response.ok && mountedRef.current) navigate(ROUTES.NOTICE_DETAIL(response.data?.id ?? noticeId), { replace: true });
     return response;
   }
 
