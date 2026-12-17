@@ -19,6 +19,7 @@ import { createNotice, getNotice, getNoticePage, updateNotice } from '../service
  * 좁은 화면(lg 미만)에서는 폼만 보여 줍니다.
  * 저장하면 상세 화면으로 이동합니다. 수정은 기존 공지를 불러온 뒤 폼을 보여 줍니다.
  * 입력을 바꾼 뒤 목록·취소로 나가려 하면 확인 창을, 새로고침·탭 닫기에는 브라우저 기본 확인을 띄웁니다.
+ * 목록을 새 탭으로 여는 클릭(Ctrl/Cmd 등)은 막지 않고, 저장 중에는 목록 이동을 막습니다.
  */
 export default function NoticeFormPage() {
   const { noticeId } = useParams();
@@ -28,6 +29,7 @@ export default function NoticeFormPage() {
   const [version, setVersion] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [leaveTo, setLeaveTo] = useState(null); // 확인 창이 열려 있으면 나갈 주소
+  const [saving, setSaving] = useState(false); // 저장 요청 중 (목록 이동 막음)
   const mountedRef = useMountedRef();
   const list = usePagedList(getNoticePage);
 
@@ -54,9 +56,12 @@ export default function NoticeFormPage() {
   }, [dirty]);
 
   async function handleSubmit(body) {
+    setSaving(true);
     const response = editing ? await updateNotice(noticeId, body) : await createNotice(body);
+    if (!mountedRef.current) return response;
     // 저장을 기다리는 사이 다른 화면으로 떠났으면 상세로 끌고 가지 않음
-    if (response.ok && mountedRef.current) navigate(ROUTES.NOTICE_DETAIL(response.data?.id ?? noticeId), { replace: true });
+    if (response.ok) navigate(ROUTES.NOTICE_DETAIL(response.data?.id ?? noticeId), { replace: true });
+    else setSaving(false); // 실패하면 다시 목록 이동 허용
     return response;
   }
 
@@ -66,6 +71,13 @@ export default function NoticeFormPage() {
   }
 
   function handleItemClick(event, notice) {
+    // Ctrl/Cmd·Shift·Alt·가운데 클릭은 새 탭·창으로 열리므로 지금 폼이 그대로 남음 → 브라우저에 맡김
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // 저장 중에는 이동 자체를 막음 (나가도 이미 보낸 요청은 저장되므로 '버리기'를 약속할 수 없음)
+    if (saving) {
+      event.preventDefault();
+      return;
+    }
     if (!dirty) return;
     event.preventDefault();
     setLeaveTo(ROUTES.NOTICE_DETAIL(notice.id));
