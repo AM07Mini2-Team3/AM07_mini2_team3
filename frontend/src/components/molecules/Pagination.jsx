@@ -21,11 +21,12 @@ const itemClass =
  * @param {number} props.totalPages
  * @param {(page: number) => void} props.onChange
  * @param {boolean} [props.disabled=false] 불러오는 중
+ * @param {boolean} [props.compact=false] 번호 대신 '1 / 3 페이지'만 표시 (좁은 목록용)
  * @param {string} [props.className]
  *
  * 사용 예: <Pagination page={page} totalPages={totalPages} onChange={setPage} />
  */
-export default function Pagination({ page, totalPages, onChange, disabled = false, className }) {
+export default function Pagination({ page, totalPages, onChange, disabled = false, compact = false, className }) {
   if (totalPages <= 1) return null;
 
   return (
@@ -39,7 +40,11 @@ export default function Pagination({ page, totalPages, onChange, disabled = fals
       >
         <ChevronLeft size={18} />
       </button>
-      {pageNumbers(page, totalPages).map((number) => (
+      {compact ? (
+        <span aria-live="polite" className="min-w-20 text-center text-label text-fg-muted tabular-nums">
+          <strong className="font-semibold text-fg">{page + 1}</strong> / {totalPages} 페이지
+        </span>
+      ) : pageNumbers(page, totalPages).map((number) => (
         <button
           key={number}
           type="button"
