@@ -9,11 +9,14 @@ import { useAuthStore } from './authStore.js';
 /*
  * 메뉴 옆에 보여 줄 승인 대기 건수 (메뉴 주소 → 건수)
  * - 휴가·비품: 내 신청 중 승인 대기
- * - 승인 관리(관리자): 승인할 휴가 + 비품 대기
+ * - 승인 관리(관리자): 승인할 휴가 + 비품 대기 (승인 관리 화면 탭용으로 휴가·비품 따로도 저장)
  * 목록 API를 1건만 요청하고 totalElements로 셉니다. 실패한 항목은 숫자를 비웁니다.
  * 저장하지 않으므로 새로고침하면 다시 받습니다.
  */
-export const usePendingCountStore = create(() => ({ employeeId: null, counts: {} }));
+const usePendingCountStore = create(() => ({ employeeId: null, counts: {} }));
+
+/** 승인 관리 화면의 휴가·비품 탭 숫자용 키 (메뉴 주소가 아닌 값) */
+export const ADMIN_COUNT_KEY = Object.freeze({ LEAVES: 'admin:leaves', SUPPLIES: 'admin:supplies' });
 
 const PENDING_ONE = { status: 'PENDING', page: 0, size: 1 };
 const total = (response) => (response.ok ? response.data?.totalElements ?? 0 : null);
@@ -40,6 +43,8 @@ export async function refreshPendingCounts() {
     const leaves = total(adminLeaves);
     const supplies = total(adminSupplies);
     counts[ROUTES.ADMIN_APPROVALS] = leaves == null || supplies == null ? null : leaves + supplies;
+    counts[ADMIN_COUNT_KEY.LEAVES] = leaves;
+    counts[ADMIN_COUNT_KEY.SUPPLIES] = supplies;
   }
   usePendingCountStore.setState({ employeeId: employee.id, counts });
 }

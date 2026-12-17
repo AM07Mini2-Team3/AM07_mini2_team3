@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Calendar,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleCheck,
   ClipboardList,
@@ -36,6 +37,7 @@ const ICONS = {
   plus: Plus,
   logout: LogOut,
   chevronDown: ChevronDown,
+  chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,
 };
 
