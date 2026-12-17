@@ -38,7 +38,7 @@ export default function AppHeader() {
           </Button>
         )}
         <NewRequestMenu buttonClassName="rounded-full" />
-        <UserMenu compact placement="bottom" className="md:hidden" />
+        <UserMenu placement="bottom" className="md:hidden" />
       </div>
     </header>
   );

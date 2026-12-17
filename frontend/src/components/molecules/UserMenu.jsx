@@ -9,20 +9,18 @@ import Avatar from '../atoms/Avatar.jsx';
 import Icon from '../atoms/Icon.jsx';
 
 const PLACEMENTS = {
-  // top: 버튼 폭에 맞춰 위로 열림 (넘치면 가로 스크롤이 생기므로 폭을 고정하지 않음)
-  top: 'inset-x-0 bottom-full mb-2',
+  // right: 알약 메뉴(PillNav) 아래 아바타에서 오른쪽으로 열림 (데스크톱)
   right: 'bottom-0 left-full ml-3 w-60',
-  // bottom: 헤더 오른쪽 끝에서 아래로 열림 (모바일)
+  // bottom: 헤더 오른쪽 끝 아바타에서 아래로 열림 (모바일)
   bottom: 'right-0 top-full mt-2 w-60',
 };
 
 /**
- * 내 계정 버튼 + 로그아웃 메뉴
+ * 내 계정 버튼(동그란 아바타) + 로그아웃 메뉴
  *
- * @param {boolean} [props.compact=false] 아바타만 보이는 동그란 버튼 (아이콘 메뉴용)
- * @param {'top' | 'right' | 'bottom'} [props.placement='top'] 메뉴가 열리는 방향
+ * @param {'right' | 'bottom'} props.placement 메뉴가 열리는 방향
  */
-export default function UserMenu({ compact = false, placement = 'top', className }) {
+export default function UserMenu({ placement, className }) {
   const navigate = useNavigate();
   const employee = useAuthStore((s) => s.employee);
   const { open, toggle, close, rootRef, triggerRef } = usePopover();
@@ -45,25 +43,11 @@ export default function UserMenu({ compact = false, placement = 'top', className
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={compact ? `${name} 계정 메뉴` : undefined}
+        aria-label={`${name} 계정 메뉴`}
         onClick={toggle}
-        className={cn(
-          'flex cursor-pointer items-center text-left',
-          compact
-            ? 'size-11 justify-center rounded-full hover:bg-surface-muted'
-            : 'w-full gap-3 rounded-control p-2 hover:bg-surface-muted',
-        )}
+        className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-surface-muted"
       >
         <Avatar>{name[0]}</Avatar>
-        {!compact && (
-          <>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-semibold">{name}</span>
-              {meta && <span className="truncate text-caption text-fg-muted">{meta}</span>}
-            </span>
-            <Icon name="more" className="text-fg-muted" />
-          </>
-        )}
       </button>
 
       {open && (

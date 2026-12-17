@@ -71,7 +71,7 @@
   --radius-button-sm: 10px;
   --radius-tag: 6px;
 
-  /* 그림자: shadow-fab (화면 오른쪽 아래 AI 도우미 바로가기 버튼) */
+  /* 그림자: shadow-fab (모바일 오른쪽 아래 메뉴 버튼, FabNav) */
   --shadow-fab: 0 8px 24px -6px rgb(91 75 214 / 0.45);
   /* shadow-float: 화면 위에 떠 있는 알약 메뉴(PillNav) */
   --shadow-float: 0 10px 30px -8px rgb(67 52 184 / 0.16);

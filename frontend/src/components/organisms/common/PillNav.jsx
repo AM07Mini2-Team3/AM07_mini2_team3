@@ -33,7 +33,7 @@ export default function PillNav() {
         </>
       )}
       <span aria-hidden="true" className="my-1 h-px w-7 bg-divider" />
-      <UserMenu compact placement="right" />
+      <UserMenu placement="right" />
     </nav>
   );
 }
