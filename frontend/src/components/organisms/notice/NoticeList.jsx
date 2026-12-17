@@ -24,6 +24,8 @@ import SkeletonRows from '../common/SkeletonRows.jsx';
  * @param {(page: number) => void} props.onPageChange
  * @param {() => void} props.onRetry
  * @param {import('react').ReactNode} [props.emptyAction] 공지가 없을 때 보여 줄 버튼 (관리자: 공지 작성)
+ * @param {(event: import('react').MouseEvent, notice: import('../../../services/noticeBoardService.js').Notice) => void} [props.onItemClick]
+ *   공지를 눌렀을 때 이동 전에 호출. event.preventDefault()로 이동을 막을 수 있음 (작성 화면: 입력 중이면 확인 창)
  */
 export default function NoticeList({
   items,
@@ -36,6 +38,7 @@ export default function NoticeList({
   onPageChange,
   onRetry,
   emptyAction,
+  onItemClick,
 }) {
   const header = (
     <h2 className="flex items-center gap-2 text-section-title font-semibold">
@@ -78,22 +81,35 @@ export default function NoticeList({
     <>
       {header}
       <div className="flex flex-col gap-4" aria-busy={loading || undefined}>
-        {pinned.length > 0 && <Group title="고정 공지" icon="pin" items={pinned} selectedId={selectedId} />}
-        {recent.length > 0 && <Group title="최근 공지" items={recent} selectedId={selectedId} />}
+        {pinned.length > 0 && <Group pinned title="고정 공지" items={pinned} selectedId={selectedId} onItemClick={onItemClick} />}
+        {recent.length > 0 && (
+          <Group
+            title="최근 공지"
+            items={recent}
+            selectedId={selectedId}
+            onItemClick={onItemClick}
+            className={cn(pinned.length > 0 && 'border-t border-divider pt-4')}
+          />
+        )}
       </div>
       <Pagination compact page={page} totalPages={totalPages} onChange={onPageChange} disabled={loading} className="border-t border-border pt-3" />
     </>
   );
 }
 
-function Group({ title, icon, items, selectedId }) {
+/*
+ * 고정 공지는 회색 바탕 묶음 + 제목 앞 핀 아이콘, 최근 공지는 흰 바탕 + 위 구분선으로 나눠 보입니다.
+ * 상태 색(대기 주황 등)은 신청 상태 의미라 쓰지 않습니다. 고른 공지는 두 묶음 모두 primary-soft로 강조합니다.
+ */
+function Group({ title, pinned = false, items, selectedId, onItemClick, className }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-1">
-      <h3 className="flex items-center gap-1.5 px-2 text-caption font-semibold text-fg-muted">
-        {icon && <Icon name={icon} size={14} />}
+    <section aria-label={title} className={cn('flex flex-col gap-1.5', className)}>
+      <h3 className="flex items-center gap-1.5 px-2 text-label font-semibold text-fg-secondary">
+        {pinned && <Icon name="pin" size={14} className="text-primary" />}
         {title}
+        <span className="text-caption font-medium text-fg-muted tabular-nums">{items.length}</span>
       </h3>
-      <ul className="flex flex-col gap-0.5">
+      <ul className={cn('flex flex-col gap-0.5', pinned && 'rounded-control bg-surface-muted p-1')}>
         {items.map((notice) => {
           const selected = notice.id === selectedId;
           return (
@@ -101,13 +117,17 @@ function Group({ title, icon, items, selectedId }) {
               <Link
                 to={ROUTES.NOTICE_DETAIL(notice.id)}
                 aria-current={selected ? 'page' : undefined}
+                onClick={onItemClick && ((event) => onItemClick(event, notice))}
                 className={cn(
                   'relative flex flex-col gap-0.5 rounded-control px-3 py-2.5 text-fg transition-colors',
-                  selected ? 'bg-primary-soft' : 'hover:bg-surface-muted',
+                  selected ? 'bg-primary-soft' : pinned ? 'hover:bg-surface' : 'hover:bg-surface-muted',
                 )}
               >
                 {selected && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full bg-primary" />}
-                <span className={cn('truncate text-body', selected ? 'font-semibold text-primary-strong' : 'font-medium')}>{notice.title}</span>
+                <span className={cn('flex min-w-0 items-center gap-1.5 text-body', selected ? 'font-semibold text-primary-strong' : 'font-medium')}>
+                  {pinned && <Icon name="pin" size={13} className="shrink-0 text-primary" />}
+                  <span className="truncate">{notice.title}</span>
+                </span>
                 <span className="text-caption text-fg-muted">{formatDate(notice.createdAt)}</span>
               </Link>
             </li>
