@@ -1,6 +1,6 @@
 import { LEAVE_TYPE_LABEL } from '../../../constants/leaveType.js';
 import { REQUEST_STATUS } from '../../../constants/requestStatus.js';
-import { BUSY_DAY_COUNT, buildMonthWeeks, countByDay, fromDayNumber, layoutWeek, todayDayNumber } from '../../../utils/leaveCalendar.js';
+import { BUSY_DAY_COUNT, buildMonthWeeks, countByDay, fromDayNumber, layoutWeek, leaveRange, todayDayNumber } from '../../../utils/leaveCalendar.js';
 import { cn } from '../../../utils/cn.js';
 import { formatPeriod } from '../../../utils/dateFormat.js';
 import Button from '../../atoms/Button.jsx';
@@ -13,32 +13,57 @@ const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 const isWeekend = (column) => column === 0 || column === 6;
 
 /**
- * 관리자 승인 화면 위쪽의 월간 휴가 캘린더 (보기 전용)
- * 승인된 휴가는 진한 막대, 승인 대기는 연한 점선 막대. 같은 날 BUSY_DAY_COUNT명 이상 쉬면 그날 칸을 주황색으로 칠합니다.
- * 표에서 고른 신청(highlightId)은 막대를 강조하고 나머지 막대는 흐리게 합니다.
+ * 월간 휴가 캘린더 (보기 전용). 관리자 승인 화면과 휴가 신청 화면이 함께 씁니다.
+ * 승인된 휴가는 진한 막대, 승인 대기는 연한 점선 막대입니다.
+ *
+ * 관리자 화면: 모든 직원 휴가 + 이름 표시(showName) + 같은 날 BUSY_DAY_COUNT명 이상이면 주황색(showBusy),
+ *   표에서 고른 신청(highlightId)은 막대를 강조하고 나머지는 흐리게 합니다.
+ * 휴가 신청 화면: 내 휴가만 + 이름 없이 유형만, 신청 폼에서 고른 기간(selection)을 칸 배경으로 미리 보여 줍니다.
  *
  * @param {object} props
  * @param {number} props.year
  * @param {number} props.month 1~12
- * @param {object[]} props.leaves 승인 + 대기 휴가 (id, employeeName, type, startDate, endDate, status)
+ * @param {object[]} props.leaves 승인 + 대기 휴가 (id, type, startDate, endDate, status, 관리자 화면은 employeeName)
+ * @param {string} [props.title='휴가 일정']
+ * @param {boolean} [props.showName=true] 막대에 신청자 이름 표시
+ * @param {boolean} [props.showBusy=true] 많이 쉬는 날 강조
+ * @param {{ startDate: string, endDate: string } | null} [props.selection] 미리 보여 줄 기간 ('YYYY-MM-DD')
  * @param {number | null} [props.highlightId]
  * @param {boolean} props.loading
  * @param {import('../../../types.js').ApiFailure | null} props.error
  * @param {() => void} props.onRetry
  * @param {(offset: -1 | 1) => void} props.onMove 이전·다음 달
  * @param {() => void} props.onToday
+ * @param {string} [props.className]
  */
-export default function LeaveCalendar({ year, month, leaves, highlightId = null, loading, error, onRetry, onMove, onToday }) {
+export default function LeaveCalendar({
+  year,
+  month,
+  leaves,
+  title = '휴가 일정',
+  showName = true,
+  showBusy = true,
+  selection = null,
+  highlightId = null,
+  loading,
+  error,
+  onRetry,
+  onMove,
+  onToday,
+  className,
+}) {
   const weeks = buildMonthWeeks(year, month);
-  const counts = countByDay(leaves, weeks[0][0], weeks.at(-1)[6]); // 화면에 보이는 날짜만
+  // 화면에 보이는 날짜만 셈 (기간이 아주 긴 신청이 있어도 멈추지 않게)
+  const counts = showBusy ? countByDay(leaves, weeks[0][0], weeks.at(-1)[6]) : new Map();
+  const selected = selection?.startDate && selection?.endDate ? leaveRange(selection) : null;
   const today = todayDayNumber();
 
   return (
-    <Card aria-labelledby="leave-calendar-title" aria-busy={loading || undefined}>
+    <Card aria-labelledby="leave-calendar-title" aria-busy={loading || undefined} className={className}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 id="leave-calendar-title" className="flex items-center gap-2 text-section-title font-semibold">
           <Icon name="calendar" className="text-primary" />
-          휴가 일정
+          {title}
         </h2>
 
         <div className="flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1">
@@ -57,7 +82,12 @@ export default function LeaveCalendar({ year, month, leaves, highlightId = null,
         <ul aria-label="범례" className="flex flex-wrap items-center gap-3 text-caption text-fg-muted sm:ml-auto">
           <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-full bg-primary" />승인</li>
           <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-full border border-dashed border-primary bg-primary-soft" />승인 대기</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-pending-soft" />{BUSY_DAY_COUNT}명 이상 휴가</li>
+          {showBusy && (
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-pending-soft" />{BUSY_DAY_COUNT}명 이상 휴가</li>
+          )}
+          {selection && (
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-approved-soft ring-1 ring-approved" />고른 기간</li>
+          )}
         </ul>
       </div>
 
@@ -70,7 +100,7 @@ export default function LeaveCalendar({ year, month, leaves, highlightId = null,
         <Skeleton className="h-80 w-full rounded-panel" />
       ) : (
         <div className="overflow-x-auto">
-          <div className="min-w-[640px] overflow-hidden rounded-panel border border-border">
+          <div className="min-w-[560px] overflow-hidden rounded-panel border border-border">
             <div aria-hidden="true" className="grid grid-cols-7 border-b border-border bg-surface-muted">
               {WEEKDAY_LABELS.map((label, i) => (
                 <span key={label} className={cn('px-2.5 py-2 text-caption font-semibold text-fg-muted', i === 0 && 'text-danger', i === 6 && 'text-primary')}>
@@ -85,7 +115,9 @@ export default function LeaveCalendar({ year, month, leaves, highlightId = null,
                 month={month}
                 leaves={leaves}
                 counts={counts}
+                selected={selected}
                 today={today}
+                showName={showName}
                 highlightId={highlightId}
                 last={i === weeks.length - 1}
               />
@@ -97,22 +129,29 @@ export default function LeaveCalendar({ year, month, leaves, highlightId = null,
   );
 }
 
-function Week({ week, month, leaves, counts, today, highlightId, last }) {
+function Week({ week, month, leaves, counts, selected, today, showName, highlightId, last }) {
   const segments = layoutWeek(week, leaves);
 
   return (
     <div className={cn('relative grid min-h-24 grid-cols-7 auto-rows-min pb-2', !last && 'border-b border-divider')}>
-      {/* 칸 배경: 세로 구분선, 주말·다른 달·많이 쉬는 날 색. 막대 줄 수와 상관없이 주 전체 높이를 채우도록 따로 깔아 둡니다. */}
+      {/* 칸 배경: 세로 구분선, 주말·다른 달·많이 쉬는 날·고른 기간 색. 막대 줄 수와 상관없이 주 전체 높이를 채우도록 따로 깔아 둡니다. */}
       <div aria-hidden="true" className="absolute inset-0 grid grid-cols-7">
         {week.map((day, i) => {
           const inMonth = fromDayNumber(day).m === month;
           const busy = inMonth && (counts.get(day) ?? 0) >= BUSY_DAY_COUNT;
+          const picked = selected && day >= selected.start && day <= selected.end;
           return (
             <span
               key={day}
               className={cn(
                 i > 0 && 'border-l border-divider',
-                busy ? 'bg-pending-soft/60' : !inMonth ? 'bg-surface-muted/70' : isWeekend(i) && 'bg-surface-muted/40',
+                picked
+                  ? 'bg-approved-soft'
+                  : busy
+                    ? 'bg-pending-soft/60'
+                    : !inMonth
+                      ? 'bg-surface-muted/70'
+                      : isWeekend(i) && 'bg-surface-muted/40',
               )}
             />
           );
@@ -145,14 +184,16 @@ function Week({ week, month, leaves, counts, today, highlightId, last }) {
       {segments.map(({ leave, from, to, lane, continuesBefore, continuesAfter }) => {
         const approved = leave.status === REQUEST_STATUS.APPROVED;
         const type = LEAVE_TYPE_LABEL[leave.type] ?? '휴가';
+        const statusLabel = approved ? '승인' : '승인 대기';
         const highlighted = leave.id === highlightId;
         const dimmed = highlightId != null && !highlighted;
         return (
           <span
             key={leave.id}
-            title={`${leave.employeeName} · ${type} (${approved ? '승인' : '승인 대기'})`}
+            title={showName ? `${leave.employeeName} · ${type} (${statusLabel})` : `${type} (${statusLabel})`}
             className={cn(
-              'relative z-10 my-0.5 flex h-6 min-w-0 items-center gap-1.5 rounded-full pl-0.5 pr-2 text-caption font-semibold transition-opacity',
+              'relative z-10 my-0.5 flex h-6 min-w-0 items-center gap-1.5 rounded-full text-caption font-semibold transition-opacity',
+              showName ? 'pl-0.5 pr-2' : 'px-2',
               continuesBefore ? 'ml-0 rounded-l-none pl-2' : 'ml-1.5',
               continuesAfter ? 'mr-0 rounded-r-none' : 'mr-1.5',
               approved ? 'bg-primary text-white' : 'border border-dashed border-primary bg-primary-soft text-primary-strong',
@@ -161,7 +202,7 @@ function Week({ week, month, leaves, counts, today, highlightId, last }) {
             )}
             style={{ gridColumn: `${from + 1} / ${to + 2}`, gridRow: lane + 2 }}
           >
-            {!continuesBefore && (
+            {showName && !continuesBefore && (
               <span
                 aria-hidden="true"
                 className={cn(
@@ -173,11 +214,20 @@ function Week({ week, month, leaves, counts, today, highlightId, last }) {
               </span>
             )}
             <span className="truncate">
-              {leave.employeeName}
-              <span className="font-medium opacity-80"> · {type}</span>
+              {showName ? (
+                <>
+                  {leave.employeeName}
+                  <span className="font-medium opacity-80"> · {type}</span>
+                </>
+              ) : (
+                <>
+                  {type}
+                  {!approved && <span className="font-medium opacity-80"> · 대기</span>}
+                </>
+              )}
             </span>
             {/* 기간은 칸 위치로만 보이므로 스크린 리더용으로 글로도 붙임 */}
-            <span className="sr-only"> ({formatPeriod(leave.startDate, leave.endDate)}, {approved ? '승인' : '승인 대기'})</span>
+            <span className="sr-only"> ({formatPeriod(leave.startDate, leave.endDate)}, {statusLabel})</span>
           </span>
         );
       })}
