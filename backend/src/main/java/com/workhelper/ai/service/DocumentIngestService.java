@@ -17,7 +17,6 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.document.DocumentReader;
 import org.springframework.ai.reader.TextReader;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
-import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
@@ -53,29 +52,25 @@ public class DocumentIngestService {
 
 	private final VectorStore vectorStore;
 	private final TransactionOperations vectorTransaction;
-	private final TokenTextSplitter splitter;
+	private final SectionTextSplitter splitter;
 	private final Consumer<String> documentLock;
 
 	@Autowired
 	public DocumentIngestService(VectorStore vectorStore,
 			@Qualifier("vectorDataSource") DataSource vectorDataSource,
-			@Value("${rag.chunk-size:500}") int chunkSize) {
+			@Value("${rag.chunk-max-chars:1200}") int maxChunkChars) {
 		this(vectorStore, new TransactionTemplate(new DataSourceTransactionManager(vectorDataSource)),
-				advisoryLock(new JdbcTemplate(vectorDataSource)), chunkSize);
+				advisoryLock(new JdbcTemplate(vectorDataSource)), maxChunkChars);
 	}
 
 	DocumentIngestService(VectorStore vectorStore, TransactionOperations vectorTransaction,
-			Consumer<String> documentLock, int chunkSize) {
+			Consumer<String> documentLock, int maxChunkChars) {
 		this.vectorStore = vectorStore;
 		this.vectorTransaction = vectorTransaction;
 		this.documentLock = documentLock;
-		this.splitter = TokenTextSplitter.builder()
-        .withChunkSize(chunkSize)
-        .withMinChunkLengthToEmbed(0)
-        .build();
+		this.splitter = new SectionTextSplitter(maxChunkChars);
 	}
 
-	// 같은 문서의 동시 교체를 한 요청씩 처리합니다. 청크가 없는 문서도 잠글 수 있고, 커밋이나 롤백 때 풀립니다.
 	private static Consumer<String> advisoryLock(JdbcTemplate jdbcTemplate) {
 		return key -> jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> null, key);
 	}
@@ -118,8 +113,7 @@ public class DocumentIngestService {
 		if (file == null || file.isEmpty() || file.getSize() > MAX_FILE_SIZE) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
-		// 경로를 떼고 파일명만 사용합니다. 따옴표는 필터식을 깨뜨리므로 받지 않습니다.
-		// macOS 등에서 오는 한글 파일명(NFD)을 NFC로 맞춰야 같은 문서의 기존 청크를 교체할 수 있습니다.
+		
 		String name = Normalizer.normalize(
 				StringUtils.getFilename(StringUtils.cleanPath(String.valueOf(file.getOriginalFilename()))),
 				Normalizer.Form.NFC);
@@ -162,10 +156,10 @@ public class DocumentIngestService {
 	}
 
 	private List<Document> toChunks(List<Document> documents, String source, String collection) {
-		return splitter.apply(documents).stream()
-				.filter(chunk -> StringUtils.hasText(chunk.getText()))
+		return documents.stream()
+				.flatMap(document -> splitter.split(document.getText()).stream())
 				.map(chunk -> new Document(
-						"출처: " + source + "\n" + chunk.getText(),
+						"출처: " + source + "\n" + chunk,
 						Map.of(METADATA_COLLECTION, collection, METADATA_SOURCE, source)))
 				.toList();
 	}
