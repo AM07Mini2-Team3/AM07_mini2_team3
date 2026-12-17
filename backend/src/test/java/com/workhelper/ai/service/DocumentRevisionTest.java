@@ -45,4 +45,32 @@ class DocumentRevisionTest {
         verify(store, times(1)).delete(any(Filter.Expression.class));
         verify(store, times(1)).add(anyList());
     }
+
+    @Test
+    void lookupAndUploadUseSameCategoryAndBasename() {
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+                .thenReturn("version1");
+        var lookup = controller.getRevision(" Regulation ", "dir/policy.md");
+        assertEquals(com.workhelper.dto.common.ApiResponse.success(java.util.Map.of("revision", "version1")), lookup.getBody());
+        var upload = controller.upload(file, " Regulation ", "version1");
+        assertEquals(200, upload.getStatusCode().value());
+        verify(jdbc, times(2)).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"));
+        verify(lock).accept("regulation/policy.md");
+    }
+
+    @Test
+    void handlesWindowsPathAndCombiningCharacters() {
+        String path = "dir\\ " + java.text.Normalizer.normalize("규정.md", java.text.Normalizer.Form.NFD) + " ";
+        assertEquals(new DocumentIngestService.DocumentKey("welfare", "규정.md"),
+                service.normalizeKey(" WELFARE ", path));
+    }
+
+    @Test
+    void invalidLookupNeverQueriesDatabase() {
+        assertThrows(com.workhelper.exception.BusinessException.class,
+                () -> controller.getRevision("unknown", "policy.md"));
+        assertThrows(com.workhelper.exception.BusinessException.class,
+                () -> controller.getRevision("regulation", "bad.exe"));
+        verifyNoInteractions(jdbc);
+    }
 }

@@ -15,6 +15,11 @@ function Registration() {
   async function upload(event) {
     event.preventDefault();
     if (busy) return;
+    const sessionId = useAuthStore.getState().sessionId;
+    if (!sessionId) {
+      setStatus('로그인 상태를 확인한 뒤 다시 등록하세요.');
+      return;
+    }
     const element = event.currentTarget;
     const form = new FormData(element);
     const file = form.get('file');
@@ -28,6 +33,10 @@ function Registration() {
     let sent = false;
     try {
       const state = await getData('/admin/documents/revision', { collection, source: file.name });
+      if (useAuthStore.getState().sessionId !== sessionId) {
+        setStatus('로그인 계정이 변경되어 등록을 중단했습니다.');
+        return;
+      }
       if (!state?.revision) throw new Error('Missing document revision');
       if (state.revision !== 'none' &&
           !window.confirm(file.name + ' 문서가 이미 있습니다. 다른 관리자의 변경 여부와 최신본을 확인했나요? 확인을 누르면 교체됩니다.')) {
@@ -38,11 +47,13 @@ function Registration() {
       setStatus('등록 중…');
       sent = true;
       const data = await postData('/admin/documents/checked', form, {
+        sessionId,
         headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000,
       });
       setStatus(data.source + ' 등록 완료 · ' + data.chunkCount + '개 조각');
     } catch (error) {
-      if (!sent) setStatus('현재 버전을 확인하지 못해 파일을 보내지 않았습니다.');
+      if (error.code === 'SESSION_CHANGED') setStatus('세션이 변경되었습니다. 등록 상태를 확인하세요.');
+      else if (!sent) setStatus('현재 버전을 확인하지 못해 파일을 보내지 않았습니다.');
       else if (error.status === 409) setStatus('다른 변경이 확인되어 교체를 중단했습니다. 최신본을 확인하세요.');
       else if ([400, 401, 403, 413].includes(error.status)) setStatus(getErrorMessage(error));
       else setStatus('등록 결과를 확인할 수 없습니다. 재전송하지 말고 담당자와 현재 문서 상태를 확인하세요.');
@@ -69,6 +80,7 @@ function Registration() {
 
 export default function DocumentPanel() {
   const dialog = useRef(null);
+  const currentSession = useAuthStore(s => s.sessionId);
   const admin = useAuthStore(s => s.employee?.role === ROLE.ADMIN);
   const [type, setType] = useState('REPORT');
   const [notes, setNotes] = useState('');
@@ -137,7 +149,7 @@ export default function DocumentPanel() {
         <p className="mt-2 text-sm text-fg-muted">
           PDF는 인쇄 창에서 ‘PDF로 저장’을 선택하세요. 초안은 DB에 보관되지 않습니다.
         </p>
-        {admin && <Registration />}
+        {admin && <Registration key={currentSession} />}
       </dialog>
     </>
   );

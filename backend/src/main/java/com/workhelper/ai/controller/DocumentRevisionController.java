@@ -2,7 +2,6 @@ package com.workhelper.ai.controller;
 
 import com.workhelper.ai.service.DocumentIngestService;
 import com.workhelper.dto.common.ApiResponse;
-import java.text.Normalizer;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,15 +40,15 @@ public class DocumentRevisionController {
     }
 
     private String revision(String collection, String source) {
-        return jdbc.queryForObject(query, String.class, collection,
-                Normalizer.normalize(source.trim(), Normalizer.Form.NFC));
+        return jdbc.queryForObject(query, String.class, collection, source);
     }
 
     @GetMapping("/revision")
     public ResponseEntity<?> getRevision(@RequestParam("collection") String collection,
             @RequestParam("source") String source) {
+        var key = ingest.normalizeKey(collection, source);
         return ResponseEntity.ok().header("Cache-Control", "no-store")
-                .body(ApiResponse.success(Map.of("revision", revision(collection, source))));
+                .body(ApiResponse.success(Map.of("revision", revision(key.collection(), key.source()))));
     }
 
     @PostMapping("/checked")
