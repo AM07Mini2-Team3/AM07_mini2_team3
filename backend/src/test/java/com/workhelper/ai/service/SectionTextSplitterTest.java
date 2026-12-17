@@ -100,6 +100,31 @@ class SectionTextSplitterTest {
 	}
 
 	@Test
+	void keepsArticleTitleWhenDocumentTitleIsShortened() {
+		String text = "# " + "가".repeat(300) + "\n\n## 제1조 (삭제)\n\n## 제2조 (삭제)\n\n## 제3조 (목적)\n본문";
+
+		List<String> chunks = splitter.split(text);
+
+		assertThat(chunks).hasSize(3)
+				.allSatisfy(c -> assertThat(c.lines().findFirst().orElseThrow().length()).isLessThanOrEqualTo(300));
+		assertThat(chunks.get(0)).endsWith("… > 제1조 (삭제)]");
+		assertThat(chunks.get(1)).endsWith("… > 제2조 (삭제)]");
+		assertThat(chunks.get(2)).contains("… > 제3조 (목적)]\n본문");
+	}
+
+	@Test
+	void shortensBothTitlesWhenArticleTitleIsAlsoLong() {
+		String text = "# " + "가".repeat(300) + "\n\n## " + "나".repeat(400) + "\n본문";
+
+		String chunk = splitter.split(text).get(0);
+		String path = chunk.lines().findFirst().orElseThrow();
+
+		assertThat(path.length()).isLessThanOrEqualTo(300);
+		assertThat(path).contains("가").contains(" > 나");
+		assertThat(chunk).endsWith("\n본문");
+	}
+
+	@Test
 	void keepsArticleThatHasOnlyHeading() {
 		String text = "# 취업규칙\n\n## 제1조 (목적)\n목적입니다.\n\n## 제2조 (삭제)\n\n## 제3조 (문의)\n인사팀";
 

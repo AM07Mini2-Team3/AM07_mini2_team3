@@ -10,6 +10,7 @@ class SectionTextSplitter {
 	private static final String DOC_TITLE = "# ";
 	private static final String SECTION = "## ";
 	private static final String FAQ_QUESTION = "**Q.";
+	private static final String PATH_SEPARATOR = " > ";
 
 	private final int maxChars;
 
@@ -77,12 +78,21 @@ class SectionTextSplitter {
 	}
 
 	private String prefix(String docTitle, String label) {
-		String path = (docTitle == null) ? label : docTitle + " > " + label;
 		int maxPath = maxChars / 4 - 3;
-		if (path.length() > maxPath) {
-			path = path.substring(0, safeEnd(path, maxPath - 1)) + "…";
+		if (docTitle == null) {
+			return "[" + shorten(label, maxPath) + "]\n";
 		}
-		return "[" + path + "]\n";
+		int pathBudget = maxPath - PATH_SEPARATOR.length();
+		String doc = shorten(docTitle, Math.max(pathBudget - label.length(), pathBudget / 3));
+		String section = shorten(label, pathBudget - doc.length());
+		return "[" + doc + PATH_SEPARATOR + section + "]\n";
+	}
+
+	private static String shorten(String text, int max) {
+		if (text.length() <= max) {
+			return text;
+		}
+		return text.substring(0, safeEnd(text, max - 1)) + "…";
 	}
 
 	private static int safeEnd(String text, int end) {
