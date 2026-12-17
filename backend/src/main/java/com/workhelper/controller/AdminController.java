@@ -4,8 +4,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.SortDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +41,7 @@ public class AdminController {
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-			@SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Sort sort) {
+			@RequestParam(required = false) String sort) {
 		return ApiResponse.success(adminRequestService.getLeaveRequests(status, page, size, sort));
 	}
 
@@ -67,7 +65,7 @@ public class AdminController {
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-			@SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Sort sort) {
+			@RequestParam(required = false) String sort) {
 		return ApiResponse.success(adminRequestService.getSupplyRequests(status, page, size, sort));
 	}
 
