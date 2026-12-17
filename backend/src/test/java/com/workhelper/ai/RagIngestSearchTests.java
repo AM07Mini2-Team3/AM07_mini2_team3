@@ -31,6 +31,14 @@ class RagIngestSearchTests {
 			"교육·도서비 지원 한도가 얼마야?", "복리후생",
 			"모니터를 새로 받으려면 어떻게 신청해?", "비품관리");
 
+	/** 업무 외 질문: 임계값을 정하려고 최고 점수를 측정합니다. */
+	private static final List<String> OFF_TOPIC = List.of(
+			"오늘 날씨 어때?",
+			"자바에서 리스트 정렬하는 법 알려줘",
+			"점심 메뉴 추천해 줘",
+			"안녕하세요",
+			"내 연차 며칠 남았어?");
+
 	@Autowired
 	private DocumentIngestService documentIngestService;
 
@@ -69,6 +77,19 @@ class RagIngestSearchTests {
 			}
 		}
 		System.out.printf("%n[결과] 1순위 출처 일치 %d / %d%n", hits, QUESTIONS.size());
+
+		System.out.println();
+		for (String question : OFF_TOPIC) {
+			List<Document> found = vectorStore.similaritySearch(SearchRequest.builder()
+					.query(question)
+					.topK(1)
+					.similarityThreshold(0.0)
+					.filterExpression("collection in ['regulation', 'welfare']")
+					.build());
+			System.out.printf("[업무 외] %s → 최고 %.3f%s%n", question,
+					found.isEmpty() ? 0.0 : found.get(0).getScore(),
+					found.isEmpty() ? "" : " | " + found.get(0).getText().lines().skip(1).findFirst().orElse(""));
+		}
 		assertThat(hits).isPositive();
 	}
 }
