@@ -122,6 +122,7 @@ src/
 │   │   ├── common/RequestList.jsx # ✅ 내 신청 목록 틀 (상태 필터 + 표 + 페이지 이동) - 휴가·비품 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
+│   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 배지 · 등록일 · 페이지 이동) / notice/NoticeForm.jsx: 공지 작성·수정 폼(관리자)
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가
 │   │   ├── RecentRequests.jsx     # 메인: 최근 신청
 │   │   ├── RecentNotices.jsx      # 메인: 최근 공지
@@ -135,6 +136,9 @@ src/
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx
 │   ├── SupplyPage.jsx
+│   ├── NoticeListPage.jsx         # ✅ 공지 목록 (관리자에게만 작성 버튼)
+│   ├── NoticeDetailPage.jsx       # ✅ 공지 상세 (관리자에게만 수정·삭제)
+│   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 (관리자 전용, AdminRoute)
 │   └── ChatPage.jsx
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
@@ -142,12 +146,14 @@ src/
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
 │   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
 │   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 상세 · 취소 · 잔여 휴가
-│   └── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
+│   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
+│   └── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
 ├── store/
 │   └── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
+│   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
 ├── constants/
 │   ├── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
@@ -155,6 +161,7 @@ src/
 ├── utils/
 │   ├── cn.js                      # ✅ 클래스 합치기 (clsx + tailwind-merge)
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
+│   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
@@ -301,32 +308,34 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 공통 컴포넌트가 **어느 화면에서 쓰이는지** 정리한 표입니다. 수정할 때 영향 받는 화면을 확인하는 데 사용합니다.
 
-| 컴포넌트 | 단계 | 로그인·계정 등록 | 메인 | 휴가 | 비품 | 챗봇 |
-| --- | --- | :---: | :---: | :---: | :---: | :---: |
-| `Button` | atoms | O | O | O | O | O |
-| `Input` | atoms | O | | O | O | O |
-| `Select` | atoms | | | O | O | |
-| `Textarea` | atoms | | | O | O | |
-| `Badge` | atoms | | O | O | O | |
-| `Card` | atoms | O | O | O | O | O |
-| `Spinner` | atoms | O | | | | O |
-| `Skeleton` | atoms | | O | O | O | |
-| `FormField` | molecules | O | | O | O | |
-| `PasswordInput` | molecules | O | | | | |
-| `Stepper` | molecules | O | | | | |
-| `StatusBadge` | molecules | | O | O | O | |
-| `ErrorMessage` | molecules | O | O | O | O | O |
-| `EmptyState` | molecules | | O | O | O | |
-| `SegmentedControl` | molecules | | | O | | |
-| `FilterChips` | molecules | | | O | O | |
-| `Pagination` | molecules | | | O | O | |
-| `QuantityInput` | molecules | | | | O | |
-| `DataTable` | organisms | | O | O | O | |
-| `RequestList` | organisms | | | O | O | |
-| `AuthTemplate` | templates | O | | | | |
-| `MainTemplate` | templates | | O | O | O | O |
-| `usePagedList` | hooks | | | O | O | |
-| `useForm` | hooks | O | | O | O | |
+| 컴포넌트 | 단계 | 로그인·계정 등록 | 메인 | 휴가 | 비품 | 공지 | 챗봇 |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Button` | atoms | O | O | O | O | O | O |
+| `Input` | atoms | O | | O | O | O | O |
+| `Select` | atoms | | | O | O | | |
+| `Textarea` | atoms | | | O | O | O | |
+| `Badge` | atoms | | O | O | O | O | |
+| `Card` | atoms | O | O | O | O | O | O |
+| `Spinner` | atoms | O | | | | | O |
+| `Skeleton` | atoms | | O | O | O | O | |
+| `FormField` | molecules | O | | O | O | O | |
+| `PasswordInput` | molecules | O | | | | | |
+| `Stepper` | molecules | O | | | | | |
+| `StatusBadge` | molecules | | O | O | O | | |
+| `ErrorMessage` | molecules | O | O | O | O | O | O |
+| `EmptyState` | molecules | | O | O | O | O | |
+| `PageHeader` | molecules | | | O | O | O | |
+| `SegmentedControl` | molecules | | | O | | | |
+| `FilterChips` | molecules | | | O | O | | |
+| `Pagination` | molecules | | | O | O | O | |
+| `QuantityInput` | molecules | | | | O | | |
+| `DataTable` | organisms | | O | O | O | | |
+| `RequestList` | organisms | | | O | O | | |
+| `AuthTemplate` | templates | O | | | | | |
+| `MainTemplate` | templates | | O | O | O | O | O |
+| `usePagedList` | hooks | | | O | O | O | |
+| `useMountedRef` | hooks | | | | | O | |
+| `useForm` | hooks | O | | O | O | | |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.
 > props를 바꾸거나 지울 때는 기존 사용처가 깨지지 않게 **추가하는 방식**을 우선합니다.
@@ -336,7 +345,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | 영역 | 담당 |
 | --- | --- |
 | 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, Sidebar | 사빈 님 |
-| 로그인, 계정 등록, 휴가 신청, 비품 신청 (organisms, pages) | 사빈 님 |
+| 로그인, 계정 등록, 휴가 신청, 비품 신청, 공지사항 (organisms, pages) | 사빈 님 |
 | 메인 화면, AI 챗봇 (organisms, pages) | 수아 님 |
 
 > 공통 컴포넌트(atoms, molecules, templates)는 먼저 만들어 두고 함께 사용합니다.
