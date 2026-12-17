@@ -109,15 +109,15 @@ src/
 │   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
 │   │   ├── QuantityInput.jsx      # ✅ 수량 입력 (− 숫자 + , 최소·최대 안에서만)
-│   │   ├── NavItem.jsx            # ✅ 메뉴 1개 (row: 아이콘+이름 · icon: 동그란 아이콘, 이름은 말풍선)
+│   │   ├── NavItem.jsx            # ✅ 메뉴 1개, 동그란 아이콘 (icon: 이름 말풍선 · float: 떠 있는 흰 버튼)
 │   │   ├── UserMenu.jsx           # ✅ 내 계정 버튼 + 로그아웃 메뉴
 │   │   ├── NewRequestMenu.jsx     # ✅ 헤더 '새 신청 ▾' (휴가·비품 신청으로 이동)
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
 │   │   ├── common/PillNav.jsx     # ✅ 768px 이상: 왼쪽 가운데 떠 있는 알약 메뉴
-│   │   ├── common/Sidebar.jsx     # ✅ 768px 미만: 서랍 메뉴
-│   │   ├── common/AppHeader.jsx   # ✅ 공통 헤더 (현재 위치 · AI에게 묻기 · 새 신청, 모바일 메뉴 버튼)
+│   │   ├── common/FabNav.jsx      # ✅ 768px 미만: 오른쪽 아래 버튼을 누르면 메뉴 아이콘이 위로 펼쳐짐
+│   │   ├── common/AppHeader.jsx   # ✅ 공통 헤더 (현재 위치 · AI에게 묻기 · 새 신청, 모바일 계정 메뉴)
 │   │   ├── LoginForm.jsx          # ✅ 이메일 + 비밀번호, 요청 중 표시 · 서버 오류 표시
 │   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
@@ -351,7 +351,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 | 영역 | 담당 |
 | --- | --- |
-| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, 공통 메뉴·헤더(PillNav, Sidebar, AppHeader) | 사빈 님 |
+| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, 공통 메뉴·헤더(PillNav, FabNav, AppHeader) | 사빈 님 |
 | 로그인, 계정 등록, 휴가 신청, 비품 신청, 공지사항 (organisms, pages) | 사빈 님 |
 | 메인 화면, AI 챗봇 (organisms, pages) | 수아 님 |
 

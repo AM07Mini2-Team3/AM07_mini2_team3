@@ -8,11 +8,19 @@ import { cn } from '../../utils/cn.js';
 import Avatar from '../atoms/Avatar.jsx';
 import Icon from '../atoms/Icon.jsx';
 
+const PLACEMENTS = {
+  // top: 버튼 폭에 맞춰 위로 열림 (넘치면 가로 스크롤이 생기므로 폭을 고정하지 않음)
+  top: 'inset-x-0 bottom-full mb-2',
+  right: 'bottom-0 left-full ml-3 w-60',
+  // bottom: 헤더 오른쪽 끝에서 아래로 열림 (모바일)
+  bottom: 'right-0 top-full mt-2 w-60',
+};
+
 /**
  * 내 계정 버튼 + 로그아웃 메뉴
  *
  * @param {boolean} [props.compact=false] 아바타만 보이는 동그란 버튼 (아이콘 메뉴용)
- * @param {'top' | 'right'} [props.placement='top'] 메뉴가 열리는 방향
+ * @param {'top' | 'right' | 'bottom'} [props.placement='top'] 메뉴가 열리는 방향
  */
 export default function UserMenu({ compact = false, placement = 'top', className }) {
   const navigate = useNavigate();
@@ -63,8 +71,7 @@ export default function UserMenu({ compact = false, placement = 'top', className
           id={panelId}
           className={cn(
             'absolute z-40 flex flex-col rounded-panel border border-border bg-surface p-1.5 shadow-lg',
-            // top: 사이드바 폭에 맞춰 위로 열림 (사이드바 밖으로 넘치면 가로 스크롤이 생김)
-            placement === 'right' ? 'bottom-0 left-full ml-3 w-60' : 'inset-x-0 bottom-full mb-2',
+            PLACEMENTS[placement],
           )}
         >
           <div className="flex items-center gap-3 border-b border-divider px-3 pb-3 pt-2">
