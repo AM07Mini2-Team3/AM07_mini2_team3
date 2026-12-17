@@ -7,11 +7,17 @@ import org.springframework.stereotype.Service;
 import com.workhelper.exception.BusinessException;
 import com.workhelper.exception.ErrorCode;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.Arrays;
+
 import java.util.Map;
 
 @Service
 public class ChatService {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(ChatService.class);
     private static final int MAX_QUESTION_LENGTH = 500;
 
     private final ChatClient chatClient;
@@ -43,6 +49,13 @@ public class ChatService {
                     .call()
                     .content();
         } catch (RuntimeException exception) {
+
+            log.error(
+                    "AI 호출 실패: type={}, stackTrace={}",
+                    exception.getClass().getName(),
+                    Arrays.toString(exception.getStackTrace())
+            );
+
             throw new BusinessException(ErrorCode.AI_ERROR);
         }
 
