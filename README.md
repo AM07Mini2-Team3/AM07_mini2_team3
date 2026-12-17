@@ -8,14 +8,25 @@ Spring Boot와 Spring AI를 활용한 AI 기반 사내 업무 지원 서비스�
 
 직원의 휴가 및 비품 신청, 공지사항 확인, 사내 규정 검색과 개인 업무 정보 조회를 지원하는 것을 목표로 합니다.
 
+[WorkHelper 로그인](https://frontend-production-bf3c5a27.up.railway.app/login) · [로컬 시연](docs/8.DB_스키마와_시연데이터.md) · [Railway 배포 가이드](docs/9.Railway_배포_가이드.md)
+
+### 처음 사용하는 직원
+
+1. 담당자에게 이름과 수신 가능한 이메일이 직원 명단에 등록되어 있는지 확인합니다.
+2. [회원가입](https://frontend-production-bf3c5a27.up.railway.app/signup)에서 같은 이름과 이메일로 인증 코드를 요청합니다. 메일로 받은 숫자 6자리를 10분 안에 입력하고 비밀번호를 설정합니다.
+3. 이미 가입한 직원은 이메일과 비밀번호로 로그인합니다. 부서·직급·권한은 사전에 등록한 직원 정보를 따릅니다.
+
 ### 주요 기능
 
 - 회원가입 및 로그인 (JWT)
-- 직원 및 부서 관리
+- 내 직원 정보·잔여 휴가 및 부서 목록 조회
 - 휴가 신청 및 승인·반려
 - 비품 신청 및 승인·반려
-- 공지사항 관리
+- 공지사항 목록·상세 조회 및 관리자 등록·수정·삭제
 - AI 챗봇 (Chat, RAG, Tool Calling)
+- [AI 문서 자동화](docs/DocumentAutomation.md) — 업무보고서·회의록·공지사항 초안 작성 및 편집, TXT·MD·PDF 저장
+
+AI 도우미에서 문서 종류를 고르고 메모를 입력합니다. 메모는 OpenAI로 전송되므로 민감한 정보는 제외해 주세요. 초안은 화면을 떠나기 전에 저장하세요. 공지사항 초안은 자동으로 게시되지 않습니다.
 
 ## 2. 기술 스택
 
@@ -27,6 +38,8 @@ Spring Boot와 Spring AI를 활용한 AI 기반 사내 업무 지원 서비스�
 | Frontend | React, Vite, React Router, Zustand, Axios |
 | Database | MariaDB 11, PostgreSQL 16 + pgvector |
 | Build | Maven Wrapper, npm |
+| 배포 | Railway, Docker, Nginx, Flyway |
+| 가입 인증 메일 | 로컬 Mailpit, 운영 Brevo HTTPS API |
 | Collaboration | GitHub, GitHub Projects, GitHub Actions, CodeRabbit |
 
 ## 3. 프로젝트 구조
@@ -70,6 +83,7 @@ AM07_mini2_team3/
 | 창현 | AI |
 | 수아 | Frontend |
 | 사빈 | Frontend |
+| 정민 | 공지사항 CRUD API, AI 문서 초안 생성·편집 및 파일 저장, 관리자 규정 문서 교체 시 변경 여부 확인 |
 
 ## 5. 개발 환경
 
@@ -219,9 +233,7 @@ Mailpit은 로컬 개발 및 시연을 위한 테스트용 SMTP 서버입니다.
 
 - 회원가입 인증 코드는 Mailpit 웹 메일함에서 확인합니다.
 - 실제 직원 정보가 아닌 테스트용 직원 계정을 사용합니다.
-- 실제 운영 환경에서는 Mailpit을 사용하지 않습니다.
-- 운영 환경에서 회원가입 기능을 제공하기 전 승인된 SMTP 서버와 메일 인증 설정을 구성해야 합니다.
-
+- Railway의 `prod`에서는 백엔드가 Brevo로 발송합니다. 수신자 정보가 직원 명단과 일치하지 않아도 같은 응답이 돌아오므로 실제 수신 여부는 메일함에서 확인합니다.
 
 ### 기존 데이터베이스 볼륨 및 계정 변경 시 주의사항
 
@@ -281,7 +293,7 @@ cd backend
 - 직원 및 부서 데이터는 MariaDB에 저장하고, AI 문서 벡터는 PostgreSQL(pgvector)에 저장합니다.
 - `spring.datasource.*`는 MariaDB, `app.datasource.vector.*`는 pgvector 연결 설정입니다. 벡터 저장소에는 별도의 `JdbcTemplate`을 주입하여 JPA 기본 데이터소스와 혼용되지 않도록 구성했습니다.
 - `Department`는 부서명과 설명을, `Employee`는 이름·이메일·전화번호·직책 및 소속 부서를 저장합니다. 이메일은 소문자로 정규화되며 이메일과 부서명은 중복될 수 없습니다.
-- 로컬 개발 시 Hibernate가 MariaDB 테이블을 갱신하고 Spring AI가 pgvector 스키마를 초기화합니다. 운영 환경에서는 자동 DDL 대신 마이그레이션 도구를 사용하는 것을 권장합니다.
+- 기본 개발 환경은 Hibernate `update`를 사용합니다. `demo`와 `prod`는 Flyway가 MariaDB 스키마를 적용한 뒤 Hibernate가 `validate`로 확인합니다. PostgreSQL 벡터 저장소는 Spring AI가 별도로 초기화합니다.
 
 ### Backend 실행
 
@@ -301,11 +313,22 @@ Docker Compose 실행 상태 및 `.env` 설정을 확인한 후 `backend/` 디�
 
 백엔드의 기본 실행 주소는 `http://localhost:8080`입니다.
 
+### Railway 배포와 확인
+
+`develop`에서 검증한 변경을 `main`에 병합하면 Railway가 GitHub Actions 결과를 확인하고 두 서비스의 Dockerfile로 배포합니다. 환경변수만 변경할 때는 Railway에서 대기 중인 변경사항을 확인하고 Deploy를 실행합니다.
+
+| 서비스 | 빌드 경로 | 정상 응답 |
+| --- | --- | --- |
+| React · Nginx | `/frontend` | [웹 상태 확인](https://frontend-production-bf3c5a27.up.railway.app/healthz) → `OK` |
+| Spring Boot | `/backend` | [API 상태 확인](https://backend-production-343628b5.up.railway.app/actuator/health) → `{"status":"UP"}` |
+
+헬스 체크 후에는 실제 로그인, 인증 메일 수신, 사내 규정 검색을 별도로 확인합니다. 운영 설정과 오류별 확인 방법은 [Railway 배포 가이드](docs/9.Railway_배포_가이드.md)에 정리했습니다.
+
 ## 6. 브랜치 전략
 
 | 브랜치 | 용도 |
 | --- | --- |
-| `main` | 최종 제출용 |
+| `main` | 최종 제출 및 Railway 배포 |
 | `develop` | 기능 통합 및 검증 |
 | `feature/*` | 기능 개발 |
 | `fix/*` | 버그 수정 |
