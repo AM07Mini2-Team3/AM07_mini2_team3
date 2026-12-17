@@ -27,7 +27,8 @@ export default function FabNav({ className }) {
     <>
       {open && <div aria-hidden="true" className="fixed inset-0 z-30 bg-fg/40 md:hidden" />}
 
-      <div ref={rootRef} className={cn('fixed bottom-4 right-4 z-40 flex flex-col-reverse items-center gap-3 md:hidden', className)}>
+      {/* 틀 자체는 터치를 받지 않음: 닫힌 메뉴 자리 뒤의 화면도 누를 수 있게 (버튼·열린 메뉴만 pointer-events-auto) */}
+      <div ref={rootRef} className={cn('pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col-reverse items-center gap-3 md:hidden', className)}>
         <button
           ref={triggerRef}
           type="button"
@@ -35,7 +36,7 @@ export default function FabNav({ className }) {
           aria-expanded={open}
           aria-controls={navId}
           onClick={toggle}
-          className="relative grid size-14 cursor-pointer place-items-center rounded-full bg-primary text-white shadow-fab hover:bg-primary-strong"
+          className="pointer-events-auto relative grid size-14 cursor-pointer place-items-center rounded-full bg-primary text-white shadow-fab hover:bg-primary-strong"
         >
           {/* 헤더 '새 신청'(+)과 헷갈리지 않게 메뉴 모양 아이콘 */}
           <Icon name={open ? 'close' : 'menu'} size={24} />
@@ -50,7 +51,9 @@ export default function FabNav({ className }) {
           inert={!open}
           className={cn(
             'flex flex-col-reverse items-center gap-3 transition motion-reduce:transition-none',
-            open ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0',
+            // 낮은 화면: 메뉴가 화면 위로 넘치지 않게 높이를 제한하고 메뉴 안에서 스크롤 (버튼 쪽 '홈'부터 보임)
+            'short:max-h-[calc(100dvh-6rem)] short:overflow-y-auto short:p-1 short:[scrollbar-width:none]',
+            open ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
           )}
         >
           {MAIN_MENUS.map((m) => (

@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* short: 세로가 낮은 화면 (가로로 눕힌 휴대폰 등). 떠 있는 메뉴가 화면을 넘으면 메뉴 안에서 스크롤 */
+@custom-variant short {
+  @media (max-height: 500px) {
+    @slot;
+  }
+}
+
 /*
  * WorkHelper 디자인 기초 값 (디자인 시안 "공통 컴포넌트" 보드와 1:1)
  *

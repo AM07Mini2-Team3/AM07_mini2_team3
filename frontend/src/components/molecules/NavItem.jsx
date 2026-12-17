@@ -2,7 +2,8 @@ import { NavLink } from 'react-router-dom';
 import Icon from '../atoms/Icon.jsx';
 import { cn } from '../../utils/cn.js';
 
-const ROUND = 'relative grid size-11 place-items-center rounded-full';
+// flex-none: 낮은 화면에서 메뉴가 스크롤될 때 버튼이 눌려 작아지지 않게
+const ROUND = 'relative grid size-11 flex-none place-items-center rounded-full';
 
 const VARIANTS = {
   // 알약 메뉴 안의 아이콘. 마우스를 올리거나 키보드로 고르면 오른쪽에 이름 말풍선 (PillNav)
