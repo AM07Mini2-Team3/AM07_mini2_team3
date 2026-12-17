@@ -15,7 +15,8 @@ public record SupplyResponse(
 		RequestStatus status,
 		String rejectReason,
 		LocalDateTime createdAt,
-		String employeeName) {
+		String employeeName,
+		String departmentName) {
 
 	public static SupplyResponse from(SupplyRequest request) {
 		return new SupplyResponse(
@@ -26,6 +27,7 @@ public record SupplyResponse(
 				request.getStatus(),
 				request.getRejectReason(),
 				request.getCreatedAt(),
+				null,
 				null);
 	}
 
@@ -38,6 +40,7 @@ public record SupplyResponse(
 				request.getStatus(),
 				request.getRejectReason(),
 				request.getCreatedAt(),
-				request.getEmployee().getName());
+				request.getEmployee().getName(),
+				request.getEmployee().getDepartment().getName());
 	}
 }
