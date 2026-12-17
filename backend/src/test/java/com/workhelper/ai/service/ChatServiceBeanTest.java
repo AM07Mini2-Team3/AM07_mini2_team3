@@ -4,17 +4,23 @@ import com.workhelper.ai.tool.MyWorkTools;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatServiceBeanTest {
 
     @Test
     void registersChatServiceAndInjectsQualifiedChatClient() {
+
+        assertTrue(
+                ChatService.class.isAnnotationPresent(Service.class)
+        );
 
         ChatClient workHelperChatClient =
                 mock(ChatClient.class, RETURNS_DEEP_STUBS);
@@ -45,7 +51,7 @@ class ChatServiceBeanTest {
                     () -> myWorkTools
             );
 
-            context.scan("com.workhelper.ai.service");
+            context.register(ChatService.class);
 
             context.refresh();
 

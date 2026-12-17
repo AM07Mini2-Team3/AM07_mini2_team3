@@ -3,28 +3,41 @@ package com.workhelper.ai.controller;
 import com.workhelper.ai.dto.ChatRequest;
 import com.workhelper.ai.dto.ChatResponse;
 import com.workhelper.ai.service.ChatService;
+import com.workhelper.dto.common.ApiResponse;
+import com.workhelper.security.CurrentEmployeeId;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/chat")
 public class ChatController {
 
-    // 1. ChatService 의존성 선언
     private final ChatService chatService;
 
-    // 2. 생성자를 통한 의존성 전달
     public ChatController(ChatService chatService) {
-
         this.chatService = chatService;
     }
 
-    // 3. 사용자 질문 처리
-    public ChatResponse chat(
-            Long employeeId,
-            ChatRequest request
+    @PostMapping
+    public ApiResponse<ChatResponse> chat(
+            @AuthenticationPrincipal(expression = "id") Long employeeId,
+            @RequestBody ChatRequest request
     ) {
+
+        Long currentEmployeeId =
+                CurrentEmployeeId.from(employeeId);
+
         String answer = chatService.ask(
-                employeeId,
+                currentEmployeeId,
                 request.question()
         );
 
-        return new ChatResponse(answer);
+        return ApiResponse.success(
+                new ChatResponse(answer)
+        );
     }
 }
