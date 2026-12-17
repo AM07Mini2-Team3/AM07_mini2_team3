@@ -26,8 +26,9 @@ const EMPTY = { type: 'ANNUAL', startDate: '', endDate: '', reason: '' };
  * @param {object} props
  * @param {number | null} [props.remaining] 잔여 휴가 일수 (불러오지 못했으면 null → 제출 전 잔여 확인 생략, 서버가 확인)
  * @param {(body: { type: string, startDate: string, endDate: string, reason: string }) => Promise<import('../../../types.js').ApiResult>} props.onSubmit
+ * @param {(period: { startDate: string, endDate: string }) => void} [props.onPeriodChange] 시작일·종료일이 바뀔 때 (캘린더 미리보기용)
  */
-export default function LeaveForm({ remaining = null, onSubmit }) {
+export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange }) {
   const [values, setValues] = useState(EMPTY);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
@@ -42,13 +43,18 @@ export default function LeaveForm({ remaining = null, onSubmit }) {
   const days = leaveDays(values);
   const fieldError = (name) => (submitted && errors[name]) || serverErrors[name];
 
+  function changeValues(next) {
+    setValues(next);
+    if (next.startDate !== values.startDate || next.endDate !== values.endDate) {
+      onPeriodChange?.({ startDate: next.startDate, endDate: next.endDate });
+    }
+  }
+
   function update(patch) {
-    setValues((previous) => {
-      const next = { ...previous, ...patch };
-      // 반차는 종료일 = 시작일
-      if (next.type === 'HALF') next.endDate = next.startDate;
-      return next;
-    });
+    const next = { ...values, ...patch };
+    // 반차는 종료일 = 시작일
+    if (next.type === 'HALF') next.endDate = next.startDate;
+    changeValues(next);
     setServerErrors((previous) => {
       const next = { ...previous };
       Object.keys(patch).forEach((name) => delete next[name]);
@@ -73,7 +79,7 @@ export default function LeaveForm({ remaining = null, onSubmit }) {
     const result = await onSubmit(body);
     setPending(false);
     if (result?.ok) {
-      setValues(EMPTY);
+      changeValues(EMPTY);
       setSubmitted(false);
       setDoneMessage(`${LEAVE_TYPE_LABEL[body.type]} 신청을 접수했어요. 승인되면 잔여 휴가에서 차감됩니다.`);
       return;

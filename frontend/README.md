@@ -128,8 +128,8 @@ src/
 │   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
-│   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 배지 · 등록일 · 페이지 이동) / notice/NoticeForm.jsx: 공지 작성·수정 폼(관리자)
-│   │   ├── admin/LeaveCalendar.jsx    # ✅ 승인 관리: 월간 휴가 캘린더 (승인·대기 막대, 3명 이상 쉬는 날 강조)
+│   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 공지 회색 묶음·핀 / 최근 공지 구분선, 고른 공지 강조, '1 / 2 페이지') / notice/NoticeDetail.jsx: 공지 상세(관리자 수정·삭제) / notice/NoticeForm.jsx: 작성·수정 폼(관리자)
+│   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대). 승인 관리: 이름 + 3명 이상 쉬는 날 강조 / 휴가 신청: 내 일정 + 고른 기간 미리보기
 │   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려)
 │   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
 │   │   ├── admin/DecisionDialog.jsx   # ✅ 승인·반려 확인 창 (신청 사유 전체, 반려 사유 200자)
@@ -146,9 +146,8 @@ src/
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx
 │   ├── SupplyPage.jsx
-│   ├── NoticeListPage.jsx         # ✅ 공지 목록 (관리자에게만 작성 버튼)
-│   ├── NoticeDetailPage.jsx       # ✅ 공지 상세 (관리자에게만 수정·삭제)
-│   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 (관리자 전용, AdminRoute)
+│   ├── NoticePage.jsx             # ✅ 공지 목록 + 상세 2단 (/notices, /notices/:id, 좁은 화면은 하나씩)
+│   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
 │   └── ChatPage.jsx
 ├── routes/
@@ -156,7 +155,8 @@ src/
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
 │   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
-│   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 상세 · 취소 · 잔여 휴가
+│   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 캘린더용 내 승인·대기 전체 · 상세 · 취소 · 잔여 휴가
+│   ├── readAllPages.js            # ✅ 페이지 목록을 끝까지 받아 합치기 (건수 바뀌면 다시 읽기, 상태 여러 개 id로 합치기)
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
 │   ├── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
 │   └── adminRequestService.js     # ✅ 관리자 휴가·비품 신청 목록(상태별, 전체 조회) · 승인 · 반려
@@ -167,6 +167,7 @@ src/
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
 │   ├── useSortedList.js           # ✅ 상태별 전체를 받아 화면에서 정렬·페이지 나눔 (서버 정렬이 고정인 관리자 목록)
+│   ├── useCalendarMonth.js        # ✅ 캘린더에 보이는 달 (이전·다음·오늘·날짜로 이동)
 │   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
 │   ├── usePopover.js              # ✅ 버튼으로 여닫는 작은 메뉴 (바깥 클릭·Esc로 닫기)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
@@ -356,6 +357,8 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `ConfirmDialog` | molecules | | | | | | | O |
 | `ExpandableText` | molecules | | | | | | | O |
 | `useSortedList` | hooks | | | | | | | O |
+| `LeaveCalendar` | organisms | | | O | | | | O |
+| `useCalendarMonth` | hooks | | | O | | | | O |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.
 > props를 바꾸거나 지울 때는 기존 사용처가 깨지지 않게 **추가하는 방식**을 우선합니다.

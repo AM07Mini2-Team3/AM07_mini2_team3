@@ -1,4 +1,6 @@
+import { REQUEST_STATUS } from '../constants/requestStatus.js';
 import client, { callApi } from './client.js';
+import { readAllPagesByStatuses } from './readAllPages.js';
 
 /**
  * 휴가 신청 화면 API (docs/4.API_설계서.md 5.2~5.3)
@@ -22,6 +24,14 @@ export function requestLeave(body) {
  */
 export function getMyLeaveRequests({ status, page = 0, size = 10 } = {}) {
   return callApi(client.get('/leaves/me', { params: { page, size, ...(status && { status }) } }));
+}
+
+/**
+ * 캘린더용: 내 승인 대기 + 승인 휴가 전체 (대기 → 승인 순서, 겹치면 승인 쪽)
+ * 반려·취소된 신청은 실제로 쉬지 않으므로 캘린더에 그리지 않습니다.
+ */
+export function getMyCalendarLeaves() {
+  return readAllPagesByStatuses(getMyLeaveRequests, [REQUEST_STATUS.PENDING, REQUEST_STATUS.APPROVED]);
 }
 
 /**

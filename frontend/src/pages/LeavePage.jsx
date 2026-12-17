@@ -1,17 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Card from '../components/atoms/Card.jsx';
 import CardHeader from '../components/molecules/CardHeader.jsx';
 import PageHeader from '../components/molecules/PageHeader.jsx';
+import LeaveCalendar from '../components/organisms/common/LeaveCalendar.jsx';
 import LeaveForm from '../components/organisms/leave/LeaveForm.jsx';
 import LeaveList from '../components/organisms/leave/LeaveList.jsx';
 import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
+import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 import { usePagedList } from '../hooks/usePagedList.js';
-import { cancelLeaveRequest, getLeaveBalance, getMyLeaveRequests, requestLeave } from '../services/leaveRequestService.js';
+import {
+  cancelLeaveRequest,
+  getLeaveBalance,
+  getMyCalendarLeaves,
+  getMyLeaveRequests,
+  requestLeave,
+} from '../services/leaveRequestService.js';
 import { refreshPendingCounts } from '../store/pendingCountStore.js';
 import { formatPeriod } from '../utils/dateFormat.js';
 
 /*
- * 휴가 신청 (/leaves): 신청 폼 + 내 신청 목록
+ * 휴가 신청 (/leaves): 신청 폼 + 내 휴가 캘린더 + 내 신청 목록
+ * 캘린더에는 내 승인·대기 휴가만 보이고(다른 직원 일정은 보이지 않음), 폼에서 고른 기간을 미리 칠해 겹치는지 확인할 수 있습니다.
  * 잔여 휴가는 승인될 때 차감되므로(서버 규칙) 신청·취소 뒤에 다시 불러오지 않습니다.
  */
 export default function LeavePage() {
@@ -19,6 +28,13 @@ export default function LeavePage() {
   const [balance, setBalance] = useState(null);
   const [cancelingId, setCancelingId] = useState(null);
   const [notice, setNotice] = useState({ message: '', tone: 'info' });
+
+  const calendarMonth = useCalendarMonth();
+  const [calendarVersion, setCalendarVersion] = useState(0);
+  const [calendar, setCalendar] = useState({ version: -1, leaves: [], error: null });
+  const [period, setPeriod] = useState({ startDate: '', endDate: '' });
+  const calendarLoading = calendar.version !== calendarVersion;
+  const reloadCalendar = useCallback(() => setCalendarVersion((v) => v + 1), []);
 
   useEffect(() => {
     let alive = true;
@@ -30,11 +46,33 @@ export default function LeavePage() {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    getMyCalendarLeaves().then((result) => {
+      if (!alive) return;
+      setCalendar((previous) =>
+        result.ok
+          ? { version: calendarVersion, leaves: result.data, error: null }
+          : { version: calendarVersion, leaves: previous.leaves, error: result },
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [calendarVersion]);
+
+  function handlePeriodChange(next) {
+    // 시작일을 새로 고르면 그 달로 이동해 겹치는 일정을 바로 보이게 함
+    if (next.startDate && next.startDate !== period.startDate) calendarMonth.goTo(next.startDate);
+    setPeriod(next);
+  }
+
   async function handleSubmit(body) {
     const result = await requestLeave(body);
     if (result.ok) {
       setNotice({ message: '', tone: 'info' });
       list.resetToFirst();
+      reloadCalendar();
       refreshPendingCounts();
     }
     return result;
@@ -48,7 +86,9 @@ export default function LeavePage() {
     const result = await cancelLeaveRequest(leave.id);
     setCancelingId(null);
     setNotice(result.ok ? { message: `${label} 신청을 취소했어요.`, tone: 'info' } : { message: result.message, tone: 'error' });
-    list.reload(); // 실패(이미 처리됨 등)해도 최신 상태로 맞춤
+    // 실패(이미 처리됨 등)해도 최신 상태로 맞춤
+    list.reload();
+    reloadCalendar();
     refreshPendingCounts();
   }
 
@@ -66,31 +106,46 @@ export default function LeavePage() {
               </span>
             )}
           </div>
-          <LeaveForm remaining={balance ? Number(balance.remainingLeave) : null} onSubmit={handleSubmit} />
+          <LeaveForm remaining={balance ? Number(balance.remainingLeave) : null} onSubmit={handleSubmit} onPeriodChange={handlePeriodChange} />
         </Card>
 
-        <Card aria-label="내 휴가 신청 목록">
-          <CardHeader icon="list" title="내 신청 목록" />
-          <LeaveList
-            items={list.items}
-            loading={list.loading}
-            error={list.error}
-            status={list.status}
-            onStatusChange={(status) => {
-              setNotice({ message: '', tone: 'info' });
-              list.setStatus(status);
-            }}
-            page={list.page}
-            totalPages={list.totalPages}
-            onPageChange={list.setPage}
-            onRetry={list.reload}
-            onCancel={handleCancel}
-            cancelingId={cancelingId}
-            message={notice.message}
-            messageTone={notice.tone}
-          />
-        </Card>
+        <LeaveCalendar
+          title="내 휴가 일정"
+          showName={false}
+          showBusy={false}
+          selection={period.startDate && period.endDate ? period : null}
+          year={calendarMonth.year}
+          month={calendarMonth.month}
+          leaves={calendar.leaves}
+          loading={calendarLoading}
+          error={calendarLoading ? null : calendar.error}
+          onRetry={reloadCalendar}
+          onMove={calendarMonth.move}
+          onToday={calendarMonth.goToday}
+        />
       </div>
+
+      <Card aria-label="내 휴가 신청 목록">
+        <CardHeader icon="list" title="내 신청 목록" />
+        <LeaveList
+          items={list.items}
+          loading={list.loading}
+          error={list.error}
+          status={list.status}
+          onStatusChange={(status) => {
+            setNotice({ message: '', tone: 'info' });
+            list.setStatus(status);
+          }}
+          page={list.page}
+          totalPages={list.totalPages}
+          onPageChange={list.setPage}
+          onRetry={list.reload}
+          onCancel={handleCancel}
+          cancelingId={cancelingId}
+          message={notice.message}
+          messageTone={notice.tone}
+        />
+      </Card>
     </div>
   );
 }
