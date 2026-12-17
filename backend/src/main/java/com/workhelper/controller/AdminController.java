@@ -41,7 +41,7 @@ public class AdminController {
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-			@RequestParam(defaultValue = "createdAt,desc") String sort) {
+			@RequestParam(required = false) String sort) {
 		return ApiResponse.success(adminRequestService.getLeaveRequests(status, page, size, sort));
 	}
 
@@ -65,7 +65,7 @@ public class AdminController {
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-			@RequestParam(defaultValue = "createdAt,desc") String sort) {
+			@RequestParam(required = false) String sort) {
 		return ApiResponse.success(adminRequestService.getSupplyRequests(status, page, size, sort));
 	}
 

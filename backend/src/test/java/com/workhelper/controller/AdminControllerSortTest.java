@@ -79,9 +79,16 @@ class AdminControllerSortTest {
 	void acceptsCreatedAtForSupplyListsAndRejectsLeaveOnlySortFields() throws Exception {
 		PageRequest pageable = PageRequest.of(0, 10,
 				Sort.by(Sort.Direction.ASC, "createdAt").and(Sort.by(Sort.Direction.ASC, "id")));
+		PageRequest defaultPageable = PageRequest.of(0, 10,
+				Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.ASC, "id")));
 		when(supplyRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, pageable))
 				.thenReturn(new PageImpl<>(List.of()));
+		when(supplyRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, defaultPageable))
+				.thenReturn(new PageImpl<>(List.of()));
 
+		mockMvc.perform(get("/api/admin/supplies"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
 		mockMvc.perform(get("/api/admin/supplies").param("sort", "createdAt,asc"))
 				.andExpect(status().isOk());
 		mockMvc.perform(get("/api/admin/supplies").param("sort", "startDate,asc"))
@@ -89,6 +96,7 @@ class AdminControllerSortTest {
 				.andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
 
 		verify(supplyRequestRepository).findAllByStatusWithEmployee(RequestStatus.PENDING, pageable);
+		verify(supplyRequestRepository).findAllByStatusWithEmployee(RequestStatus.PENDING, defaultPageable);
 	}
 
 	@Test
@@ -104,5 +112,17 @@ class AdminControllerSortTest {
 		}
 
 		verifyNoInteractions(leaveRequestRepository);
+	}
+
+	@Test
+	void rejectsExplicitlyEmptySortForBothLists() throws Exception {
+		mockMvc.perform(get("/api/admin/leaves").param("sort", ""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+		mockMvc.perform(get("/api/admin/supplies").param("sort", ""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+
+		verifyNoInteractions(leaveRequestRepository, supplyRequestRepository);
 	}
 }

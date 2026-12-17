@@ -60,7 +60,8 @@ public class AdminRequestService {
 
 	private Sort parseSort(String sortParameter, Set<String> allowedFields) {
 		if (sortParameter == null) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT, INVALID_SORT_MESSAGE);
+			return Sort.by(Sort.Direction.DESC, "createdAt")
+					.and(Sort.by(Sort.Direction.ASC, "id"));
 		}
 
 		String[] parts = sortParameter.split(",", -1);
