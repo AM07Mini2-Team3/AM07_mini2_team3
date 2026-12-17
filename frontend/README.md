@@ -105,13 +105,15 @@ src/
 │   │   ├── ErrorMessage.jsx       # ✅ API 오류(error.message) 안내
 │   │   ├── EmptyState.jsx         # ✅ 빈 목록 안내 + 다음 행동
 │   │   ├── Stepper.jsx            # ✅ 단계 진행 표시 ①②③ (계정 등록, 현재 단계 aria-current)
-│   │   ├── SegmentedControl.jsx   # 휴가 유형처럼 2~4개 중 하나 선택
+│   │   ├── SegmentedControl.jsx   # 휴가 유형처럼 2~4개 중 하나 선택 (hideLabel: 탭처럼 쓸 때 라벨 숨김)
 │   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
 │   │   ├── QuantityInput.jsx      # ✅ 수량 입력 (− 숫자 + , 최소·최대 안에서만)
 │   │   ├── NavItem.jsx            # ✅ 메뉴 1개, 동그란 아이콘 (icon: 이름 말풍선 · float: 떠 있는 흰 버튼)
 │   │   ├── UserMenu.jsx           # ✅ 내 계정 버튼 + 로그아웃 메뉴
 │   │   ├── NewRequestMenu.jsx     # ✅ 헤더 '새 신청 ▾' (휴가·비품 신청으로 이동)
+│   │   ├── ConfirmDialog.jsx      # ✅ 확인 창 (<dialog> 모달, Esc로 닫기, 처리 중 닫기 막음)
+│   │   ├── ExpandableText.jsx     # ✅ 긴 글 2줄로 자르고 넘칠 때만 펼치기·접기
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
@@ -122,11 +124,15 @@ src/
 │   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
 │   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
-│   │   ├── DataTable.jsx          # 공통 표 (열 정보를 props로 받음) - 휴가·비품 목록 공용
-│   │   ├── common/RequestList.jsx # ✅ 내 신청 목록 틀 (상태 필터 + 표 + 페이지 이동) - 휴가·비품 공용
+│   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조) - 휴가·비품·승인 목록 공용
+│   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
 │   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 배지 · 등록일 · 페이지 이동) / notice/NoticeForm.jsx: 공지 작성·수정 폼(관리자)
+│   │   ├── admin/LeaveCalendar.jsx    # ✅ 승인 관리: 월간 휴가 캘린더 (승인·대기 막대, 3명 이상 쉬는 날 강조)
+│   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려)
+│   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
+│   │   ├── admin/DecisionDialog.jsx   # ✅ 승인·반려 확인 창 (신청 사유 전체, 반려 사유 200자)
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가
 │   │   ├── RecentRequests.jsx     # 메인: 최근 신청
 │   │   ├── RecentNotices.jsx      # 메인: 최근 공지
@@ -143,6 +149,7 @@ src/
 │   ├── NoticeListPage.jsx         # ✅ 공지 목록 (관리자에게만 작성 버튼)
 │   ├── NoticeDetailPage.jsx       # ✅ 공지 상세 (관리자에게만 수정·삭제)
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 (관리자 전용, AdminRoute)
+│   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
 │   └── ChatPage.jsx
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
@@ -152,13 +159,14 @@ src/
 │   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 상세 · 취소 · 잔여 휴가
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
 │   ├── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
-│   └── adminRequestService.js     # ✅ 관리자 승인용 휴가·비품 신청 목록 (기본 PENDING)
+│   └── adminRequestService.js     # ✅ 관리자 휴가·비품 신청 목록(상태별, 전체 조회) · 승인 · 반려
 ├── store/
 │   ├── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
-│   └── pendingCountStore.js       # ✅ 메뉴 옆 승인 대기 건수 (화면 이동·신청·취소 뒤 refreshPendingCounts)
+│   └── pendingCountStore.js       # ✅ 메뉴 옆 승인 대기 건수 + 승인 관리 탭 숫자 (화면 이동·신청·취소·승인 뒤 refreshPendingCounts)
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
+│   ├── useSortedList.js           # ✅ 상태별 전체를 받아 화면에서 정렬·페이지 나눔 (서버 정렬이 고정인 관리자 목록)
 │   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
 │   ├── usePopover.js              # ✅ 버튼으로 여닫는 작은 메뉴 (바깥 클릭·Esc로 닫기)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
@@ -167,6 +175,8 @@ src/
 │   └── routes.js                  # ✅ 화면 주소 ROUTES · callbackUrl 파라미터 (주소 문자열 직접 쓰기 금지)
 ├── utils/
 │   ├── cn.js                      # ✅ 클래스 합치기 (clsx + tailwind-merge)
+│   ├── adminRequests.js           # ✅ 승인 화면 문장(버튼 라벨·확인 창 요약·연차 차감 안내) + 정렬 기준
+│   ├── leaveCalendar.js           # ✅ 휴가 캘린더 계산 (주 만들기, 막대 배치, 날짜별 인원)
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
@@ -179,7 +189,7 @@ src/
 ```
 
 > 위 파일 목록은 계획입니다. 실제 파일은 각 담당자가 작업하면서 추가합니다.
-> 공지·관리자 승인 화면(후순위)도 같은 규칙으로 추가합니다.
+> 관리자 승인 화면은 `organisms/admin/`에 둡니다.
 
 ### 3.3 규칙
 
@@ -315,34 +325,37 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 공통 컴포넌트가 **어느 화면에서 쓰이는지** 정리한 표입니다. 수정할 때 영향 받는 화면을 확인하는 데 사용합니다.
 
-| 컴포넌트 | 단계 | 로그인·계정 등록 | 메인 | 휴가 | 비품 | 공지 | 챗봇 |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Button` | atoms | O | O | O | O | O | O |
-| `Input` | atoms | O | | O | O | O | O |
-| `Select` | atoms | | | O | O | | |
-| `Textarea` | atoms | | | O | O | O | |
-| `Badge` | atoms | | O | O | O | O | |
-| `Card` | atoms | O | O | O | O | O | O |
-| `Spinner` | atoms | O | | | | | O |
-| `Skeleton` | atoms | | O | O | O | O | |
-| `FormField` | molecules | O | | O | O | O | |
-| `PasswordInput` | molecules | O | | | | | |
-| `Stepper` | molecules | O | | | | | |
-| `StatusBadge` | molecules | | O | O | O | | |
-| `ErrorMessage` | molecules | O | O | O | O | O | O |
-| `EmptyState` | molecules | | O | O | O | O | |
-| `PageHeader` | molecules | | | O | O | O | |
-| `SegmentedControl` | molecules | | | O | | | |
-| `FilterChips` | molecules | | | O | O | | |
-| `Pagination` | molecules | | | O | O | O | |
-| `QuantityInput` | molecules | | | | O | | |
-| `DataTable` | organisms | | O | O | O | | |
-| `RequestList` | organisms | | | O | O | | |
-| `AuthTemplate` | templates | O | | | | | |
-| `MainTemplate` | templates | | O | O | O | O | O |
-| `usePagedList` | hooks | | | O | O | O | |
-| `useMountedRef` | hooks | | | | | O | |
-| `useForm` | hooks | O | | O | O | | |
+| 컴포넌트 | 단계 | 로그인·계정 등록 | 메인 | 휴가 | 비품 | 공지 | 챗봇 | 승인 관리 |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Button` | atoms | O | O | O | O | O | O | O |
+| `Input` | atoms | O | | O | O | O | O | |
+| `Select` | atoms | | | O | O | | | O |
+| `Textarea` | atoms | | | O | O | O | | O |
+| `Badge` | atoms | | O | O | O | O | | O |
+| `Card` | atoms | O | O | O | O | O | O | O |
+| `Spinner` | atoms | O | | | | | O | |
+| `Skeleton` | atoms | | O | O | O | O | | O |
+| `FormField` | molecules | O | | O | O | O | | O |
+| `PasswordInput` | molecules | O | | | | | | |
+| `Stepper` | molecules | O | | | | | | |
+| `StatusBadge` | molecules | | O | O | O | | | O |
+| `ErrorMessage` | molecules | O | O | O | O | O | O | O |
+| `EmptyState` | molecules | | O | O | O | O | | O |
+| `PageHeader` | molecules | | | O | O | O | | O |
+| `SegmentedControl` | molecules | | | O | | | | O |
+| `FilterChips` | molecules | | | O | O | | | O |
+| `Pagination` | molecules | | | O | O | O | | O |
+| `QuantityInput` | molecules | | | | O | | | |
+| `DataTable` | organisms | | O | O | O | | | O |
+| `RequestList` | organisms | | | O | O | | | O |
+| `AuthTemplate` | templates | O | | | | | | |
+| `MainTemplate` | templates | | O | O | O | O | O | O |
+| `usePagedList` | hooks | | | O | O | O | | |
+| `useMountedRef` | hooks | | | | | O | | |
+| `useForm` | hooks | O | | O | O | | | |
+| `ConfirmDialog` | molecules | | | | | | | O |
+| `ExpandableText` | molecules | | | | | | | O |
+| `useSortedList` | hooks | | | | | | | O |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.
 > props를 바꾸거나 지울 때는 기존 사용처가 깨지지 않게 **추가하는 방식**을 우선합니다.
@@ -352,7 +365,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | 영역 | 담당 |
 | --- | --- |
 | 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, 공통 메뉴·헤더(PillNav, FabNav, AppHeader) | 사빈 님 |
-| 로그인, 계정 등록, 휴가 신청, 비품 신청, 공지사항 (organisms, pages) | 사빈 님 |
+| 로그인, 계정 등록, 휴가 신청, 비품 신청, 공지사항, 관리자 승인 (organisms, pages) | 사빈 님 |
 | 메인 화면, AI 챗봇 (organisms, pages) | 수아 님 |
 
 > 공통 컴포넌트(atoms, molecules, templates)는 먼저 만들어 두고 함께 사용합니다.

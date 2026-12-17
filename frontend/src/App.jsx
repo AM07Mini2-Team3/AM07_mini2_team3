@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import MainTemplate from './components/templates/MainTemplate.jsx';
 import { ROUTES } from './constants/routes.js';
+import AdminApprovalPage from './pages/AdminApprovalPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LeavePage from './pages/LeavePage.jsx';
@@ -35,8 +36,8 @@ export default function App() {
           <Route element={<AdminRoute />}>
             <Route path={ROUTES.NOTICE_NEW} element={<NoticeFormPage />} />
             <Route path={ROUTES.NOTICE_EDIT(':noticeId')} element={<NoticeFormPage />} />
+            <Route path={ROUTES.ADMIN_APPROVALS} element={<AdminApprovalPage />} />
           </Route>
-          {/* 승인 관리 화면은 같은 MainTemplate 안에 추가 */}
         </Route>
       </Route>
 

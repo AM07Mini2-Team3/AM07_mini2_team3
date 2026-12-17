@@ -15,6 +15,7 @@ import { cn } from '../../utils/cn.js';
  * @param {string} [props.error] 오류 문구
  * @param {boolean} [props.required=false]
  * @param {boolean} [props.disabled=false]
+ * @param {boolean} [props.hideLabel=false] 라벨을 화면에서 숨기고 스크린 리더에만 읽힘 (탭처럼 쓸 때)
  * @param {string} [props.className]
  *
  * 사용 예: <SegmentedControl label="유형" name="type" options={TYPE_OPTIONS} value={type} onChange={setType} />
@@ -28,6 +29,7 @@ export default function SegmentedControl({
   error,
   required = false,
   disabled = false,
+  hideLabel = false,
   className,
 }) {
   const errorId = `${useId()}-error`;
@@ -39,7 +41,7 @@ export default function SegmentedControl({
       aria-describedby={error ? errorId : undefined}
       disabled={disabled}
     >
-      <legend className="mb-1.5 text-label font-medium text-fg-secondary">
+      <legend className={hideLabel ? 'sr-only' : 'mb-1.5 text-label font-medium text-fg-secondary'}>
         {label}
         {required && (
           <span className="ml-0.5 text-danger" aria-hidden="true">
