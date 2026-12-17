@@ -17,7 +17,7 @@ import com.workhelper.repository.LeaveRequestRepository;
 import com.workhelper.repository.SupplyRequestRepository;
 
 @Component
-@Profile("demo")
+@Profile({"demo", "prod & showcase"})
 public class SampleRequestRunner {
 
     private final LeaveRequestRepository leaves;
