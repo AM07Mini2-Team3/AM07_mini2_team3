@@ -45,3 +45,4 @@ uploads/
 docker-data/
 mariadb-data/
 pgvector-data/
+package-lock.json
