@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.workhelper.dto.LeaveResponse;
 import com.workhelper.dto.SupplyResponse;
@@ -59,6 +60,10 @@ class AdminRequestServiceTest {
 		LeaveRequest request = leaveRequest(employee);
 		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
 		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+		when(leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						1L, RequestStatus.APPROVED, 4L, request.getEndDate(), request.getStartDate()))
+				.thenReturn(false);
 
 		LeaveResponse response = adminRequestService.approveLeave(4L);
 
@@ -75,6 +80,10 @@ class AdminRequestServiceTest {
 		LeaveRequest request = leaveRequest(employee);
 		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
 		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+		when(leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						1L, RequestStatus.APPROVED, 4L, request.getEndDate(), request.getStartDate()))
+				.thenReturn(false);
 
 		BusinessException exception = assertThrows(
 				BusinessException.class, () -> adminRequestService.approveLeave(4L));
@@ -108,6 +117,26 @@ class AdminRequestServiceTest {
 
 		assertEquals(ErrorCode.INVALID_STATUS, exception.getErrorCode());
 		verify(employeeRepository, never()).findByIdForUpdate(1L);
+	}
+
+	@Test
+	void refusesToApproveLeaveOverlappingAnAlreadyApprovedRequest() {
+		Employee employee = employee();
+		when(employee.getId()).thenReturn(1L);
+		LeaveRequest request = leaveRequest(employee);
+		when(leaveRequestRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(request));
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+		when(leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						1L, RequestStatus.APPROVED, 4L, request.getEndDate(), request.getStartDate()))
+				.thenReturn(true);
+
+		BusinessException exception = assertThrows(
+				BusinessException.class, () -> adminRequestService.approveLeave(4L));
+
+		assertEquals(ErrorCode.OVERLAPPING_LEAVE_REQUEST, exception.getErrorCode());
+		assertEquals(RequestStatus.PENDING, request.getStatus());
+		verify(employee, never()).useLeave(new BigDecimal("2.0"));
 	}
 
 	@Test
@@ -176,12 +205,14 @@ class AdminRequestServiceTest {
 	}
 
 	private LeaveRequest leaveRequest(Employee employee) {
-		return new LeaveRequest(
+		LeaveRequest request = new LeaveRequest(
 				employee,
 				LeaveType.ANNUAL,
 				LocalDate.now().plusDays(1),
 				LocalDate.now().plusDays(2),
 				new BigDecimal("2.0"),
 				null);
+		ReflectionTestUtils.setField(request, "id", 4L);
+		return request;
 	}
 }

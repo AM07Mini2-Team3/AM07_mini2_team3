@@ -1,6 +1,8 @@
 package com.workhelper.repository;
 
 import java.util.List;
+import java.util.Collection;
+import java.time.LocalDate;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +22,19 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
 	Page<LeaveRequest> findByEmployeeId(Long employeeId, Pageable pageable);
 
 	Page<LeaveRequest> findByEmployeeIdAndStatus(Long employeeId, RequestStatus status, Pageable pageable);
+
+	boolean existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+			Long employeeId,
+			Collection<RequestStatus> statuses,
+			LocalDate endDate,
+			LocalDate startDate);
+
+	boolean existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+			Long employeeId,
+			RequestStatus status,
+			Long excludedRequestId,
+			LocalDate endDate,
+			LocalDate startDate);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select l from LeaveRequest l join fetch l.employee where l.id = :id")

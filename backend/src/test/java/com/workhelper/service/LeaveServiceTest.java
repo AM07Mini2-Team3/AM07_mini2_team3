@@ -55,7 +55,7 @@ class LeaveServiceTest {
 		LocalDate nextMonday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
 		LocalDate start = nextMonday.plusDays(4);
 		LocalDate end = start.plusDays(3);
-		when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
 		when(leaveRequestRepository.save(any(LeaveRequest.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -66,6 +66,30 @@ class LeaveServiceTest {
 		assertEquals(new BigDecimal("2.0"), response.days());
 		assertEquals(RequestStatus.PENDING, response.status());
 		assertNull(response.employeeName());
+		verify(leaveRequestRepository)
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						1L, List.of(RequestStatus.PENDING, RequestStatus.APPROVED), end, start);
+	}
+
+	@Test
+	void rejectsNewRequestWhenPendingOrApprovedLeaveOverlaps() {
+		Employee employee = employee();
+		LocalDate start = LocalDate.now().plusDays(1);
+		LocalDate end = start.plusDays(2);
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+		when(leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						1L, List.of(RequestStatus.PENDING, RequestStatus.APPROVED), end, start))
+				.thenReturn(true);
+
+		BusinessException exception = assertThrows(
+				BusinessException.class,
+				() -> leaveService.create(
+						1L, new LeaveRequestCreateRequest(LeaveType.ANNUAL, start, end, null)));
+
+		assertEquals(ErrorCode.OVERLAPPING_LEAVE_REQUEST, exception.getErrorCode());
+		verifyNoInteractions(employee);
+		verify(leaveRequestRepository, org.mockito.Mockito.never()).save(any(LeaveRequest.class));
 	}
 
 	@Test
@@ -103,7 +127,7 @@ class LeaveServiceTest {
 		Employee employee = employee();
 		LocalDate start = LocalDate.now().plusDays(1);
 		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("15.0"));
-		when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+		when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
 		when(leaveRequestRepository.save(any(LeaveRequest.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 

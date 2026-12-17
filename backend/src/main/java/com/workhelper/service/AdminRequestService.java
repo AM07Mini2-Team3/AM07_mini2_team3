@@ -85,6 +85,15 @@ public class AdminRequestService {
 		requirePending(request.getStatus());
 		Employee employee = employeeRepository.findByIdForUpdate(request.getEmployee().getId())
 				.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+		if (leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(),
+						RequestStatus.APPROVED,
+						request.getId(),
+						request.getEndDate(),
+						request.getStartDate())) {
+			throw new BusinessException(ErrorCode.OVERLAPPING_LEAVE_REQUEST);
+		}
 		if (request.getDays().compareTo(employee.getRemainingLeave()) > 0) {
 			throw new BusinessException(ErrorCode.INSUFFICIENT_LEAVE);
 		}
