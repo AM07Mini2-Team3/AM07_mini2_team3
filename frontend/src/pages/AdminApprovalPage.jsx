@@ -5,8 +5,9 @@ import SegmentedControl from '../components/molecules/SegmentedControl.jsx';
 import AdminLeaveList from '../components/organisms/admin/AdminLeaveList.jsx';
 import AdminSupplyList from '../components/organisms/admin/AdminSupplyList.jsx';
 import DecisionDialog from '../components/organisms/admin/DecisionDialog.jsx';
-import LeaveCalendar from '../components/organisms/admin/LeaveCalendar.jsx';
+import LeaveCalendar from '../components/organisms/common/LeaveCalendar.jsx';
 import { REQUEST_STATUS } from '../constants/requestStatus.js';
+import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 import { useSortedList } from '../hooks/useSortedList.js';
 import {
   approveLeave,
@@ -33,11 +34,6 @@ const KIND = {
   leaves: { label: '휴가', describe: describeLeave, summarize: summarizeLeave, approve: approveLeave, reject: rejectLeave },
   supplies: { label: '비품', describe: describeSupply, summarize: summarizeSupply, approve: approveSupply, reject: rejectSupply },
 };
-
-function currentMonth() {
-  const now = new Date();
-  return { year: now.getFullYear(), month: now.getMonth() + 1 };
-}
 
 /*
  * 승인 관리 (/admin/approvals, 관리자만)
@@ -68,7 +64,7 @@ export default function AdminApprovalPage() {
   }, [focusListTick]);
 
   // 캘린더: 승인 + 대기 휴가 전체
-  const [calendarMonth, setCalendarMonth] = useState(currentMonth);
+  const calendarMonth = useCalendarMonth();
   const [calendarVersion, setCalendarVersion] = useState(0);
   const [calendar, setCalendar] = useState({ version: -1, leaves: [], error: null });
   const [highlightId, setHighlightId] = useState(null);
@@ -90,12 +86,6 @@ export default function AdminApprovalPage() {
   }, [calendarVersion]);
 
   const reloadCalendar = useCallback(() => setCalendarVersion((v) => v + 1), []);
-
-  const moveMonth = (offset) =>
-    setCalendarMonth(({ year, month }) => {
-      const index = year * 12 + (month - 1) + offset;
-      return { year: Math.floor(index / 12), month: (index % 12) + 1 };
-    });
 
   const openDialog = (action) => (row) => {
     setReasonError('');
@@ -188,8 +178,8 @@ export default function AdminApprovalPage() {
           loading={calendarLoading}
           error={calendarLoading ? null : calendar.error}
           onRetry={reloadCalendar}
-          onMove={moveMonth}
-          onToday={() => setCalendarMonth(currentMonth())}
+          onMove={calendarMonth.move}
+          onToday={calendarMonth.goToday}
         />
       )}
 

@@ -27,6 +27,8 @@ import com.workhelper.repository.LeaveRequestRepository;
 @Transactional(readOnly = true)
 public class LeaveService {
 
+	private static final long MAX_SICK_LEAVE_CALENDAR_DAYS = 5;
+
 	private final EmployeeRepository employeeRepository;
 	private final LeaveRequestRepository leaveRequestRepository;
 
@@ -85,7 +87,9 @@ public class LeaveService {
 		if (endDate.isBefore(startDate)
 				|| startDate.isBefore(LocalDate.now())
 				|| (type == LeaveType.HALF && !startDate.equals(endDate))
-				|| (type == LeaveType.ANNUAL && countWeekdays(startDate, endDate) == 0)) {
+				|| (type == LeaveType.ANNUAL && countWeekdays(startDate, endDate) == 0)
+				|| (type == LeaveType.SICK
+						&& ChronoUnit.DAYS.between(startDate, endDate) >= MAX_SICK_LEAVE_CALENDAR_DAYS)) {
 			throw new BusinessException(ErrorCode.INVALID_DATE_RANGE);
 		}
 	}
