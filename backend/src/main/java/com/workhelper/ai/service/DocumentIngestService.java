@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
 
 import javax.sql.DataSource;
 
@@ -76,6 +77,15 @@ public class DocumentIngestService {
 	}
 
 	public DocumentIngestResponse ingest(MultipartFile file, String collection) {
+		return ingestIfCurrent(file, collection, (category, name) -> true);
+	}
+
+	public static final class VersionConflict extends RuntimeException {
+		private static final long serialVersionUID = 1L;
+	}
+
+	public DocumentIngestResponse ingestIfCurrent(MultipartFile file, String collection,
+			BiPredicate<String, String> isCurrent) {
 		String normalizedCollection = validateCollection(collection);
 		String source = validateFileName(file);
 		String extension = StringUtils.getFilenameExtension(source).toLowerCase(Locale.ROOT);
@@ -88,9 +98,13 @@ public class DocumentIngestService {
 		try {
 			vectorTransaction.executeWithoutResult(status -> {
 				documentLock.accept(normalizedCollection + "/" + source);
+				if (!isCurrent.test(normalizedCollection, source)) throw new VersionConflict();
 				vectorStore.delete(sameDocument(normalizedCollection, source));
 				vectorStore.add(chunks);
 			});
+		}
+		catch (VersionConflict e) {
+			throw e;
 		}
 		catch (RuntimeException e) {
 			log.error("문서 적재 실패: collection={}, source={}", normalizedCollection, source, e);

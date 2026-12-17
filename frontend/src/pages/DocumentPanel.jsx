@@ -1,6 +1,6 @@
 import { downloadDraft, printMarkdown } from '../utils/documentExport.js';
 import { useRef, useState } from 'react';
-import { postData } from '../services/http.js';
+import { getData, postData } from '../services/http.js';
 import { getErrorMessage } from '../services/apiError.js';
 import { useAuthStore } from '../store/authStore.js';
 import { ROLE } from '../constants/role.js';
@@ -14,22 +14,40 @@ function Registration() {
   const [busy, setBusy] = useState(false);
   async function upload(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (busy) return;
+    const element = event.currentTarget;
+    const form = new FormData(element);
     const file = form.get('file');
     if (!file.size || file.size > 5 * 1024 * 1024 || !/\.(md|txt|pdf)$/i.test(file.name)) {
       setStatus('5MB 이하의 비어 있지 않은 MD, TXT, PDF 파일을 선택하세요.');
       return;
     }
+    const collection = form.get('collection');
     setBusy(true);
-    setStatus('문서를 등록하고 있습니다…');
+    setStatus('현재 등록 상태 확인 중…');
+    let sent = false;
     try {
-      const data = await postData('/admin/documents', form, {
+      const state = await getData('/admin/documents/revision', { collection, source: file.name });
+      if (!state?.revision) throw new Error('Missing document revision');
+      if (state.revision !== 'none' &&
+          !window.confirm(file.name + ' 문서가 이미 있습니다. 다른 관리자의 변경 여부와 최신본을 확인했나요? 확인을 누르면 교체됩니다.')) {
+        setStatus('교체를 취소했습니다.');
+        return;
+      }
+      form.set('revision', state.revision);
+      setStatus('등록 중…');
+      sent = true;
+      const data = await postData('/admin/documents/checked', form, {
         headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000,
       });
       setStatus(data.source + ' 등록 완료 · ' + data.chunkCount + '개 조각');
     } catch (error) {
-      setStatus(getErrorMessage(error));
+      if (!sent) setStatus('현재 버전을 확인하지 못해 파일을 보내지 않았습니다.');
+      else if (error.status === 409) setStatus('다른 변경이 확인되어 교체를 중단했습니다. 최신본을 확인하세요.');
+      else if ([400, 401, 403, 413].includes(error.status)) setStatus(getErrorMessage(error));
+      else setStatus('등록 결과를 확인할 수 없습니다. 재전송하지 말고 담당자와 현재 문서 상태를 확인하세요.');
     } finally {
+      if (sent) element.elements.namedItem('file').value = '';
       setBusy(false);
     }
   }
