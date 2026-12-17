@@ -126,7 +126,7 @@ src/
 │   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
 │   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조) - 휴가·비품·승인 목록 공용
 │   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
-│   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
+│   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 (병가 일수·기간 겹침 즉시 안내) / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
 │   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 공지 회색 묶음·핀 / 최근 공지 구분선, 고른 공지 강조, '1 / 2 페이지') / notice/NoticeDetail.jsx: 공지 상세(관리자 수정·삭제) / notice/NoticeForm.jsx: 작성·수정 폼(관리자)
 │   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대). 승인 관리: 이름 + 3명 이상 쉬는 날 강조 / 휴가 신청: 내 일정 + 고른 기간 미리보기
@@ -180,6 +180,7 @@ src/
 │   ├── leaveCalendar.js           # ✅ 휴가 캘린더 계산 (주 만들기, 막대 배치, 날짜별 인원)
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
+│   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침)
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
