@@ -1,4 +1,5 @@
 import { useAuthStore } from '../../../store/authStore.js';
+import { usePendingCounts } from '../../../store/pendingCountStore.js';
 import { ADMIN_MENUS, MAIN_MENUS } from '../../../constants/menus.js';
 import { ROLE } from '../../../constants/role.js';
 import { cn } from '../../../utils/cn.js';
@@ -15,6 +16,7 @@ import UserMenu from '../../molecules/UserMenu.jsx';
  */
 export default function Sidebar({ open, onNavigate }) {
   const isAdmin = useAuthStore((s) => s.employee?.role === ROLE.ADMIN);
+  const counts = usePendingCounts();
 
   return (
     <aside
@@ -29,7 +31,7 @@ export default function Sidebar({ open, onNavigate }) {
 
       <nav aria-label="주 메뉴" className="flex flex-col gap-0.5">
         {MAIN_MENUS.map((m) => (
-          <NavItem key={m.to} {...m} onClick={onNavigate}>{m.label}</NavItem>
+          <NavItem key={m.to} {...m} count={counts[m.to]} onClick={onNavigate}>{m.label}</NavItem>
         ))}
       </nav>
 
@@ -37,7 +39,7 @@ export default function Sidebar({ open, onNavigate }) {
         <div className="mt-3 flex flex-col gap-0.5 border-t border-border pt-3">
           <span className="px-3 pb-1.5 text-caption font-semibold text-fg-muted">관리자</span>
           {ADMIN_MENUS.map((m) => (
-            <NavItem key={m.to} {...m} onClick={onNavigate}>{m.label}</NavItem>
+            <NavItem key={m.to} {...m} count={counts[m.to]} onClick={onNavigate}>{m.label}</NavItem>
           ))}
         </div>
       )}

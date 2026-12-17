@@ -151,9 +151,11 @@ src/
 │   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
 │   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 상세 · 취소 · 잔여 휴가
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
-│   └── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
+│   ├── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
+│   └── adminRequestService.js     # ✅ 관리자 승인용 휴가·비품 신청 목록 (기본 PENDING)
 ├── store/
-│   └── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
+│   ├── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
+│   └── pendingCountStore.js       # ✅ 메뉴 옆 승인 대기 건수 (화면 이동·신청·취소 뒤 refreshPendingCounts)
 ├── hooks/                         # 공통 커스텀 Hook (화면 없는 로직 재사용)
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류

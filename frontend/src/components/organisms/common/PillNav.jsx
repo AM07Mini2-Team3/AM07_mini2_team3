@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore.js';
+import { usePendingCounts } from '../../../store/pendingCountStore.js';
 import { ADMIN_MENUS, MAIN_MENUS } from '../../../constants/menus.js';
 import { ROLE } from '../../../constants/role.js';
 import { ROUTES } from '../../../constants/routes.js';
@@ -7,9 +8,10 @@ import Logo from '../../atoms/Logo.jsx';
 import NavItem from '../../molecules/NavItem.jsx';
 import UserMenu from '../../molecules/UserMenu.jsx';
 
-/** 13번 시안: 화면 왼쪽 가운데에 떠 있는 세로 알약 메뉴 (768px 이상) */
+/** 화면 왼쪽 가운데에 떠 있는 세로 알약 메뉴 (768px 이상). 승인 대기 건수는 아이콘 모서리 숫자로 표시 */
 export default function PillNav() {
   const isAdmin = useAuthStore((s) => s.employee?.role === ROLE.ADMIN);
+  const counts = usePendingCounts();
 
   return (
     <nav
@@ -20,13 +22,13 @@ export default function PillNav() {
         <Logo compact />
       </Link>
       {MAIN_MENUS.map((m) => (
-        <NavItem key={m.to} {...m} variant="icon">{m.label}</NavItem>
+        <NavItem key={m.to} {...m} variant="icon" count={counts[m.to]}>{m.label}</NavItem>
       ))}
       {isAdmin && (
         <>
           <span aria-hidden="true" className="my-1 h-px w-7 bg-divider" />
           {ADMIN_MENUS.map((m) => (
-            <NavItem key={m.to} {...m} variant="icon">{m.label}</NavItem>
+            <NavItem key={m.to} {...m} variant="icon" count={counts[m.to]}>{m.label}</NavItem>
           ))}
         </>
       )}
