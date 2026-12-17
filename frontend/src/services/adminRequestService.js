@@ -6,14 +6,14 @@ import client, { callApi } from './client.js';
  * 승인·반려는 PENDING만 가능하고, 이미 처리된 신청이면 409(INVALID_STATUS)
  */
 
-/** @param {{ status?: string, page?: number, size?: number }} [query] size는 1~50 */
-export function getAdminLeaveRequests({ status = 'PENDING', page = 0, size = 10 } = {}) {
-  return callApi(client.get('/admin/leaves', { params: { status, page, size } }));
+/** @param {{ status?: string, page?: number, size?: number, sort?: string }} [query] */
+export function getAdminLeaveRequests({ status = 'PENDING', page = 0, size = 10, sort = 'createdAt,desc' } = {}) {
+  return callApi(client.get('/admin/leaves', { params: { status, page, size, sort } }));
 }
 
-/** @param {{ status?: string, page?: number, size?: number }} [query] size는 1~50 */
-export function getAdminSupplyRequests({ status = 'PENDING', page = 0, size = 10 } = {}) {
-  return callApi(client.get('/admin/supplies', { params: { status, page, size } }));
+/** @param {{ status?: string, page?: number, size?: number, sort?: string }} [query] */
+export function getAdminSupplyRequests({ status = 'PENDING', page = 0, size = 10, sort = 'createdAt,desc' } = {}) {
+  return callApi(client.get('/admin/supplies', { params: { status, page, size, sort } }));
 }
 
 const PAGE_SIZE_MAX = 50; // 백엔드 목록 size 최대값

@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,8 +42,9 @@ public class AdminController {
 	public ApiResponse<PageResponse<LeaveResponse>> getLeaveRequests(
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
-			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
-		return ApiResponse.success(adminRequestService.getLeaveRequests(status, page, size));
+			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+			@SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Sort sort) {
+		return ApiResponse.success(adminRequestService.getLeaveRequests(status, page, size, sort));
 	}
 
 	/** 대기 중인 휴가 신청을 승인하고 직원의 사용 휴가를 반영합니다. */
@@ -63,8 +66,9 @@ public class AdminController {
 	public ApiResponse<PageResponse<SupplyResponse>> getSupplyRequests(
 			@RequestParam(defaultValue = "PENDING") RequestStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
-			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
-		return ApiResponse.success(adminRequestService.getSupplyRequests(status, page, size));
+			@RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+			@SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Sort sort) {
+		return ApiResponse.success(adminRequestService.getSupplyRequests(status, page, size, sort));
 	}
 
 	/** 대기 중인 비품 신청을 승인합니다. */

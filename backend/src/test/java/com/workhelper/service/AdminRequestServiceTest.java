@@ -23,6 +23,7 @@ import org.springframework.data.domain.Sort;
 
 import com.workhelper.dto.LeaveResponse;
 import com.workhelper.dto.SupplyResponse;
+import com.workhelper.entity.Department;
 import com.workhelper.entity.Employee;
 import com.workhelper.entity.LeaveRequest;
 import com.workhelper.entity.LeaveType;
@@ -109,23 +110,30 @@ class AdminRequestServiceTest {
 	}
 
 	@Test
-	void includesApplicantNameInAdminRequestLists() {
+	void returnsApplicantDetailsAndAppliesRequestedSortToAdminLists() {
 		Employee employee = employee();
 		when(employee.getName()).thenReturn("테스트 직원");
+		Department department = mock(Department.class);
+		when(department.getName()).thenReturn("개발팀");
+		when(employee.getDepartment()).thenReturn(department);
 		LeaveRequest leaveRequest = leaveRequest(employee);
 		SupplyRequest supplyRequest = new SupplyRequest(employee, "모니터", 1, null);
-		PageRequest pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
+		Sort sort = Sort.by(Sort.Direction.ASC, "createdAt");
+		PageRequest pageable = PageRequest.of(0, 10, sort);
 		when(leaveRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, pageable))
 				.thenReturn(new PageImpl<>(List.of(leaveRequest)));
 		when(supplyRequestRepository.findAllByStatusWithEmployee(RequestStatus.PENDING, pageable))
 				.thenReturn(new PageImpl<>(List.of(supplyRequest)));
 
-		assertEquals("테스트 직원",
-				adminRequestService.getLeaveRequests(RequestStatus.PENDING, 0, 10).content().get(0)
-						.employeeName());
-		assertEquals("테스트 직원",
-				adminRequestService.getSupplyRequests(RequestStatus.PENDING, 0, 10).content().get(0)
-						.employeeName());
+		LeaveResponse leaveResponse = adminRequestService.getLeaveRequests(
+				RequestStatus.PENDING, 0, 10, sort).content().get(0);
+		SupplyResponse supplyResponse = adminRequestService.getSupplyRequests(
+				RequestStatus.PENDING, 0, 10, sort).content().get(0);
+
+		assertEquals("테스트 직원", leaveResponse.employeeName());
+		assertEquals("개발팀", leaveResponse.departmentName());
+		assertEquals("테스트 직원", supplyResponse.employeeName());
+		assertEquals("개발팀", supplyResponse.departmentName());
 	}
 
 	private Employee employee() {

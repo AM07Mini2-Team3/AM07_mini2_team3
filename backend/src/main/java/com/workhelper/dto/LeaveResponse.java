@@ -19,7 +19,8 @@ public record LeaveResponse(
 		RequestStatus status,
 		String rejectReason,
 		LocalDateTime createdAt,
-		String employeeName) {
+		String employeeName,
+		String departmentName) {
 
 	public static LeaveResponse from(LeaveRequest request) {
 		return new LeaveResponse(
@@ -32,6 +33,7 @@ public record LeaveResponse(
 				request.getStatus(),
 				request.getRejectReason(),
 				request.getCreatedAt(),
+				null,
 				null);
 	}
 
@@ -46,6 +48,7 @@ public record LeaveResponse(
 				request.getStatus(),
 				request.getRejectReason(),
 				request.getCreatedAt(),
-				request.getEmployee().getName());
+				request.getEmployee().getName(),
+				request.getEmployee().getDepartment().getName());
 	}
 }

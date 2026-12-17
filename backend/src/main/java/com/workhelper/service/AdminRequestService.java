@@ -36,16 +36,14 @@ public class AdminRequestService {
 		this.supplyRequestRepository = supplyRequestRepository;
 	}
 
-	public PageResponse<LeaveResponse> getLeaveRequests(RequestStatus status, int page, int size) {
-		PageRequest pageable = PageRequest.of(
-				page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+	public PageResponse<LeaveResponse> getLeaveRequests(RequestStatus status, int page, int size, Sort sort) {
+		PageRequest pageable = PageRequest.of(page, size, sort);
 		Page<LeaveRequest> requests = leaveRequestRepository.findAllByStatusWithEmployee(status, pageable);
 		return PageResponse.from(requests, LeaveResponse::fromAdminList);
 	}
 
-	public PageResponse<SupplyResponse> getSupplyRequests(RequestStatus status, int page, int size) {
-		PageRequest pageable = PageRequest.of(
-				page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+	public PageResponse<SupplyResponse> getSupplyRequests(RequestStatus status, int page, int size, Sort sort) {
+		PageRequest pageable = PageRequest.of(page, size, sort);
 		Page<SupplyRequest> requests = supplyRequestRepository.findAllByStatusWithEmployee(status, pageable);
 		return PageResponse.from(requests, SupplyResponse::fromAdminList);
 	}
