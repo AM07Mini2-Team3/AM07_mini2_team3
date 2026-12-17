@@ -114,6 +114,7 @@ src/
 │   │   ├── NewRequestMenu.jsx     # ✅ 헤더 '새 신청 ▾' (휴가·비품 신청으로 이동)
 │   │   ├── ConfirmDialog.jsx      # ✅ 확인 창 (<dialog> 모달, Esc로 닫기, 처리 중 닫기 막음)
 │   │   ├── ExpandableText.jsx     # ✅ 긴 글 2줄로 자르고 넘칠 때만 펼치기·접기
+│   │   ├── SplashScreen.jsx       # ✅ 첫 로딩 화면 (로고 + 진행 막대, index.html 로딩 화면과 같은 모양)
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
@@ -151,7 +152,7 @@ src/
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
 │   └── ChatPage.jsx
 ├── routes/
-│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
+│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
 │   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
@@ -360,6 +361,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `useSortedList` | hooks | | | | | | | O |
 | `LeaveCalendar` | organisms | | | O | | | | O |
 | `useCalendarMonth` | hooks | | | O | | | | O |
+| `SplashScreen` | molecules | | O | O | O | O | O | O |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.
 > props를 바꾸거나 지울 때는 기존 사용처가 깨지지 않게 **추가하는 방식**을 우선합니다.
@@ -384,7 +386,8 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `vite.config.js` | `@tailwindcss/vite` 플러그인 (별도 `tailwind.config.js` 없음, v4 방식) |
 | `src/styles/global.css` | `@import 'tailwindcss'` + `@theme` 디자인 값 + 기본 스타일(`@layer base`) |
 | `src/utils/cn.js` | 클래스 합치기. 우리 `@theme` 이름을 `tailwind-merge`에 등록해 둠 |
-| `index.html` | 글꼴(IBM Plex Sans KR) 불러오기 |
+| `index.html` | 글꼴(IBM Plex Sans KR) 불러오기, 사이트 설명(`meta description`), JS를 받는 동안 보이는 첫 로딩 화면(값 직접 지정, `SplashScreen`과 같은 모양 유지) |
+| `public/favicon.svg` | 브라우저 탭 아이콘. `Logo` 마크와 같은 모양·색(#5b4bd6) |
 
 ### 4.2 디자인 값 → 클래스 이름
 
