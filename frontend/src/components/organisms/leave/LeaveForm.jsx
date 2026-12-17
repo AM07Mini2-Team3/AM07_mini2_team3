@@ -6,6 +6,7 @@ import {
   getLeaveFormErrors,
   getLeavePeriodIssue,
   LEAVE_REASON_MAX,
+  leavePeriodField,
   leaveDays,
   SICK_LEAVE_MAX_DAYS,
   todayIso,
@@ -25,7 +26,6 @@ const TYPE_OPTIONS = [
 ];
 
 const EMPTY = { type: 'ANNUAL', startDate: '', endDate: '', reason: '' };
-const NO_LEAVES = [];
 
 /**
  * 휴가 신청 폼. 입력 검증 후 onSubmit을 호출하고, 결과로 오류 또는 완료 안내를 표시합니다. (API 호출은 페이지가 함)
@@ -35,10 +35,12 @@ const NO_LEAVES = [];
  * @param {number | null} [props.remaining] 잔여 휴가 일수 (불러오지 못했으면 null → 제출 전 잔여 확인 생략, 서버가 확인)
  * @param {(body: { type: string, startDate: string, endDate: string, reason: string }) => Promise<import('../../../types.js').ApiResult>} props.onSubmit
  * @param {(period: { startDate: string, endDate: string }) => void} [props.onPeriodChange] 시작일·종료일이 바뀔 때 (캘린더 미리보기용)
- * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [props.existingLeaves]
- *   내 대기·승인 휴가. 고른 기간과 겹치면 바로 안내하고 신청을 막음 (못 불러왔으면 빈 배열 → 서버가 확인)
+ * @param {{ type: string, status: string, startDate: string, endDate: string }[] | null} [props.existingLeaves]
+ *   내 대기·승인 휴가. 고른 기간과 겹치면 바로 안내하고 신청을 막음.
+ *   null이면 지금 목록을 믿을 수 없음(불러오는 중·실패) → 겹침 검사를 하지 않음 (취소한 휴가로 잘못 막지 않게)
+ * @param {boolean} [props.checkingLeaves] 휴가 목록을 다시 불러오는 중 → 그동안 신청 버튼을 잠시 막음 (방금 낸 신청과 중복 방지)
  */
-export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, existingLeaves = NO_LEAVES }) {
+export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, existingLeaves = null, checkingLeaves = false }) {
   const [values, setValues] = useState(EMPTY);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
@@ -50,11 +52,13 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, 
 
   const half = values.type === 'HALF';
   const sick = values.type === 'SICK';
-  const errors = getLeaveFormErrors(values, remaining, existingLeaves);
-  const days = leaveDays(values);
-  // 병가 일수 초과·기간 겹침은 제출 전이라도 날짜를 다 고르면 바로 알려 줌
+  // 병가 일수 초과·기간 겹침은 제출 전이라도 날짜를 다 고르면 바로 알려 줌 (반차는 시작일 칸, 그 외 종료일 칸)
   const periodIssue = getLeavePeriodIssue(values, existingLeaves);
-  const fieldError = (name) => (submitted && errors[name]) || serverErrors[name] || (name === 'endDate' && periodIssue) || undefined;
+  const periodField = leavePeriodField(values.type);
+  const errors = getLeaveFormErrors(values, remaining, periodIssue);
+  const days = leaveDays(values);
+  const fieldError = (name) => (submitted && errors[name]) || serverErrors[name] || (name === periodField && periodIssue) || undefined;
+  const overlapUnchecked = existingLeaves == null && !checkingLeaves && Boolean(values.startDate && values.endDate);
 
   function changeValues(next) {
     setValues(next);
@@ -138,6 +142,9 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, 
             disabled={pending || half}
           />
         </FormField>
+        {overlapUnchecked && (
+          <p className="text-caption text-fg-muted sm:col-span-2">휴가 일정을 불러오지 못해 이미 신청한 휴가와 겹치는지는 확인하지 못했어요.</p>
+        )}
       </div>
 
       <FormField label="사유" hint={`${values.reason.length}/${LEAVE_REASON_MAX}자 · 선택`} error={fieldError('reason')}>
@@ -152,8 +159,8 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, 
         </dd>
       </dl>
 
-      <Button type="submit" block loading={pending}>
-        {pending ? '신청 중…' : '휴가 신청'}
+      <Button type="submit" block loading={pending} disabled={checkingLeaves}>
+        {pending ? '신청 중…' : checkingLeaves ? '휴가 일정 확인 중…' : '휴가 신청'}
       </Button>
     </form>
   );

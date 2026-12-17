@@ -1,6 +1,7 @@
 /**
- * 휴가 신청 입력 검증과 일수 계산 (백엔드 LeaveService 규칙과 같게)
- * 서버도 같은 규칙으로 다시 검사하므로, 여기서는 제출 전에 빨리 알려 주는 용도입니다.
+ * 휴가 신청 입력 검증과 일수 계산
+ * 날짜·반차·주말 연차·잔여·병가 일수는 백엔드 LeaveService와 같은 규칙이고 서버가 다시 검사합니다.
+ * 기존 휴가와의 기간 겹침은 아직 서버 검사가 없어(백엔드 작업 예정) 화면에서만 확인합니다.
  */
 
 import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
@@ -61,22 +62,27 @@ export function findOverlappingLeave({ startDate, endDate }, existing) {
   return existing.find((leave) => leave.startDate <= endDate && leave.endDate >= startDate) ?? null;
 }
 
+/** 기간 문제를 붙일 칸: 반차는 종료일이 잠겨 있어 시작일, 그 외는 종료일 */
+export const leavePeriodField = (type) => (type === 'HALF' ? 'startDate' : 'endDate');
+
 /**
  * 날짜를 다 고르는 즉시 보여 줄 기간 문제 (병가 최대 일수, 기존 휴가와 겹침). 없으면 ''
- * 제출 전 검사(getLeaveFormErrors)에도 같은 결과가 들어갑니다.
+ * 폼은 이 값을 한 번 계산해 바로 표시하고, getLeaveFormErrors에도 넘겨 제출을 막습니다.
  *
  * @param {{ type: string, startDate: string, endDate: string }} values
- * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [existing] 내 대기·승인 휴가
+ * @param {{ type: string, status: string, startDate: string, endDate: string }[] | null} [existing]
+ *   내 대기·승인 휴가. null이면 아직 모름(불러오는 중·실패) → 겹침 검사 생략
  */
-export function getLeavePeriodIssue({ type, startDate, endDate }, existing = []) {
+export function getLeavePeriodIssue({ type, startDate, endDate }, existing = null) {
   if (!startDate || !endDate || endDate < startDate) return '';
   if (type === 'SICK' && dayNumber(endDate) - dayNumber(startDate) + 1 > SICK_LEAVE_MAX_DAYS) {
     return `병가는 한 번에 최대 ${SICK_LEAVE_MAX_DAYS}일까지 신청할 수 있어요.`;
   }
-  const overlap = findOverlappingLeave({ startDate, endDate }, existing);
+  const overlap = existing ? findOverlappingLeave({ startDate, endDate }, existing) : null;
   if (overlap) {
-    const label = `${formatPeriod(overlap.startDate, overlap.endDate)} ${LEAVE_TYPE_LABEL[overlap.type] ?? ''}`.trim();
-    return `이미 신청한 휴가(${label}, ${REQUEST_STATUS_LABEL[overlap.status] ?? overlap.status})와 기간이 겹쳐요.`;
+    const label = [formatPeriod(overlap.startDate, overlap.endDate), LEAVE_TYPE_LABEL[overlap.type]].filter(Boolean).join(' ');
+    const status = REQUEST_STATUS_LABEL[overlap.status];
+    return `이미 신청한 휴가(${status ? `${label}, ${status}` : label})와 기간이 겹쳐요.`;
   }
   return '';
 }
@@ -84,10 +90,10 @@ export function getLeavePeriodIssue({ type, startDate, endDate }, existing = [])
 /**
  * @param {{ type: string, startDate: string, endDate: string, reason: string }} values
  * @param {number | null} [remaining] 잔여 휴가 (모르면 검사 생략, 서버가 다시 확인)
- * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [existing] 내 대기·승인 휴가 (겹침 검사)
+ * @param {string} [periodIssue] getLeavePeriodIssue 결과 (병가 일수·겹침). 있으면 leavePeriodField 칸 오류로 넣음
  * @returns {Record<string, string>} 칸 이름 → 오류 문구
  */
-export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaining = null, existing = []) {
+export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaining = null, periodIssue = '') {
   const errors = {};
   if (!type) errors.type = '휴가 유형을 선택해 주세요.';
   if (!startDate) errors.startDate = '시작일을 선택해 주세요.';
@@ -97,9 +103,8 @@ export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaini
   if (reason.length > LEAVE_REASON_MAX) errors.reason = `사유는 ${LEAVE_REASON_MAX}자 이하로 입력해 주세요.`;
   if (Object.keys(errors).length) return errors;
 
-  const periodIssue = getLeavePeriodIssue({ type, startDate, endDate }, existing);
   if (periodIssue) {
-    errors.endDate = periodIssue;
+    errors[leavePeriodField(type)] = periodIssue;
   } else if (type === 'ANNUAL' && countWeekdays(startDate, endDate) === 0) {
     errors.endDate = '주말만 포함된 기간은 연차로 신청할 수 없습니다.';
   } else if (remaining != null && leaveDays({ type, startDate, endDate }) > remaining) {
