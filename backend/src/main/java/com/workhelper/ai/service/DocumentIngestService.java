@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
 
 import javax.sql.DataSource;
 
@@ -76,8 +77,21 @@ public class DocumentIngestService {
 	}
 
 	public DocumentIngestResponse ingest(MultipartFile file, String collection) {
-		String normalizedCollection = validateCollection(collection);
-		String source = validateFileName(file);
+		return ingestIfCurrent(file, collection, (category, name) -> true);
+	}
+
+	public static final class VersionConflict extends RuntimeException {
+		private static final long serialVersionUID = 1L;
+	}
+
+	public DocumentIngestResponse ingestIfCurrent(MultipartFile file, String collection,
+			BiPredicate<String, String> isCurrent) {
+		if (file == null || file.isEmpty() || file.getSize() > MAX_FILE_SIZE) {
+			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
+		}
+		DocumentKey key = normalizeKey(collection, file.getOriginalFilename());
+		String normalizedCollection = key.collection();
+		String source = key.source();
 		String extension = StringUtils.getFilenameExtension(source).toLowerCase(Locale.ROOT);
 
 		List<Document> chunks = toChunks(read(file, source, extension), source, normalizedCollection);
@@ -88,9 +102,13 @@ public class DocumentIngestService {
 		try {
 			vectorTransaction.executeWithoutResult(status -> {
 				documentLock.accept(normalizedCollection + "/" + source);
+				if (!isCurrent.test(normalizedCollection, source)) throw new VersionConflict();
 				vectorStore.delete(sameDocument(normalizedCollection, source));
 				vectorStore.add(chunks);
 			});
+		}
+		catch (VersionConflict e) {
+			throw e;
 		}
 		catch (RuntimeException e) {
 			log.error("문서 적재 실패: collection={}, source={}", normalizedCollection, source, e);
@@ -101,22 +119,19 @@ public class DocumentIngestService {
 		return new DocumentIngestResponse(source, normalizedCollection, chunks.size());
 	}
 
-	private String validateCollection(String collection) {
-		String value = (collection == null) ? "" : collection.trim().toLowerCase(Locale.ROOT);
-		if (!COLLECTIONS.contains(value)) {
-			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
-		}
-		return value;
-	}
+	public record DocumentKey(String collection, String source) {}
 
-	private String validateFileName(MultipartFile file) {
-		if (file == null || file.isEmpty() || file.getSize() > MAX_FILE_SIZE) {
+	// 조회, 잠금, 저장에서 같은 분류와 파일명을 사용한다.
+	public DocumentKey normalizeKey(String collection, String source) {
+		String value = collection == null ? "" : collection.trim().toLowerCase(Locale.ROOT);
+		if (!COLLECTIONS.contains(value) || !StringUtils.hasText(source)) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
-		
-		String name = Normalizer.normalize(
-				StringUtils.getFilename(StringUtils.cleanPath(String.valueOf(file.getOriginalFilename()))),
-				Normalizer.Form.NFC);
+		String filename = StringUtils.getFilename(StringUtils.cleanPath(source));
+		if (!StringUtils.hasText(filename)) {
+			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
+		}
+		String name = Normalizer.normalize(filename.trim(), Normalizer.Form.NFC);
 		String extension = StringUtils.getFilenameExtension(name);
 		if (!StringUtils.hasText(name) || name.contains("'") || name.contains("\"") || extension == null) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
@@ -125,7 +140,7 @@ public class DocumentIngestService {
 		if (!TEXT_EXTENSIONS.contains(lower) && !PDF_EXTENSION.equals(lower)) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
-		return name.trim();
+		return new DocumentKey(value, name);
 	}
 
 	private List<Document> read(MultipartFile file, String source, String extension) {
