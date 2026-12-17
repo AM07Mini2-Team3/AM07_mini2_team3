@@ -26,17 +26,21 @@ export default function NoticePage() {
   const list = usePagedList(getNoticePage);
   const message = location.state?.message ?? '';
 
-  // 방금 삭제한 공지는 목록을 다시 받기 전까지도 오른쪽에 고르지 않음 (없는 공지 안내가 잠깐 뜨지 않게)
-  const [deletedId, setDeletedId] = useState(null);
-  const firstId = list.items.find((notice) => notice.id !== deletedId)?.id ?? null;
-  const selectedId = noticeId ? Number(noticeId) : firstId;
+  // 삭제한 공지는 목록을 다시 받기 전에도 목록·상세 어디서도 고르지 않음 (없는 공지 안내가 잠깐 뜨지 않게)
+  const [deletedIds, setDeletedIds] = useState(() => new Set());
+  const items = list.items.filter((notice) => !deletedIds.has(notice.id));
+  const requestedId = noticeId ? Number(noticeId) : null;
+  const selectedId = requestedId != null && !deletedIds.has(requestedId) ? requestedId : (items[0]?.id ?? null);
   const hasDetail = selectedId != null;
   const writeButton = admin && <Button onClick={() => navigate(ROUTES.NOTICE_NEW)}>공지 작성</Button>;
 
-  function handleDeleted(notice) {
-    setDeletedId(notice.id);
+  function handleDeleted(notice, { stillShown }) {
+    setDeletedIds((previous) => new Set(previous).add(notice.id));
     list.reload();
-    navigate(ROUTES.NOTICES, { replace: true, state: { message: `'${notice.title}' 공지를 삭제했어요.` } });
+    // 응답을 기다리는 사이 다른 공지를 골랐으면 그 화면은 그대로 둠
+    if (stillShown) {
+      navigate(ROUTES.NOTICES, { replace: true, state: { message: `'${notice.title}' 공지를 삭제했어요.` } });
+    }
   }
 
   return (
@@ -50,7 +54,7 @@ export default function NoticePage() {
       <div className={cn('grid items-start gap-5', hasDetail && 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}>
         <Card aria-label="공지 목록" className={cn('gap-3', noticeId && 'hidden lg:flex')}>
           <NoticeList
-            items={list.items}
+            items={items}
             totalElements={list.totalElements}
             selectedId={selectedId}
             loading={list.loading}
