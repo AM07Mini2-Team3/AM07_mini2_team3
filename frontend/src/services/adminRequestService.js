@@ -1,4 +1,6 @@
+import { REQUEST_STATUS } from '../constants/requestStatus.js';
 import client, { callApi } from './client.js';
+import { readAllPages, readAllPagesByStatuses } from './readAllPages.js';
 
 /*
  * 관리자 승인 API (관리자만, 아니면 403)
@@ -16,66 +18,24 @@ export function getAdminSupplyRequests({ status = 'PENDING', page = 0, size = 10
   return callApi(client.get('/admin/supplies', { params: { status, page, size, sort } }));
 }
 
-const PAGE_SIZE_MAX = 50; // 백엔드 목록 size 최대값
-const PAGE_LIMIT = 20; // 전체 조회 안전장치 (최대 1000건)
-const READ_ATTEMPTS = 3;
-
-/** 한 상태의 신청을 페이지 끝까지 한 번 읽음. 읽는 동안 전체 건수가 바뀌었으면 changed */
-async function readPages(getPage, status) {
-  const byId = new Map(); // 앞 페이지 항목이 밀려 다음 페이지에 또 나오면 하나만 남김
-  let firstTotal = null;
-  let changed = false;
-  for (let page = 0; page < PAGE_LIMIT; page += 1) {
-    const result = await getPage({ status, page, size: PAGE_SIZE_MAX });
-    if (!result.ok) return result;
-    const total = result.data?.totalElements ?? 0;
-    if (firstTotal == null) firstTotal = total;
-    else if (total !== firstTotal) changed = true;
-    for (const item of result.data?.content ?? []) byId.set(item.id, item);
-    if (page + 1 >= (result.data?.totalPages ?? 0)) break;
-  }
-  return { ok: true, data: [...byId.values()], changed };
-}
-
-/**
- * 한 상태의 신청을 페이지 끝까지 받아 배열로 합칩니다.
- * 관리자 목록 API는 신청일 최신순 고정이라, 다른 순서로 보거나 캘린더에 그릴 때 전체를 받아 화면에서 정렬합니다.
- * 페이지를 넘기는 사이 다른 관리자가 처리하면 목록이 당겨져 한 건을 건너뛸 수 있어, 전체 건수가 바뀌면 처음부터 다시 읽습니다.
- * (완전히 막으려면 서버가 한 번에 주거나 커서 방식이어야 함. 여러 번 바뀌면 마지막으로 읽은 목록을 씀)
- * @returns {Promise<import('../types.js').ApiResult>} 성공 data는 신청 배열
+/*
+ * 승인 화면은 전체를 받아 화면에서 정렬합니다. '휴가일 가까운순'(진행 중 → 다가올 순 → 지난 순)은 서버 sort 한 줄로 표현할 수 없고,
+ * 캘린더와 같은 날 휴가 인원 계산에도 전체가 필요하기 때문입니다. 서버 sort는 한 페이지씩 받는 화면에서 씁니다.
  */
-async function getAll(getPage, status) {
-  let result;
-  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
-    result = await readPages(getPage, status);
-    if (!result.ok || !result.changed) break;
-  }
-  return result.ok ? { ok: true, data: result.data } : result;
-}
 
 /** 한 상태의 휴가 신청 전체 @param {string} status */
 export function getAllAdminLeaveRequests(status) {
-  return getAll(getAdminLeaveRequests, status);
+  return readAllPages(getAdminLeaveRequests, status);
 }
 
 /** 한 상태의 비품 신청 전체 @param {string} status */
 export function getAllAdminSupplyRequests(status) {
-  return getAll(getAdminSupplyRequests, status);
+  return readAllPages(getAdminSupplyRequests, status);
 }
 
-/**
- * 캘린더용: 승인 대기 + 승인 휴가 전체
- * 대기 → 승인 순서로 차례로 받습니다. 그 사이 승인된 신청은 뒤에 받는 승인 목록에 들어 있어 빠지지 않고,
- * 두 목록에 모두 나오면 id로 하나만 남깁니다(나중에 받은 승인 쪽). 동시에 받으면 그 사이 승인된 신청이 양쪽에서 빠질 수 있습니다.
- * @returns {Promise<import('../types.js').ApiResult>} 성공 data는 휴가 배열
- */
-export async function getAdminCalendarLeaves() {
-  const pending = await getAllAdminLeaveRequests('PENDING');
-  if (!pending.ok) return pending;
-  const approved = await getAllAdminLeaveRequests('APPROVED');
-  if (!approved.ok) return approved;
-  const byId = new Map([...pending.data, ...approved.data].map((leave) => [leave.id, leave]));
-  return { ok: true, data: [...byId.values()] };
+/** 캘린더용: 승인 대기 + 승인 휴가 전체 (대기 → 승인 순서, 겹치면 승인 쪽) */
+export function getAdminCalendarLeaves() {
+  return readAllPagesByStatuses(getAdminLeaveRequests, [REQUEST_STATUS.PENDING, REQUEST_STATUS.APPROVED]);
 }
 
 /** 휴가 승인 (서버가 직원의 사용 휴가를 함께 반영) @param {number} id */
