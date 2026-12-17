@@ -6,6 +6,7 @@ import SupplyForm from '../components/organisms/supply/SupplyForm.jsx';
 import SupplyList from '../components/organisms/supply/SupplyList.jsx';
 import { usePagedList } from '../hooks/usePagedList.js';
 import { cancelSupplyRequest, getMySupplyRequests, requestSupply } from '../services/supplyRequestService.js';
+import { refreshPendingCounts } from '../store/pendingCountStore.js';
 
 /* 비품 신청 (/supplies): 신청 폼 + 내 신청 목록. 구성은 휴가 신청 화면과 같습니다. */
 export default function SupplyPage() {
@@ -18,6 +19,7 @@ export default function SupplyPage() {
     if (result.ok) {
       setNotice({ message: '', tone: 'info' });
       list.resetToFirst();
+      refreshPendingCounts();
     }
     return result;
   }
@@ -31,6 +33,7 @@ export default function SupplyPage() {
     setCancelingId(null);
     setNotice(result.ok ? { message: `${label} 신청을 취소했어요.`, tone: 'info' } : { message: result.message, tone: 'error' });
     list.reload(); // 실패(이미 처리됨 등)해도 최신 상태로 맞춤
+    refreshPendingCounts();
   }
 
   return (

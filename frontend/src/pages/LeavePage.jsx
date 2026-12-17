@@ -7,6 +7,7 @@ import LeaveList from '../components/organisms/leave/LeaveList.jsx';
 import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
 import { usePagedList } from '../hooks/usePagedList.js';
 import { cancelLeaveRequest, getLeaveBalance, getMyLeaveRequests, requestLeave } from '../services/leaveRequestService.js';
+import { refreshPendingCounts } from '../store/pendingCountStore.js';
 import { formatPeriod } from '../utils/dateFormat.js';
 
 /*
@@ -34,6 +35,7 @@ export default function LeavePage() {
     if (result.ok) {
       setNotice({ message: '', tone: 'info' });
       list.resetToFirst();
+      refreshPendingCounts();
     }
     return result;
   }
@@ -47,6 +49,7 @@ export default function LeavePage() {
     setCancelingId(null);
     setNotice(result.ok ? { message: `${label} 신청을 취소했어요.`, tone: 'info' } : { message: result.message, tone: 'error' });
     list.reload(); // 실패(이미 처리됨 등)해도 최신 상태로 맞춤
+    refreshPendingCounts();
   }
 
   return (

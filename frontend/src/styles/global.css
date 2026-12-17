@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* short: 세로가 낮은 화면 (가로로 눕힌 휴대폰 등). 떠 있는 메뉴가 화면을 넘으면 메뉴 안에서 스크롤 */
+@custom-variant short {
+  @media (max-height: 500px) {
+    @slot;
+  }
+}
+
 /*
  * WorkHelper 디자인 기초 값 (디자인 시안 "공통 컴포넌트" 보드와 1:1)
  *
@@ -71,8 +78,10 @@
   --radius-button-sm: 10px;
   --radius-tag: 6px;
 
-  /* 그림자: shadow-fab (화면 오른쪽 아래 AI 도우미 바로가기 버튼) */
+  /* 그림자: shadow-fab (모바일 오른쪽 아래 메뉴 버튼, FabNav) */
   --shadow-fab: 0 8px 24px -6px rgb(91 75 214 / 0.45);
+  /* shadow-float: 화면 위에 떠 있는 알약 메뉴(PillNav) */
+  --shadow-float: 0 10px 30px -8px rgb(67 52 184 / 0.16);
 }
 
 @layer base {

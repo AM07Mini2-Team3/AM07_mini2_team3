@@ -1,15 +1,19 @@
 import {
   ArrowRight,
   Calendar,
+  ChevronDown,
+  ChevronRight,
   CircleCheck,
   ClipboardList,
   Clock,
   Database,
   FileText,
   House,
+  LogOut,
   Megaphone,
   Menu,
   Monitor,
+  Plus,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -29,6 +33,10 @@ const ICONS = {
   send: ArrowRight,
   menu: Menu,
   close: X,
+  plus: Plus,
+  logout: LogOut,
+  chevronDown: ChevronDown,
+  chevronRight: ChevronRight,
 };
 
 /**
