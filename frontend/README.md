@@ -109,11 +109,15 @@ src/
 │   │   ├── FilterChips.jsx        # 목록 상태 필터 (개수 표시)
 │   │   ├── Pagination.jsx
 │   │   ├── QuantityInput.jsx      # ✅ 수량 입력 (− 숫자 + , 최소·최대 안에서만)
-│   │   ├── NavItem.jsx            # 사이드바 메뉴 1개
+│   │   ├── NavItem.jsx            # ✅ 메뉴 1개 (row: 아이콘+이름 · icon: 동그란 아이콘, 이름은 말풍선)
+│   │   ├── UserMenu.jsx           # ✅ 내 계정 버튼 + 로그아웃 메뉴
+│   │   ├── NewRequestMenu.jsx     # ✅ 헤더 '새 신청 ▾' (휴가·비품 신청으로 이동)
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
-│   │   ├── Sidebar.jsx
+│   │   ├── common/PillNav.jsx     # ✅ 768px 이상: 왼쪽 가운데 떠 있는 알약 메뉴
+│   │   ├── common/Sidebar.jsx     # ✅ 768px 미만: 서랍 메뉴
+│   │   ├── common/AppHeader.jsx   # ✅ 공통 헤더 (현재 위치 · AI에게 묻기 · 새 신청, 모바일 메뉴 버튼)
 │   │   ├── LoginForm.jsx          # ✅ 이메일 + 비밀번호, 요청 중 표시 · 서버 오류 표시
 │   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
@@ -129,7 +133,7 @@ src/
 │   │   └── ChatWindow.jsx         # 말풍선 목록 + 입력창
 │   └── templates/
 │       ├── AuthTemplate.jsx       # ✅ 로그인·계정 등록 (가운데 카드 420px)
-│       └── MainTemplate.jsx       # 사이드바 + 본문
+│       └── MainTemplate.jsx       # ✅ 알약 메뉴 + 헤더 + 본문 (화면 폭 제한 없음)
 ├── pages/
 │   ├── LoginPage.jsx              # ✅
 │   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
@@ -154,6 +158,7 @@ src/
 │   ├── useFieldFocus.js           # ✅ 제출·실패·단계 이동 뒤 오류 칸(없으면 data-autofocus)으로 포커스
 │   ├── usePagedList.js            # 목록 조회 + 페이지 이동 + 로딩·오류
 │   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
+│   ├── usePopover.js              # ✅ 버튼으로 여닫는 작은 메뉴 (바깥 클릭·Esc로 닫기)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
 ├── constants/
 │   ├── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
@@ -344,7 +349,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 
 | 영역 | 담당 |
 | --- | --- |
-| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, Sidebar | 사빈 님 |
+| 기초 세팅, 디자인 값(`@theme`), atoms, molecules, templates, 공통 메뉴·헤더(PillNav, Sidebar, AppHeader) | 사빈 님 |
 | 로그인, 계정 등록, 휴가 신청, 비품 신청, 공지사항 (organisms, pages) | 사빈 님 |
 | 메인 화면, AI 챗봇 (organisms, pages) | 수아 님 |
 
