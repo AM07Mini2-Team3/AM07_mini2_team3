@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -143,5 +144,50 @@ class WorkhelperApplicationTests {
 		Notice notice = noticeRepository.save(new Notice(employee, "Test notice", "Notice content", true));
 		assertEquals(employee.getId(), noticeRepository.findById(notice.getId()).orElseThrow()
 				.getAuthor().getId());
+	}
+
+	@Test
+	@Transactional
+	void checksInclusiveLeaveOverlapForActiveStatuses() {
+		String suffix = UUID.randomUUID().toString();
+		Department department = departmentRepository.save(new Department("Overlap " + suffix, "Repository test"));
+		Employee employee = employeeRepository.save(
+				new Employee("Overlap Test", "overlap-" + suffix + "@example.com", null, "Tester", department));
+		LocalDate base = LocalDate.now().plusDays(10);
+
+		LeaveRequest pending = leaveRequestRepository.saveAndFlush(new LeaveRequest(
+				employee, LeaveType.ANNUAL, base, base.plusDays(2), BigDecimal.valueOf(3), null));
+		LeaveRequest approved = leaveRequestRepository.saveAndFlush(new LeaveRequest(
+				employee, LeaveType.ANNUAL, base.plusDays(10), base.plusDays(12), BigDecimal.valueOf(3), null));
+		approved.approve();
+		LeaveRequest rejected = leaveRequestRepository.saveAndFlush(new LeaveRequest(
+				employee, LeaveType.ANNUAL, base.plusDays(20), base.plusDays(22), BigDecimal.valueOf(3), null));
+		rejected.reject("Not approved");
+		LeaveRequest canceled = leaveRequestRepository.saveAndFlush(new LeaveRequest(
+				employee, LeaveType.ANNUAL, base.plusDays(30), base.plusDays(32), BigDecimal.valueOf(3), null));
+		canceled.cancel();
+
+		List<RequestStatus> activeStatuses = List.of(RequestStatus.PENDING, RequestStatus.APPROVED);
+		assertTrue(leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), activeStatuses, base.plusDays(4), base.plusDays(2)));
+		assertTrue(leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), activeStatuses, base.plusDays(14), base.plusDays(12)));
+		assertFalse(leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), activeStatuses, base.plusDays(9), base.plusDays(3)));
+		assertFalse(leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), activeStatuses, base.plusDays(22), base.plusDays(20)));
+
+		assertTrue(leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), RequestStatus.APPROVED, pending.getId(),
+						base.plusDays(12), base.plusDays(2)));
+		assertFalse(leaveRequestRepository
+				.existsByEmployeeIdAndStatusAndIdNotAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employee.getId(), RequestStatus.APPROVED, approved.getId(),
+						base.plusDays(12), base.plusDays(10)));
 	}
 }

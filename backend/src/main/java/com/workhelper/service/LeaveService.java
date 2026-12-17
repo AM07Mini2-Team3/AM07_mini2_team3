@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,8 +41,16 @@ public class LeaveService {
 	@Transactional
 	public LeaveResponse create(Long employeeId, LeaveRequestCreateRequest request) {
 		validateDates(request.type(), request.startDate(), request.endDate());
-		Employee employee = employeeRepository.findById(employeeId)
+		Employee employee = employeeRepository.findByIdForUpdate(employeeId)
 				.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+		if (leaveRequestRepository
+				.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+						employeeId,
+						List.of(RequestStatus.PENDING, RequestStatus.APPROVED),
+						request.endDate(),
+						request.startDate())) {
+			throw new BusinessException(ErrorCode.OVERLAPPING_LEAVE_REQUEST);
+		}
 
 		BigDecimal days = calculateDays(request.type(), request.startDate(), request.endDate());
 		if (days.compareTo(employee.getRemainingLeave()) > 0) {

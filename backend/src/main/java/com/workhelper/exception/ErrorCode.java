@@ -18,6 +18,7 @@ public enum ErrorCode {
 
     INVALID_DATE_RANGE("휴가 기간이 올바르지 않습니다.", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_LEAVE("잔여 휴가 일수가 부족합니다.", HttpStatus.BAD_REQUEST),
+    OVERLAPPING_LEAVE_REQUEST("기존 휴가 신청과 기간이 겹칩니다.", HttpStatus.CONFLICT),
     INVALID_STATUS("이미 처리되었거나 변경할 수 없는 신청입니다.", HttpStatus.CONFLICT),
 
     INVALID_CHAT_INPUT("챗봇 질문이 올바르지 않습니다.", HttpStatus.BAD_REQUEST),
