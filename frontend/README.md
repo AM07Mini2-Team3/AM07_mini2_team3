@@ -128,7 +128,7 @@ src/
 │   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
-│   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 배지 · 등록일 · 페이지 이동) / notice/NoticeForm.jsx: 공지 작성·수정 폼(관리자)
+│   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정·최근 묶음, 고른 공지 강조, '1 / 2 페이지') / notice/NoticeDetail.jsx: 공지 상세(관리자 수정·삭제) / notice/NoticeForm.jsx: 작성·수정 폼(관리자)
 │   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대). 승인 관리: 이름 + 3명 이상 쉬는 날 강조 / 휴가 신청: 내 일정 + 고른 기간 미리보기
 │   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려)
 │   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
@@ -146,8 +146,7 @@ src/
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx
 │   ├── SupplyPage.jsx
-│   ├── NoticeListPage.jsx         # ✅ 공지 목록 (관리자에게만 작성 버튼)
-│   ├── NoticeDetailPage.jsx       # ✅ 공지 상세 (관리자에게만 수정·삭제)
+│   ├── NoticePage.jsx             # ✅ 공지 목록 + 상세 2단 (/notices, /notices/:id, 좁은 화면은 하나씩)
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 (관리자 전용, AdminRoute)
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
 │   └── ChatPage.jsx

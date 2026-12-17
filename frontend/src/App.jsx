@@ -6,9 +6,8 @@ import ChatPage from './pages/ChatPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LeavePage from './pages/LeavePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
-import NoticeDetailPage from './pages/NoticeDetailPage.jsx';
 import NoticeFormPage from './pages/NoticeFormPage.jsx';
-import NoticeListPage from './pages/NoticeListPage.jsx';
+import NoticePage from './pages/NoticePage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import SupplyPage from './pages/SupplyPage.jsx';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
@@ -30,8 +29,9 @@ export default function App() {
           <Route path={ROUTES.CHAT} element={<ChatPage />} />
           <Route path={ROUTES.LEAVES} element={<LeavePage />} />
           <Route path={ROUTES.SUPPLIES} element={<SupplyPage />} />
-          <Route path={ROUTES.NOTICES} element={<NoticeListPage />} />
-          <Route path={ROUTES.NOTICE_DETAIL(':noticeId')} element={<NoticeDetailPage />} />
+          {/* 목록과 상세가 한 화면 (같은 컴포넌트라 공지를 바꿔도 목록 페이지 유지) */}
+          <Route path={ROUTES.NOTICES} element={<NoticePage />} />
+          <Route path={ROUTES.NOTICE_DETAIL(':noticeId')} element={<NoticePage />} />
           {/* 관리자 전용 (화면만 가림, 권한 검사는 Backend) */}
           <Route element={<AdminRoute />}>
             <Route path={ROUTES.NOTICE_NEW} element={<NoticeFormPage />} />

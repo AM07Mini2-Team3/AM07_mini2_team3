@@ -98,6 +98,39 @@ class LeaveServiceTest {
 	}
 
 	@Test
+	void acceptsSickLeaveUpToFiveCalendarDays() {
+		Employee employee = employee();
+		LocalDate start = LocalDate.now().plusDays(1);
+		when(employee.getRemainingLeave()).thenReturn(new BigDecimal("15.0"));
+		when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+		when(leaveRequestRepository.save(any(LeaveRequest.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+
+		LeaveResponse response = leaveService.create(
+				1L, new LeaveRequestCreateRequest(LeaveType.SICK, start, start.plusDays(4), null));
+
+		assertEquals("SICK", response.type());
+		assertEquals(new BigDecimal("0.0"), response.days());
+	}
+
+	@Test
+	void rejectsSickLeaveLongerThanFiveCalendarDays() {
+		LocalDate start = LocalDate.now().plusDays(1);
+
+		BusinessException sixDaysException = assertThrows(
+				BusinessException.class,
+				() -> leaveService.create(1L, new LeaveRequestCreateRequest(
+						LeaveType.SICK, start, start.plusDays(5), null)));
+		BusinessException distantEndDateException = assertThrows(
+				BusinessException.class,
+				() -> leaveService.create(1L, new LeaveRequestCreateRequest(
+						LeaveType.SICK, start, LocalDate.of(9999, 12, 31), null)));
+
+		assertEquals(ErrorCode.INVALID_DATE_RANGE, sixDaysException.getErrorCode());
+		assertEquals(ErrorCode.INVALID_DATE_RANGE, distantEndDateException.getErrorCode());
+	}
+
+	@Test
 	void filtersMyRequestsAndSortsNewestFirst() {
 		Employee employee = employee();
 		LeaveRequest request = new LeaveRequest(
