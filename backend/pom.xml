@@ -29,6 +29,12 @@
     </properties>
 
     <dependencies>
+        <!-- Deployment health check -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
 
         <!-- Spring Boot: Web MVC -->
         <dependency>
@@ -85,7 +91,7 @@
             <artifactId>flyway-mysql</artifactId>
         </dependency>
 
-        
+
 
         <!-- JWT: API -->
         <dependency>

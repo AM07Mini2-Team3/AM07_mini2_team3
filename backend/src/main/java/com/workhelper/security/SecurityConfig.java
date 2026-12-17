@@ -65,6 +65,10 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
 
+                        // 배포 상태 확인은 GET 한 경로만 공개
+                        .requestMatchers(HttpMethod.GET, "/actuator/health")
+                        .permitAll()
+
                         // 회원가입, 로그인 및 토큰 관리
                         .requestMatchers(
                                 HttpMethod.POST,
