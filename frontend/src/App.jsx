@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage.jsx';
 import LeavePage from './pages/LeavePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import NoticeFormPage from './pages/NoticeFormPage.jsx';
+import DocumentAutomationPage from './pages/DocumentAutomationPage.jsx';
 import NoticePage from './pages/NoticePage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import SupplyPage from './pages/SupplyPage.jsx';
@@ -27,6 +28,7 @@ export default function App() {
         <Route element={<MainTemplate />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
           <Route path={ROUTES.CHAT} element={<ChatPage />} />
+          <Route path={ROUTES.DOCUMENTS} element={<DocumentAutomationPage />} />
           <Route path={ROUTES.LEAVES} element={<LeavePage />} />
           <Route path={ROUTES.SUPPLIES} element={<SupplyPage />} />
           {/* 목록과 상세가 한 화면 (같은 컴포넌트라 공지를 바꿔도 목록 페이지 유지) */}

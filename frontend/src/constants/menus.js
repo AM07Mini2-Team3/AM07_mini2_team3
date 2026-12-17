@@ -3,6 +3,7 @@ import { ROUTES } from './routes.js';
 export const MAIN_MENUS = [
   { to: ROUTES.HOME, label: '홈', icon: 'home', end: true },
   { to: ROUTES.CHAT, label: 'AI 도우미', icon: 'sparkle' },
+  { to: ROUTES.DOCUMENTS, label: '문서 자동화', icon: 'doc' },
   { to: ROUTES.LEAVES, label: '휴가', icon: 'calendar' },
   { to: ROUTES.SUPPLIES, label: '비품', icon: 'desk' },
   { to: ROUTES.NOTICES, label: '공지사항', icon: 'notice' },
