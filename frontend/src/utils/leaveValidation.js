@@ -3,7 +3,13 @@
  * 서버도 같은 규칙으로 다시 검사하므로, 여기서는 제출 전에 빨리 알려 주는 용도입니다.
  */
 
+import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
+import { REQUEST_STATUS_LABEL } from '../constants/requestStatus.js';
+import { formatPeriod } from './dateFormat.js';
+
 export const LEAVE_REASON_MAX = 200;
+/** 병가 한 번 신청 최대 일수 (주말 포함 달력 기준, 백엔드 MAX_SICK_LEAVE_CALENDAR_DAYS) */
+export const SICK_LEAVE_MAX_DAYS = 5;
 
 /** 오늘 날짜 'YYYY-MM-DD' (로컬 시간. toISOString은 UTC라 새벽에 하루 어긋나서 쓰지 않음) */
 export function todayIso() {
@@ -44,11 +50,44 @@ export function leaveDays({ type, startDate, endDate }) {
 }
 
 /**
+ * 기간이 겹치는 기존 휴가 (대기·승인만 넘겨받음). 하루라도 겹치면 반환, 없으면 null
+ * 겹침 조건: 기존 시작일 <= 새 종료일 && 기존 종료일 >= 새 시작일
+ *
+ * @param {{ startDate: string, endDate: string }} period
+ * @param {{ startDate: string, endDate: string }[]} existing
+ */
+export function findOverlappingLeave({ startDate, endDate }, existing) {
+  if (!startDate || !endDate || endDate < startDate) return null;
+  return existing.find((leave) => leave.startDate <= endDate && leave.endDate >= startDate) ?? null;
+}
+
+/**
+ * 날짜를 다 고르는 즉시 보여 줄 기간 문제 (병가 최대 일수, 기존 휴가와 겹침). 없으면 ''
+ * 제출 전 검사(getLeaveFormErrors)에도 같은 결과가 들어갑니다.
+ *
+ * @param {{ type: string, startDate: string, endDate: string }} values
+ * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [existing] 내 대기·승인 휴가
+ */
+export function getLeavePeriodIssue({ type, startDate, endDate }, existing = []) {
+  if (!startDate || !endDate || endDate < startDate) return '';
+  if (type === 'SICK' && dayNumber(endDate) - dayNumber(startDate) + 1 > SICK_LEAVE_MAX_DAYS) {
+    return `병가는 한 번에 최대 ${SICK_LEAVE_MAX_DAYS}일까지 신청할 수 있어요.`;
+  }
+  const overlap = findOverlappingLeave({ startDate, endDate }, existing);
+  if (overlap) {
+    const label = `${formatPeriod(overlap.startDate, overlap.endDate)} ${LEAVE_TYPE_LABEL[overlap.type] ?? ''}`.trim();
+    return `이미 신청한 휴가(${label}, ${REQUEST_STATUS_LABEL[overlap.status] ?? overlap.status})와 기간이 겹쳐요.`;
+  }
+  return '';
+}
+
+/**
  * @param {{ type: string, startDate: string, endDate: string, reason: string }} values
  * @param {number | null} [remaining] 잔여 휴가 (모르면 검사 생략, 서버가 다시 확인)
+ * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [existing] 내 대기·승인 휴가 (겹침 검사)
  * @returns {Record<string, string>} 칸 이름 → 오류 문구
  */
-export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaining = null) {
+export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaining = null, existing = []) {
   const errors = {};
   if (!type) errors.type = '휴가 유형을 선택해 주세요.';
   if (!startDate) errors.startDate = '시작일을 선택해 주세요.';
@@ -58,7 +97,10 @@ export function getLeaveFormErrors({ type, startDate, endDate, reason }, remaini
   if (reason.length > LEAVE_REASON_MAX) errors.reason = `사유는 ${LEAVE_REASON_MAX}자 이하로 입력해 주세요.`;
   if (Object.keys(errors).length) return errors;
 
-  if (type === 'ANNUAL' && countWeekdays(startDate, endDate) === 0) {
+  const periodIssue = getLeavePeriodIssue({ type, startDate, endDate }, existing);
+  if (periodIssue) {
+    errors.endDate = periodIssue;
+  } else if (type === 'ANNUAL' && countWeekdays(startDate, endDate) === 0) {
     errors.endDate = '주말만 포함된 기간은 연차로 신청할 수 없습니다.';
   } else if (remaining != null && leaveDays({ type, startDate, endDate }) > remaining) {
     errors.endDate = `잔여 휴가(${remaining}일)보다 긴 기간입니다.`;

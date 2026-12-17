@@ -2,7 +2,14 @@ import { useRef, useState } from 'react';
 import { LEAVE_TYPE_LABEL } from '../../../constants/leaveType.js';
 import { useFieldFocus } from '../../../hooks/useFieldFocus.js';
 import { formatDays } from '../../../utils/dateFormat.js';
-import { getLeaveFormErrors, LEAVE_REASON_MAX, leaveDays, todayIso } from '../../../utils/leaveValidation.js';
+import {
+  getLeaveFormErrors,
+  getLeavePeriodIssue,
+  LEAVE_REASON_MAX,
+  leaveDays,
+  SICK_LEAVE_MAX_DAYS,
+  todayIso,
+} from '../../../utils/leaveValidation.js';
 import Button from '../../atoms/Button.jsx';
 import Input from '../../atoms/Input.jsx';
 import Textarea from '../../atoms/Textarea.jsx';
@@ -18,6 +25,7 @@ const TYPE_OPTIONS = [
 ];
 
 const EMPTY = { type: 'ANNUAL', startDate: '', endDate: '', reason: '' };
+const NO_LEAVES = [];
 
 /**
  * 휴가 신청 폼. 입력 검증 후 onSubmit을 호출하고, 결과로 오류 또는 완료 안내를 표시합니다. (API 호출은 페이지가 함)
@@ -27,8 +35,10 @@ const EMPTY = { type: 'ANNUAL', startDate: '', endDate: '', reason: '' };
  * @param {number | null} [props.remaining] 잔여 휴가 일수 (불러오지 못했으면 null → 제출 전 잔여 확인 생략, 서버가 확인)
  * @param {(body: { type: string, startDate: string, endDate: string, reason: string }) => Promise<import('../../../types.js').ApiResult>} props.onSubmit
  * @param {(period: { startDate: string, endDate: string }) => void} [props.onPeriodChange] 시작일·종료일이 바뀔 때 (캘린더 미리보기용)
+ * @param {{ type: string, status: string, startDate: string, endDate: string }[]} [props.existingLeaves]
+ *   내 대기·승인 휴가. 고른 기간과 겹치면 바로 안내하고 신청을 막음 (못 불러왔으면 빈 배열 → 서버가 확인)
  */
-export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange }) {
+export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, existingLeaves = NO_LEAVES }) {
   const [values, setValues] = useState(EMPTY);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
@@ -39,9 +49,12 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange }
   const requestFocus = useFieldFocus(formRef, { pending });
 
   const half = values.type === 'HALF';
-  const errors = getLeaveFormErrors(values, remaining);
+  const sick = values.type === 'SICK';
+  const errors = getLeaveFormErrors(values, remaining, existingLeaves);
   const days = leaveDays(values);
-  const fieldError = (name) => (submitted && errors[name]) || serverErrors[name];
+  // 병가 일수 초과·기간 겹침은 제출 전이라도 날짜를 다 고르면 바로 알려 줌
+  const periodIssue = getLeavePeriodIssue(values, existingLeaves);
+  const fieldError = (name) => (submitted && errors[name]) || serverErrors[name] || (name === 'endDate' && periodIssue) || undefined;
 
   function changeValues(next) {
     setValues(next);
@@ -110,7 +123,12 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange }
         <FormField label="시작일" error={fieldError('startDate')} required>
           <Input type="date" name="startDate" min={todayIso()} value={values.startDate} onChange={handleChange} disabled={pending} data-autofocus />
         </FormField>
-        <FormField label="종료일" hint={half ? '반차는 시작일과 같은 날입니다.' : undefined} error={fieldError('endDate')} required>
+        <FormField
+          label="종료일"
+          hint={half ? '반차는 시작일과 같은 날입니다.' : sick ? `병가는 최대 ${SICK_LEAVE_MAX_DAYS}일(주말 포함)까지 신청할 수 있어요.` : undefined}
+          error={fieldError('endDate')}
+          required
+        >
           <Input
             type="date"
             name="endDate"

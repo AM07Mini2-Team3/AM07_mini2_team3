@@ -21,6 +21,7 @@ import { formatPeriod } from '../utils/dateFormat.js';
 /*
  * 휴가 신청 (/leaves): 신청 폼 + 내 휴가 캘린더 + 내 신청 목록
  * 캘린더에는 내 승인·대기 휴가만 보이고(다른 직원 일정은 보이지 않음), 폼에서 고른 기간을 미리 칠해 겹치는지 확인할 수 있습니다.
+ * 같은 휴가 목록을 폼에도 넘겨, 겹치는 기간이면 바로 안내하고 신청을 막습니다. (서버 겹침 검사는 백엔드 작업 대기)
  * 잔여 휴가는 승인될 때 차감되므로(서버 규칙) 신청·취소 뒤에 다시 불러오지 않습니다.
  */
 export default function LeavePage() {
@@ -106,7 +107,12 @@ export default function LeavePage() {
               </span>
             )}
           </div>
-          <LeaveForm remaining={balance ? Number(balance.remainingLeave) : null} onSubmit={handleSubmit} onPeriodChange={handlePeriodChange} />
+          <LeaveForm
+            remaining={balance ? Number(balance.remainingLeave) : null}
+            existingLeaves={calendar.leaves}
+            onSubmit={handleSubmit}
+            onPeriodChange={handlePeriodChange}
+          />
         </Card>
 
         <LeaveCalendar
