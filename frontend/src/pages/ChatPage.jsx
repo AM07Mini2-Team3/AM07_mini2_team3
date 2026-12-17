@@ -1,3 +1,4 @@
+import DocumentPanel from './DocumentPanel.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
@@ -72,11 +73,12 @@ export default function ChatPage() {
         aria-label="대화"
         className="h-[calc(100dvh-180px)] min-h-[480px] min-w-0 flex-[3_1_520px] gap-0 p-0 md:h-[calc(100dvh-120px)] md:min-h-[520px]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-[18px] md:px-[22px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-[18px] md:px-[22px]">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-heading font-bold">AI 도우미</h1>
             <span className="text-label text-fg-muted">사내 규정과 내 신청 현황을 물어보세요</span>
           </div>
+          <DocumentPanel />
           <Button variant="secondary" size="sm" className="rounded-full" onClick={reset} disabled={loading || messages.length === 0}>새 대화</Button>
         </div>
 
