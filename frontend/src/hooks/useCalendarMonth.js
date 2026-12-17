@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
 
+const YEAR_MIN = 2000;
+const YEAR_MAX = 2100;
+
 function currentMonth() {
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -25,10 +28,13 @@ export function useCalendarMonth() {
     [],
   );
   const goToday = useCallback(() => setValue(currentMonth()), []);
-  /** @param {string} isoDate 'YYYY-MM-DD' */
+  /**
+   * 날짜 입력칸에 연도를 한 자리씩 치는 동안 '0002-01-11' 같은 값이 들어오므로, 그럴듯한 연도일 때만 이동합니다.
+   * @param {string} isoDate 'YYYY-MM-DD'
+   */
   const goTo = useCallback((isoDate) => {
     const [year, month] = String(isoDate).split('-').map(Number);
-    if (year && month) setValue({ year, month });
+    if (year >= YEAR_MIN && year <= YEAR_MAX && month >= 1 && month <= 12) setValue({ year, month });
   }, []);
 
   return { ...value, move, goToday, goTo };

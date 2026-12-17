@@ -55,7 +55,9 @@ export default function LeaveCalendar({
   const weeks = buildMonthWeeks(year, month);
   // 화면에 보이는 날짜만 셈 (기간이 아주 긴 신청이 있어도 멈추지 않게)
   const counts = showBusy ? countByDay(leaves, weeks[0][0], weeks.at(-1)[6]) : new Map();
-  const selected = selection?.startDate && selection?.endDate ? leaveRange(selection) : null;
+  // 종료일이 시작일보다 앞서면(폼이 오류로 알려 줌) 칠하지 않음
+  const range = selection?.startDate && selection?.endDate ? leaveRange(selection) : null;
+  const selected = range && range.start <= range.end ? range : null;
   const today = todayDayNumber();
 
   return (
@@ -85,11 +87,14 @@ export default function LeaveCalendar({
           {showBusy && (
             <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-pending-soft" />{BUSY_DAY_COUNT}명 이상 휴가</li>
           )}
-          {selection && (
-            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-approved-soft ring-1 ring-approved" />고른 기간</li>
+          {selected && (
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-5 rounded-tag bg-approved-soft" />고른 기간</li>
           )}
         </ul>
       </div>
+
+      {/* 칸 색은 스크린 리더가 읽지 않으므로 고른 기간을 글로도 알려 줌 */}
+      {selected && <p className="sr-only">고른 기간 {formatPeriod(selection.startDate, selection.endDate)}</p>}
 
       {error ? (
         <div className="flex flex-col items-start gap-2">
@@ -129,6 +134,16 @@ export default function LeaveCalendar({
   );
 }
 
+/** 칸 배경색. 앞 조건이 우선: 고른 기간 > 많이 쉬는 날 > 다른 달 > 주말 */
+function dayBackground(day, column, month, counts, selected) {
+  const inMonth = fromDayNumber(day).m === month;
+  if (selected && day >= selected.start && day <= selected.end) return 'bg-approved-soft';
+  if (inMonth && (counts.get(day) ?? 0) >= BUSY_DAY_COUNT) return 'bg-pending-soft/60';
+  if (!inMonth) return 'bg-surface-muted/70';
+  if (isWeekend(column)) return 'bg-surface-muted/40';
+  return undefined;
+}
+
 function Week({ week, month, leaves, counts, selected, today, showName, highlightId, last }) {
   const segments = layoutWeek(week, leaves);
 
@@ -136,26 +151,9 @@ function Week({ week, month, leaves, counts, selected, today, showName, highligh
     <div className={cn('relative grid min-h-24 grid-cols-7 auto-rows-min pb-2', !last && 'border-b border-divider')}>
       {/* 칸 배경: 세로 구분선, 주말·다른 달·많이 쉬는 날·고른 기간 색. 막대 줄 수와 상관없이 주 전체 높이를 채우도록 따로 깔아 둡니다. */}
       <div aria-hidden="true" className="absolute inset-0 grid grid-cols-7">
-        {week.map((day, i) => {
-          const inMonth = fromDayNumber(day).m === month;
-          const busy = inMonth && (counts.get(day) ?? 0) >= BUSY_DAY_COUNT;
-          const picked = selected && day >= selected.start && day <= selected.end;
-          return (
-            <span
-              key={day}
-              className={cn(
-                i > 0 && 'border-l border-divider',
-                picked
-                  ? 'bg-approved-soft'
-                  : busy
-                    ? 'bg-pending-soft/60'
-                    : !inMonth
-                      ? 'bg-surface-muted/70'
-                      : isWeekend(i) && 'bg-surface-muted/40',
-              )}
-            />
-          );
-        })}
+        {week.map((day, i) => (
+          <span key={day} className={cn(i > 0 && 'border-l border-divider', dayBackground(day, i, month, counts, selected))} />
+        ))}
       </div>
 
       {week.map((day, i) => {
