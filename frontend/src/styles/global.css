@@ -58,6 +58,7 @@
   --text-page-title--line-height: 1.3;
   --text-auth-title: 24px;
   --text-auth-title--line-height: 1.3;
+  --text-section: 17px; 
   --text-section-title: 17px;
   --text-section-title--line-height: 1.4;
   --text-button-lg: 15px;
@@ -68,6 +69,10 @@
   --text-label--line-height: 1.5;
   --text-caption: 12px;
   --text-caption--line-height: 1.4;
+
+  --text-stat: 44px;         /* 잔여 연차 큰 숫자 */
+  --text-hero: 36px;         /* 홈 인사말 (md 이상) */
+  --text-hero-sub: 30px;     /* 홈 인사말 아래 줄 (md 이상) */
 
   /* 모서리: rounded-card, rounded-control ... (칩·배지는 rounded-full) */
   --radius-*: initial;
