@@ -1,2 +1,398 @@
-# AM07_mini2_team3
-Spring AI 기반 사내 업무 도우미 및 문서 자동화 서비스
+# WorkHelper (사내 업무 도우미)
+
+LG CNS AM INSPIRE CAMP 7기 · Mini Project 2 · Team 3
+
+## 1. 프로젝트 소개
+
+Spring Boot와 Spring AI를 활용한 AI 기반 사내 업무 지원 서비스입니다.
+
+직원의 휴가 및 비품 신청, 공지사항 확인, 사내 규정 검색과 개인 업무 정보 조회를 지원하는 것을 목표로 합니다.
+
+### 주요 기능
+
+- 회원가입 및 로그인 (JWT)
+- 직원 및 부서 관리
+- 휴가 신청 및 승인·반려
+- 비품 신청 및 승인·반려
+- 공지사항 관리
+- AI 챗봇 (Chat, RAG, Tool Calling)
+
+## 2. 기술 스택
+
+| 구분 | 기술 |
+| --- | --- |
+| Backend | Java 17, Spring Boot 4.0.10, Spring Data JPA |
+| Security | Spring Security, JJWT 0.12.7 |
+| AI | Spring AI 2.0.3, OpenAI, RAG, Tool Calling |
+| Frontend | React, Vite, React Router, Zustand, Axios |
+| Database | MariaDB 11, PostgreSQL 16 + pgvector |
+| Build | Maven Wrapper, npm |
+| Collaboration | GitHub, GitHub Projects, GitHub Actions, CodeRabbit |
+
+## 3. 프로젝트 구조
+
+```text
+AM07_mini2_team3/
+├── .github/                  # GitHub 협업 및 CI 설정
+├── backend/
+│   ├── src/main/
+│   │   ├── java/com/workhelper/
+│   │   │   ├── ai/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── exception/
+│   │   │   ├── repository/
+│   │   │   ├── security/
+│   │   │   └── service/
+│   │   └── resources/
+│   │       ├── docs/
+│   │       ├── prompts/
+│   │       └── application.properties
+│   ├── src/test/
+│   └── pom.xml
+├── frontend/                 # React 프론트엔드
+├── docs/                     # 프로젝트 설계 및 개발 문서
+├── compose.yaml              # 로컬 데이터베이스 실행 설정
+├── .env.example              # 환경변수 템플릿
+├── .gitignore
+└── README.md
+```
+
+## 4. 팀 구성
+
+| 팀원 | 담당 영역 |
+| --- | --- |
+| 석준 | Backend / 공통 설정 |
+| 상아 | Backend |
+| 해을 | AI |
+| 창현 | AI |
+| 수아 | Frontend |
+| 사빈 | Frontend |
+
+## 5. 개발 환경
+
+### 사전 설치
+
+- JDK 17
+- Git
+- Docker Desktop (로컬 데이터베이스 실행)
+- Node.js 및 npm (Frontend)
+
+Maven Wrapper를 사용하므로 Maven을 별도로 설치할 필요는 없습니다.
+
+### 저장소 Clone
+
+```bash
+git clone https://github.com/AM07Mini2-Team3/AM07_mini2_team3.git
+cd AM07_mini2_team3
+git switch develop
+```
+
+### 환경변수 파일 생성
+
+프로젝트 루트에서 `.env.example`을 참고하여 `.env` 파일을 생성합니다.
+
+이미 `.env` 파일이 있는 경우 기존 파일을 덮어쓰지 않습니다.
+
+**Windows PowerShell**
+
+```powershell
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+```
+
+**Git Bash / macOS / Linux**
+
+```bash
+if [ ! -f .env ]; then
+    cp .env.example .env
+fi
+```
+
+### 환경변수 설정
+
+최초 Docker Compose 실행 전에 프로젝트 루트의 `.env` 파일을 설정합니다.
+
+| 환경변수 | 설명 |
+| --- | --- |
+| `DB_URL` | MariaDB JDBC 접속 주소 |
+| `DB_NAME` | MariaDB 데이터베이스 이름 |
+| `DB_PORT` | MariaDB 호스트 포트 |
+| `DB_USERNAME` | MariaDB 사용자 계정 |
+| `DB_PASSWORD` | MariaDB 사용자 비밀번호 |
+| `DB_ROOT_PASSWORD` | MariaDB 관리자 비밀번호 |
+| `VECTOR_DB_URL` | PostgreSQL JDBC 접속 주소 |
+| `VECTOR_DB_NAME` | PostgreSQL 데이터베이스 이름 |
+| `VECTOR_DB_PORT` | PostgreSQL 호스트 포트 |
+| `VECTOR_DB_USERNAME` | PostgreSQL 사용자 계정 |
+| `VECTOR_DB_PASSWORD` | PostgreSQL 사용자 비밀번호 |
+| `OPENAI_API_KEY` | OpenAI API 인증 키 |
+| `JWT_SECRET` | JWT 서명에 사용하는 비밀 키 |
+| `SIGNUP_HMAC_SECRET` | 이메일 인증 코드 보호용 HMAC 비밀 키 |
+
+`DB_NAME` 또는 `DB_PORT`를 변경하는 경우 `DB_URL`의 데이터베이스 이름과 포트도 함께 변경합니다.
+
+`VECTOR_DB_NAME` 또는 `VECTOR_DB_PORT`를 변경하는 경우에도 `VECTOR_DB_URL`을 동일하게 수정합니다.
+
+기존 DB 볼륨이 있는 경우 환경변수 변경만으로 기존 데이터베이스 이름이 변경되지는 않습니다.
+
+DB 계정 및 비밀번호는 Docker Compose의 설정과 일치해야 합니다. 기존 DB 볼륨이 있다면 현재 DB에 등록된 계정 정보를 사용합니다.
+
+Docker Compose와 Spring Boot의 properties 로더가 같은 `.env` 파일을 읽으므로 DB 비밀번호에는 충분히 긴 무작위 영문·숫자 또는 16진수 문자열을 사용합니다.
+
+역슬래시(`\`), 달러 기호(`$`), 따옴표, 공백 등 파서마다 다르게 해석될 수 있는 문자는 피합니다.
+
+새 DB 비밀번호는 다음 명령어로 생성할 수 있습니다.
+
+```bash
+openssl rand -hex 24
+```
+
+기존 DB의 비밀번호는 아래의 계정 변경 절차 없이 변경하지 않습니다.
+
+`JWT_SECRET`은 UTF-8 기준 최소 32바이트 이상이어야 하며, 충분한 무작위성을 가진 값을 사용합니다.
+
+Git Bash에서 다음 명령어로 생성할 수 있습니다.
+
+```bash
+openssl rand -hex 32
+```
+
+생성된 값을 `.env` 파일의 `JWT_SECRET`에 설정하고, `OPENAI_API_KEY`에는 사용 가능한 OpenAI API 인증 키를 설정합니다.
+
+`SIGNUP_HMAC_SECRET`은 이메일 인증 코드의 HMAC-SHA256 생성에 사용합니다. 기존 JWT 비밀 키와는 별도의 32바이트 무작위 키를 사용합니다.
+
+Git Bash에서 다음 명령어를 다시 실행합니다.
+
+```bash
+openssl rand -hex 32
+```
+
+생성된 64자리 16진수 문자열을 `.env`의 `SIGNUP_HMAC_SECRET`에 설정합니다. 값이 없거나 형식이 올바르지 않으면 백엔드가 시작되지 않습니다. 같은 DB에서 인증 코드를 발급하고 검증하는 서버들은 동일한 키를 사용해야 합니다. 키를 변경하거나 기존 SHA-256 저장 방식에서 전환한 경우 인증 코드를 다시 발급받아야 합니다.
+
+실제 API Key, JWT Secret, Signup HMAC Secret, DB 비밀번호는 GitHub에 커밋하지 않습니다.
+
+### 로컬 데이터베이스 실행
+
+환경변수 설정을 완료한 후 Docker Desktop을 실행하고 프로젝트 루트에서 다음 명령어를 실행합니다.
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+두 데이터베이스는 기본적으로 `localhost:3306` (MariaDB) 및 `localhost:5432` (PostgreSQL)에서 접근합니다.
+
+포트가 충돌하면 개인 개발 환경의 `.env`에서 호스트 포트와 JDBC URL을 함께 변경합니다.
+
+MariaDB 호스트 포트를 3307로 변경하는 예시:
+
+```properties
+DB_PORT=3307
+DB_URL=jdbc:mariadb://localhost:3307/workhelper
+```
+
+PostgreSQL 호스트 포트를 5433으로 변경하는 예시:
+
+```properties
+VECTOR_DB_PORT=5433
+VECTOR_DB_URL=jdbc:postgresql://localhost:5433/workhelper_vector
+```
+
+`.env.example`은 팀 공통 기본 포트인 3306, 5432를 유지합니다.
+
+백엔드를 `backend/` 폴더에서 실행하면 루트 `.env`를 자동으로 읽습니다.
+
+Compose의 로컬 개발용 기본 계정과 비밀번호는 운영 환경에서 재사용하지 않습니다.
+
+### 회원가입 인증 메일 테스트
+
+Mailpit은 로컬 개발 및 시연을 위한 테스트용 SMTP 서버입니다.
+
+| 항목 | 설정 |
+| --- | --- |
+| SMTP 서버 | localhost:1025 |
+| 웹 메일함 | http://localhost:8025 |
+
+- 회원가입 인증 코드는 Mailpit 웹 메일함에서 확인합니다.
+- 실제 직원 정보가 아닌 테스트용 직원 계정을 사용합니다.
+- 실제 운영 환경에서는 Mailpit을 사용하지 않습니다.
+- 운영 환경에서 회원가입 기능을 제공하기 전 승인된 SMTP 서버와 메일 인증 설정을 구성해야 합니다.
+
+
+### 기존 데이터베이스 볼륨 및 계정 변경 시 주의사항
+
+DB의 초기 계정과 비밀번호는 새로운 데이터 볼륨이 초기화될 때 설정됩니다.
+
+기존 볼륨이 있는 상태에서 `.env`만 수정해도 데이터베이스 내부의 계정 정보는 자동으로 변경되지 않습니다.
+
+기존 DB 비밀번호를 변경해야 하는 경우 다음 순서로 진행합니다.
+
+1. 기존 데이터베이스의 관리자 계정으로 접속합니다.
+2. MariaDB는 `ALTER USER`, PostgreSQL은 `psql`의 `\password` 등을 이용해 대상 계정의 비밀번호를 변경합니다.
+3. `.env`의 접속 정보를 실제 DB 계정 정보와 일치시킵니다.
+4. `docker compose up -d`로 변경된 Compose 설정을 반영하고 백엔드를 재실행합니다.
+5. DB 연결이 정상적으로 이루어지는지 확인합니다.
+
+데이터를 유지해야 하는 경우 계정 변경을 위해 볼륨을 삭제하지 않습니다.
+
+데이터는 Docker named volume에 보관됩니다.
+
+`docker compose down`은 컨테이너와 네트워크를 제거하지만 named volume을 유지합니다.
+
+`docker compose down -v`는 데이터 볼륨까지 삭제하므로 주의합니다.
+
+이미지 다운로드 중 `context deadline exceeded`가 나오면 Docker Hub 연결이 시간 초과된 것입니다.
+
+네트워크가 안정된 뒤 다음 명령어를 실행합니다.
+
+```bash
+docker compose pull mariadb
+docker compose up -d
+```
+
+계속 실패하면 Docker Desktop을 재시작하고 VPN·프록시·방화벽의 Docker Hub 접근을 확인합니다. 데이터 볼륨을 삭제할 필요는 없습니다.
+
+### Backend 컴파일
+
+**Windows PowerShell**
+
+```powershell
+cd backend
+.\mvnw.cmd clean compile
+```
+
+**Git Bash / macOS / Linux**
+
+```bash
+cd backend
+./mvnw clean compile
+```
+
+`BUILD SUCCESS`가 출력되면 정상적으로 컴파일된 상태입니다.
+
+실제 DB 연결 및 애플리케이션 기동은 별도로 검증합니다.
+
+### 데이터베이스 및 도메인 구성
+
+- 직원 및 부서 데이터는 MariaDB에 저장하고, AI 문서 벡터는 PostgreSQL(pgvector)에 저장합니다.
+- `spring.datasource.*`는 MariaDB, `app.datasource.vector.*`는 pgvector 연결 설정입니다. 벡터 저장소에는 별도의 `JdbcTemplate`을 주입하여 JPA 기본 데이터소스와 혼용되지 않도록 구성했습니다.
+- `Department`는 부서명과 설명을, `Employee`는 이름·이메일·전화번호·직책 및 소속 부서를 저장합니다. 이메일은 소문자로 정규화되며 이메일과 부서명은 중복될 수 없습니다.
+- 로컬 개발 시 Hibernate가 MariaDB 테이블을 갱신하고 Spring AI가 pgvector 스키마를 초기화합니다. 운영 환경에서는 자동 DDL 대신 마이그레이션 도구를 사용하는 것을 권장합니다.
+
+### Backend 실행
+
+Docker Compose 실행 상태 및 `.env` 설정을 확인한 후 `backend/` 디렉터리에서 실행합니다.
+
+**Windows PowerShell**
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+**Git Bash / macOS / Linux**
+
+```bash
+./mvnw spring-boot:run
+```
+
+백엔드의 기본 실행 주소는 `http://localhost:8080`입니다.
+
+## 6. 브랜치 전략
+
+| 브랜치 | 용도 |
+| --- | --- |
+| `main` | 최종 제출용 |
+| `develop` | 기능 통합 및 검증 |
+| `feature/*` | 기능 개발 |
+| `fix/*` | 버그 수정 |
+| `chore/*` | 환경 및 설정 관리 |
+| `docs/*` | 문서 작성 및 수정 |
+
+### 작업 및 병합 흐름
+
+```text
+feature/* → Pull Request → develop → Pull Request → main
+```
+
+### 작업 브랜치 생성
+
+```bash
+git switch develop
+git pull origin develop
+git switch -c feature/auth
+```
+
+### 작업 완료 후
+
+```bash
+git status
+git add <수정한 파일>
+git commit -m "feat: 로그인 API 구현"
+git push -u origin feature/auth
+```
+
+GitHub에서 `develop`을 대상으로 Pull Request를 생성하고, 코드 리뷰 및 CI 검사 후 병합합니다.
+
+## 7. 커밋 메시지 규칙
+
+| Type | 설명 |
+| --- | --- |
+| `feat` | 기능 추가 |
+| `fix` | 버그 수정 |
+| `refactor` | 코드 리팩토링 |
+| `docs` | 문서 수정 |
+| `test` | 테스트 코드 |
+| `style` | 코드 스타일 변경 |
+| `chore` | 환경 및 기타 설정 |
+| `build` | 빌드 및 의존성 변경 |
+| `ci` | CI 설정 변경 |
+
+### 작성 예시
+
+```text
+feat: 문서 업로드 API
+feat(auth): JWT 로그인 구현
+feat(ai): RAG 질의응답 추가
+fix: 타 사용자 문서 조회 차단
+docs: API 명세서 수정
+chore: 공통 개발 환경 구성
+```
+
+## 8. 협업 규칙
+
+- `main`, `develop` 브랜치에 직접 Push하지 않습니다.
+- 작업 시작 전 `develop` 브랜치를 최신화합니다.
+- 기능별 작업 브랜치를 생성하여 개발합니다.
+- Pull Request 생성 후 코드 리뷰와 CI 결과를 확인합니다.
+- GitHub Issues 및 Projects를 활용하여 작업을 관리합니다.
+- 다른 팀원의 담당 코드를 수정하기 전 사전에 협의합니다.
+
+### 코드 소유권
+
+| 영역 | 담당자 |
+| --- | --- |
+| 업무별 Entity, Repository, Service, Controller | 해당 Backend 담당자 |
+| `ai/` | AI 담당자 |
+| `frontend/` | Frontend 담당자 |
+| `security/`, `config/` | 공통 설정 담당자 |
+| `pom.xml`, `application.properties` | 공통 설정 담당자 |
+
+공통 설정 파일의 변경이 필요한 경우 담당자에게 요청하거나 사전에 협의합니다.
+
+## 9. 보안 및 주의사항
+
+다음 파일 및 정보는 커밋하지 않습니다.
+
+- `.env` 및 실제 환경변수 파일
+- API Key, JWT Secret, Signup HMAC Secret, DB 비밀번호
+- 개인 키 파일 (`.pem`, `.key`)
+- `node_modules/`, `target/`, `.next/`, `dist/`
+- 기타 로컬 빌드 산출물
+
+환경변수는 `.env.example`을 참고하며, 실제 값은 별도로 관리합니다.
+
+현재 GitHub Actions는 백엔드 컴파일 검사를 수행합니다. DB 연결 및 애플리케이션 실행 테스트는 별도로 확인해야 합니다.

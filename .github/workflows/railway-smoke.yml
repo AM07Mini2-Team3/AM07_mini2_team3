@@ -1,0 +1,25 @@
+name: WorkHelper Docker smoke
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'compose.smoke.yaml'
+      - 'scripts/railway-smoke.sh'
+      - '.github/workflows/railway-smoke.yml'
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify isolated services
+        run: bash scripts/railway-smoke.sh

@@ -1,0 +1,55 @@
+services:
+  # 직원·부서와 업무 데이터를 저장하는 MariaDB
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-workhelper}
+      MARIADB_USER: ${DB_USERNAME:-workhelper}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-workhelper_dev_password}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-workhelper_root_dev}
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Spring AI 임베딩 벡터를 저장하는 PostgreSQL + pgvector
+  pgvector:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${VECTOR_DB_NAME:-workhelper_vector}
+      POSTGRES_USER: ${VECTOR_DB_USERNAME:-workhelper}
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD:-workhelper_vector_dev_password}
+    ports:
+      - "127.0.0.1:${VECTOR_DB_PORT:-5432}:5432"
+    volumes:
+      - pgvector-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    # 회원가입 인증 메일 테스트용 SMTP 서버
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+
+volumes:
+  mariadb-data:
+  pgvector-data:
