@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFieldFocus } from '../../../hooks/useFieldFocus.js';
 import { getNoticeFormErrors, NOTICE_CONTENT_MAX, NOTICE_TITLE_MAX } from '../../../utils/noticeValidation.js';
 import Button from '../../atoms/Button.jsx';
@@ -18,9 +18,16 @@ const EMPTY = { title: '', content: '', pinned: false };
  * @param {string} props.submitLabel 예: '공지 등록'
  * @param {(body: { title: string, content: string, pinned: boolean }) => Promise<import('../../../types.js').ApiResult>} props.onSubmit
  * @param {() => void} props.onCancel
+ * @param {(dirty: boolean) => void} [props.onDirtyChange] 처음 값과 달라졌는지 알려 줌 (페이지가 나가기 전 확인에 사용)
  */
-export default function NoticeForm({ initialValues = EMPTY, submitLabel, onSubmit, onCancel }) {
+export default function NoticeForm({ initialValues = EMPTY, submitLabel, onSubmit, onCancel, onDirtyChange }) {
   const [values, setValues] = useState(initialValues);
+  const dirty =
+    values.title !== initialValues.title || values.content !== initialValues.content || values.pinned !== initialValues.pinned;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState('');
