@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_URL
-RUN node -e "const u = new URL(process.env.VITE_API_URL); if (u.pathname !== '/api' || u.search || u.hash || u.username || u.password || !(u.protocol === 'https:' || (u.protocol === 'http:' && ['127.0.0.1','localhost'].includes(u.hostname)))) throw Error('Expected https://backend-host/api')" && npm run build
+RUN node -e "const raw = process.env.VITE_API_URL; const u = new URL(raw); if (raw !== u.origin + '/api' || !(u.protocol === 'https:' || (u.protocol === 'http:' && ['127.0.0.1','localhost'].includes(u.hostname)))) throw Error('Expected https://backend-host/api')" && npm run build
 
 FROM nginx:stable-alpine
 ENV PORT=8080

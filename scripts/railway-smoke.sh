@@ -13,8 +13,21 @@ dc() { MSYS_NO_PATHCONV=1 docker compose --env-file "$empty_env" -p "$project" -
 body=".wh-body-$project.tmp"
 (umask 077; set -C; : > "$body")
 cleanup() {
-  dc down -v --remove-orphans || echo "Cleanup failed for $project" >&2
-  rm -f "$empty_env" "$body"
+  local status=$?
+  local cleanup_status=0
+  trap - EXIT ERR
+  if ! dc down -v --remove-orphans; then
+    echo "Compose cleanup failed for $project" >&2
+    cleanup_status=1
+  fi
+  if ! rm -f "$empty_env" "$body"; then
+    echo "Temporary file cleanup failed for $project" >&2
+    cleanup_status=1
+  fi
+  if (( status != 0 )); then
+    exit "$status"
+  fi
+  exit "$cleanup_status"
 }
 trap cleanup EXIT
 trap 'echo "FAIL at line $LINENO" >&2' ERR
