@@ -44,10 +44,7 @@ services:
       SIGNUP_HMAC_SECRET: ${WH_TEST_HMAC:?run smoke script}
       CORS_ALLOWED_ORIGIN: http://127.0.0.1:${WH_WEB_PORT:-18081}
       OPENAI_API_KEY: unused-smoke-only
-      MAIL_HOST: smtp.invalid
-      MAIL_PORT: "587"
-      MAIL_USERNAME: unused
-      MAIL_PASSWORD: unused
+      BREVO_API_KEY: unused-smoke-only
       MAIL_FROM: no-reply@example.invalid
   web:
     build:

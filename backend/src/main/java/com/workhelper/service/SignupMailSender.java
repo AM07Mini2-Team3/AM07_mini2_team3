@@ -5,8 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.web.client.RestClientException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
@@ -17,7 +16,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class SignupMailSender {
 
-    private final JavaMailSender mailSender;
+    private final SignupMailTransport mailSender;
 
     @Value("${app.mail.from}")
     private String from;
@@ -38,25 +37,18 @@ public class SignupMailSender {
     public void sendVerificationMail(VerificationMail event) {
 
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-
-            message.setFrom(from);
-            message.setTo(event.email());
-            message.setSubject("[WorkHelper] 회원가입 인증 코드");
-
-            message.setText(
+            String text =
                     "안녕하세요. WorkHelper입니다.\n\n"
                             + "회원가입 인증 코드: " + event.code()
                             + "\n\n"
                             + "인증 코드는 "
                             + event.expiresIn() / 60
                             + "분 동안 유효합니다.\n"
-                            + "본인이 요청하지 않았다면 이 메일을 무시해 주세요."
-            );
+                            + "본인이 요청하지 않았다면 이 메일을 무시해 주세요.";
 
-            mailSender.send(message);
+            mailSender.send(from, event.email(), "[WorkHelper] 회원가입 인증 코드", text);
 
-        } catch (MailException e) {
+        } catch (MailException | RestClientException e) {
             log.warn(
                     "회원가입 인증 메일 발송 실패: {}",
                     e.getClass().getSimpleName()
