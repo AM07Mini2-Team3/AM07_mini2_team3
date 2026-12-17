@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { getMe } from '../services/employeeService.js';
-import { getMyLeaves } from '../services/leaveService.js';
-import { getMySupplies } from '../services/supplyService.js';
+import { getMyLeaves, getMyPendingLeaves } from '../services/leaveService.js';
+import { getMySupplies, getMyPendingSupplies } from '../services/supplyService.js';
 import { getNotices } from '../services/noticeService.js';
 import { normalizeLeave, splitRequests } from '../utils/requests.js';
 import { ROUTES } from '../constants/routes.js';
-import { REQUEST_STATUS } from '../constants/requestStatus.js';
 import Button from '../components/atoms/Button.jsx';
 import Icon from '../components/atoms/Icon.jsx';
 import RequestStatusCard from '../components/organisms/home/RequestStatusCard.jsx';
@@ -22,14 +21,19 @@ export default function HomePage() {
   const name = useAuthStore((s) => s.employee?.name);
 
   const me = useAsync(getMe);
-  const requests = useAsync(() => Promise.all([getMyLeaves(), getMySupplies()]));
+  // 대기 신청은 모든 페이지를, 최근 처리는 최신 첫 페이지를 사용
+  const requests = useAsync(() =>
+    Promise.all([getMyPendingLeaves(), getMyPendingSupplies(), getMyLeaves(), getMySupplies()]),
+  );
   const notices = useAsync(() => getNotices({ page: 0, size: 3 }));
 
   const { pending, recent, pendingDays } = useMemo(() => {
-    const [leaves = [], supplies = []] = requests.data ?? [];
-    const split = splitRequests(leaves, supplies);
-    const days = leaves.filter((l) => l.status === REQUEST_STATUS.PENDING).reduce((sum, l) => sum + normalizeLeave(l).days, 0);
-    return { ...split, pendingDays: days };
+    const [pendingLeaves = [], pendingSupplies = [], recentLeaves = [], recentSupplies = []] = requests.data ?? [];
+    return {
+      pending: splitRequests(pendingLeaves, pendingSupplies).pending,
+      recent: splitRequests(recentLeaves, recentSupplies).recent,
+      pendingDays: pendingLeaves.reduce((sum, l) => sum + normalizeLeave(l).days, 0),
+    };
   }, [requests.data]);
 
   const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
