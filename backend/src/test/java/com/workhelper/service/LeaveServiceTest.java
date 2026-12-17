@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -106,28 +107,33 @@ class LeaveServiceTest {
 		when(leaveRequestRepository.save(any(LeaveRequest.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 
-		LeaveResponse response = leaveService.create(
+		LeaveResponse singleDayResponse = leaveService.create(
+				1L, new LeaveRequestCreateRequest(LeaveType.SICK, start, start, null));
+		LeaveResponse fiveDayResponse = leaveService.create(
 				1L, new LeaveRequestCreateRequest(LeaveType.SICK, start, start.plusDays(4), null));
 
-		assertEquals("SICK", response.type());
-		assertEquals(new BigDecimal("0.0"), response.days());
+		assertEquals("SICK", singleDayResponse.type());
+		assertEquals(new BigDecimal("0.0"), singleDayResponse.days());
+		assertEquals("SICK", fiveDayResponse.type());
+		assertEquals(new BigDecimal("0.0"), fiveDayResponse.days());
 	}
 
 	@Test
-	void rejectsSickLeaveLongerThanFiveCalendarDays() {
+	void rejectsSickLeaveLongerThanFiveDaysOrWithReversedDatesBeforePersistence() {
 		LocalDate start = LocalDate.now().plusDays(1);
 
-		BusinessException sixDaysException = assertThrows(
-				BusinessException.class,
-				() -> leaveService.create(1L, new LeaveRequestCreateRequest(
-						LeaveType.SICK, start, start.plusDays(5), null)));
-		BusinessException distantEndDateException = assertThrows(
-				BusinessException.class,
-				() -> leaveService.create(1L, new LeaveRequestCreateRequest(
-						LeaveType.SICK, start, LocalDate.of(9999, 12, 31), null)));
+		for (LocalDate end : List.of(
+				start.plusDays(5),
+				LocalDate.of(9999, 12, 31),
+				start.minusDays(1))) {
+			BusinessException exception = assertThrows(
+					BusinessException.class,
+					() -> leaveService.create(
+							1L, new LeaveRequestCreateRequest(LeaveType.SICK, start, end, null)));
+			assertEquals(ErrorCode.INVALID_DATE_RANGE, exception.getErrorCode());
+		}
 
-		assertEquals(ErrorCode.INVALID_DATE_RANGE, sixDaysException.getErrorCode());
-		assertEquals(ErrorCode.INVALID_DATE_RANGE, distantEndDateException.getErrorCode());
+		verifyNoInteractions(employeeRepository, leaveRequestRepository);
 	}
 
 	@Test
