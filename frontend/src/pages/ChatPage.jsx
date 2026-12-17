@@ -70,7 +70,7 @@ export default function ChatPage() {
     <div className="flex flex-wrap items-start gap-5">
       <Card
         aria-label="대화"
-        className="h-[calc(100vh-110px)] min-h-[480px] min-w-0 flex-[3_1_520px] gap-0 p-0 md:h-[calc(100vh-40px)] md:min-h-[520px]"
+        className="h-[calc(100dvh-180px)] min-h-[480px] min-w-0 flex-[3_1_520px] gap-0 p-0 md:h-[calc(100dvh-120px)] md:min-h-[520px]"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-[18px] md:px-[22px]">
           <div className="flex flex-col gap-0.5">
