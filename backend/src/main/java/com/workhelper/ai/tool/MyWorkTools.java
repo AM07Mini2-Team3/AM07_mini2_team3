@@ -66,7 +66,14 @@ public class MyWorkTools {
         );
     }
 
-    @Tool(description = "로그인한 본인의 최근 휴가 신청 내역을 최대 5건 조회합니다. 휴가 종류, 기간, 일수, 승인 상태 및 반려 사유를 확인할 수 있습니다.")
+    @Tool(description =
+            "로그인한 본인의 최근 휴가 신청 내역을 최대 5건 조회합니다. " +
+                    "결과는 휴가 사용일이 아닌 신청 시각 기준 최신순으로 반환됩니다. " +
+                    "목록의 첫 번째 항목이 가장 최근에 신청한 휴가입니다. " +
+                    "가장 최근 신청의 상태를 질문받으면 첫 번째 항목의 휴가 종류, " +
+                    "기간, 일수, 처리 상태를 기준으로 답변하세요. " +
+                    "승인 대기, 승인, 반려, 취소 상태를 모두 포함하며 반려 사유도 확인할 수 있습니다."
+    )
     public List<LeaveRequestInfo> getMyLeaveRequests(ToolContext toolContext) {
 
         Long employeeId = getEmployeeId(toolContext);
@@ -86,7 +93,16 @@ public class MyWorkTools {
                 .toList();
     }
 
-    @Tool(description = "로그인한 본인의 최근 비품 신청 내역을 최대 5건 조회합니다. 비품명, 신청 수량, 신청일, 승인 상태 및 반려 사유를 확인할 수 있습니다.")
+    @Tool(description =
+            "로그인한 본인의 최근 비품 신청 내역을 최대 5건 조회합니다. " +
+                    "결과는 신청 시각 기준 최신순으로 반환됩니다. " +
+                    "비품명, 신청 수량, 신청일, 처리 상태 및 반려 사유를 확인할 수 있습니다. " +
+                    "처리 상태는 승인 대기(PENDING), 승인(APPROVED), " +
+                    "반려(REJECTED), 취소(CANCELED)를 모두 포함합니다. " +
+                    "비품 승인 여부를 질문받으면 반환된 각 신청의 실제 처리 상태를 기준으로 답변하세요. " +
+                    "여러 신청의 상태를 요약할 때 취소를 누락하거나 다른 상태로 분류하지 마세요. " +
+                    "특정 품목을 지정하지 않은 질문에는 조회된 최근 신청 내역을 기준으로 답변하세요."
+    )
     public List<SupplyRequestInfo> getMySupplyRequests(ToolContext toolContext) {
 
         Long employeeId = getEmployeeId(toolContext);
