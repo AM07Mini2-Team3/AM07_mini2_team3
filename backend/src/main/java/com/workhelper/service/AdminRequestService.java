@@ -1,5 +1,8 @@
 package com.workhelper.service;
 
+import java.util.Locale;
+import java.util.Set;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -23,6 +26,11 @@ import com.workhelper.repository.SupplyRequestRepository;
 @Transactional(readOnly = true)
 public class AdminRequestService {
 
+	private static final Set<String> LEAVE_SORT_FIELDS = Set.of("createdAt", "startDate");
+	private static final Set<String> SUPPLY_SORT_FIELDS = Set.of("createdAt");
+	private static final String INVALID_SORT_MESSAGE =
+			"정렬 기준은 허용된 필드와 asc 또는 desc 방향을 사용해야 합니다.";
+
 	private final EmployeeRepository employeeRepository;
 	private final LeaveRequestRepository leaveRequestRepository;
 	private final SupplyRequestRepository supplyRequestRepository;
@@ -36,16 +44,37 @@ public class AdminRequestService {
 		this.supplyRequestRepository = supplyRequestRepository;
 	}
 
-	public PageResponse<LeaveResponse> getLeaveRequests(RequestStatus status, int page, int size, Sort sort) {
-		PageRequest pageable = PageRequest.of(page, size, sort);
+	public PageResponse<LeaveResponse> getLeaveRequests(
+			RequestStatus status, int page, int size, String sortParameter) {
+		PageRequest pageable = PageRequest.of(page, size, parseSort(sortParameter, LEAVE_SORT_FIELDS));
 		Page<LeaveRequest> requests = leaveRequestRepository.findAllByStatusWithEmployee(status, pageable);
 		return PageResponse.from(requests, LeaveResponse::fromAdminList);
 	}
 
-	public PageResponse<SupplyResponse> getSupplyRequests(RequestStatus status, int page, int size, Sort sort) {
-		PageRequest pageable = PageRequest.of(page, size, sort);
+	public PageResponse<SupplyResponse> getSupplyRequests(
+			RequestStatus status, int page, int size, String sortParameter) {
+		PageRequest pageable = PageRequest.of(page, size, parseSort(sortParameter, SUPPLY_SORT_FIELDS));
 		Page<SupplyRequest> requests = supplyRequestRepository.findAllByStatusWithEmployee(status, pageable);
 		return PageResponse.from(requests, SupplyResponse::fromAdminList);
+	}
+
+	private Sort parseSort(String sortParameter, Set<String> allowedFields) {
+		if (sortParameter == null) {
+			throw new BusinessException(ErrorCode.INVALID_INPUT, INVALID_SORT_MESSAGE);
+		}
+
+		String[] parts = sortParameter.split(",", -1);
+		if (parts.length != 2 || !allowedFields.contains(parts[0].trim())) {
+			throw new BusinessException(ErrorCode.INVALID_INPUT, INVALID_SORT_MESSAGE);
+		}
+
+		Sort.Direction direction = switch (parts[1].trim().toLowerCase(Locale.ROOT)) {
+			case "asc" -> Sort.Direction.ASC;
+			case "desc" -> Sort.Direction.DESC;
+			default -> throw new BusinessException(ErrorCode.INVALID_INPUT, INVALID_SORT_MESSAGE);
+		};
+
+		return Sort.by(direction, parts[0].trim()).and(Sort.by(Sort.Direction.ASC, "id"));
 	}
 
 	@Transactional
