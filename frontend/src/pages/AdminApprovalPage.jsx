@@ -11,6 +11,7 @@ import { useSortedList } from '../hooks/useSortedList.js';
 import {
   approveLeave,
   approveSupply,
+  getAdminCalendarLeaves,
   getAllAdminLeaveRequests,
   getAllAdminSupplyRequests,
   rejectLeave,
@@ -75,17 +76,14 @@ export default function AdminApprovalPage() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getAllAdminLeaveRequests(REQUEST_STATUS.APPROVED), getAllAdminLeaveRequests(REQUEST_STATUS.PENDING)]).then(
-      ([approved, pending]) => {
-        if (!alive) return;
-        const failed = [approved, pending].find((result) => !result.ok);
-        setCalendar((previous) =>
-          failed
-            ? { version: calendarVersion, leaves: previous.leaves, error: failed }
-            : { version: calendarVersion, leaves: [...approved.data, ...pending.data], error: null },
-        );
-      },
-    );
+    getAdminCalendarLeaves().then((result) => {
+      if (!alive) return;
+      setCalendar((previous) =>
+        result.ok
+          ? { version: calendarVersion, leaves: result.data, error: null }
+          : { version: calendarVersion, leaves: previous.leaves, error: result },
+      );
+    });
     return () => {
       alive = false;
     };

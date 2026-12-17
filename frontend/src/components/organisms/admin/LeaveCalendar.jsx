@@ -2,6 +2,7 @@ import { LEAVE_TYPE_LABEL } from '../../../constants/leaveType.js';
 import { REQUEST_STATUS } from '../../../constants/requestStatus.js';
 import { BUSY_DAY_COUNT, buildMonthWeeks, countByDay, fromDayNumber, layoutWeek, todayDayNumber } from '../../../utils/leaveCalendar.js';
 import { cn } from '../../../utils/cn.js';
+import { formatPeriod } from '../../../utils/dateFormat.js';
 import Button from '../../atoms/Button.jsx';
 import Card from '../../atoms/Card.jsx';
 import Icon from '../../atoms/Icon.jsx';
@@ -14,7 +15,8 @@ const isWeekend = (column) => column === 0 || column === 6;
 /**
  * 관리자 승인 화면 위쪽의 월간 휴가 캘린더 (보기 전용)
  * 승인된 휴가는 진한 막대, 승인 대기는 연한 점선 막대. 같은 날 BUSY_DAY_COUNT명 이상 쉬면 그날 칸을 주황색으로 칠합니다.
- * 표에서 고른 신청(highlightId)은 막대를 강조하고 나머지 막대는 흐리게 합니다. *
+ * 표에서 고른 신청(highlightId)은 막대를 강조하고 나머지 막대는 흐리게 합니다.
+ *
  * @param {object} props
  * @param {number} props.year
  * @param {number} props.month 1~12
@@ -28,7 +30,7 @@ const isWeekend = (column) => column === 0 || column === 6;
  */
 export default function LeaveCalendar({ year, month, leaves, highlightId = null, loading, error, onRetry, onMove, onToday }) {
   const weeks = buildMonthWeeks(year, month);
-  const counts = countByDay(leaves);
+  const counts = countByDay(leaves, weeks[0][0], weeks.at(-1)[6]); // 화면에 보이는 날짜만
   const today = todayDayNumber();
 
   return (
@@ -174,7 +176,8 @@ function Week({ week, month, leaves, counts, today, highlightId, last }) {
               {leave.employeeName}
               <span className="font-medium opacity-80"> · {type}</span>
             </span>
-            <span className="sr-only"> ({approved ? '승인' : '승인 대기'})</span>
+            {/* 기간은 칸 위치로만 보이므로 스크린 리더용으로 글로도 붙임 */}
+            <span className="sr-only"> ({formatPeriod(leave.startDate, leave.endDate)}, {approved ? '승인' : '승인 대기'})</span>
           </span>
         );
       })}
