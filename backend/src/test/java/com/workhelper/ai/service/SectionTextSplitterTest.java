@@ -89,6 +89,27 @@ class SectionTextSplitterTest {
 	}
 
 	@Test
+	void keepsChunkWithinLimitEvenWithLongTitles() {
+		String text = "# " + "가".repeat(680) + "\n\n## 제1조 (목적과 적용 범위)\n" + "나".repeat(600);
+
+		List<String> chunks = splitter.split(text);
+
+		assertThat(chunks).isNotEmpty()
+				.allSatisfy(c -> assertThat(c.length()).isLessThanOrEqualTo(1200));
+		assertThat(String.join("", chunks)).contains("나".repeat(300));
+	}
+
+	@Test
+	void keepsArticleThatHasOnlyHeading() {
+		String text = "# 취업규칙\n\n## 제1조 (목적)\n목적입니다.\n\n## 제2조 (삭제)\n\n## 제3조 (문의)\n인사팀";
+
+		assertThat(splitter.split(text)).containsExactly(
+				"[취업규칙 > 제1조 (목적)]\n목적입니다.",
+				"[취업규칙 > 제2조 (삭제)]",
+				"[취업규칙 > 제3조 (문의)]\n인사팀");
+	}
+
+	@Test
 	void returnsNothingForBlankText() {
 		assertThat(splitter.split("  \n ")).isEmpty();
 	}

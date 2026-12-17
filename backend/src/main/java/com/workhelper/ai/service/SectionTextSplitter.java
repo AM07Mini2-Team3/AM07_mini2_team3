@@ -57,12 +57,14 @@ class SectionTextSplitter {
 	}
 
 	private void flushSection(String docTitle, String heading, List<String> body, List<String> chunks) {
+		String label = (heading == null) ? "문서 정보" : heading;
+		String prefix = prefix(docTitle, label);
 		if (body.stream().noneMatch(StringUtils::hasText)) {
+			if (heading != null) {
+				chunks.add(prefix.strip());
+			}
 			return;
 		}
-	
-		String label = (heading == null) ? "문서 정보" : heading;
-		String prefix = "[" + (docTitle == null ? label : docTitle + " > " + label) + "]\n";
 
 		if (body.stream().anyMatch(line -> line.startsWith(FAQ_QUESTION))) {
 			for (List<String> question : faqQuestions(body)) {
@@ -72,6 +74,19 @@ class SectionTextSplitter {
 		else {
 			pack(paragraphs(body), prefix, chunks);
 		}
+	}
+
+	private String prefix(String docTitle, String label) {
+		String path = (docTitle == null) ? label : docTitle + " > " + label;
+		int maxPath = maxChars / 4 - 3;
+		if (path.length() > maxPath) {
+			path = path.substring(0, safeEnd(path, maxPath - 1)) + "…";
+		}
+		return "[" + path + "]\n";
+	}
+
+	private static int safeEnd(String text, int end) {
+		return Character.isHighSurrogate(text.charAt(end - 1)) ? end - 1 : end;
 	}
 
 	private static List<List<String>> faqQuestions(List<String> body) {
@@ -111,7 +126,7 @@ class SectionTextSplitter {
 	}
 
 	private void pack(List<String> paragraphs, String prefix, List<String> chunks) {
-		int limit = Math.max(maxChars - prefix.length(), maxChars / 2);
+		int limit = maxChars - prefix.length();
 		StringBuilder current = new StringBuilder();
 		for (String paragraph : paragraphs) {
 			for (String piece : fit(paragraph, limit)) {
@@ -159,11 +174,7 @@ class SectionTextSplitter {
 		List<String> parts = new ArrayList<>();
 		int start = 0;
 		while (line.length() - start > limit) {
-			int end = start + limit;
-			
-			if (Character.isHighSurrogate(line.charAt(end - 1))) {
-				end--;
-			}
+			int end = safeEnd(line, start + limit);
 			parts.add(line.substring(start, end));
 			start = end;
 		}
