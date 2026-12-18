@@ -75,6 +75,51 @@ export function layoutWeek(week, leaves) {
   });
 }
 
+/** 한 주에 보여 줄 막대 줄 수. 넘치는 휴가는 날짜 칸에 이니셜 동그라미로 묶어 보여 줌 (주 높이가 끝없이 늘지 않게) */
+export const MAX_VISIBLE_LANES = 2;
+
+/** 날짜 칸 하나에 그리는 동그라미 수 (좁은 칸에도 들어가게). 넘치면 마지막 자리는 '+N' */
+export const MAX_DAY_FACES = 3;
+
+/**
+ * 칸(0~6)마다 막대로 못 그린 휴가 목록. 순서는 layoutWeek 순서(시작이 빠른 순, 같으면 긴 휴가 먼저)라
+ * 여러 날 이어지는 휴가는 날마다 같은 자리에 오기 쉬움
+ * @param {{ leave: object, from: number, to: number, lane: number }[]} segments layoutWeek 결과
+ * @param {number} [maxLanes]
+ * @returns {object[][]}
+ */
+export function hiddenLeavesByColumn(segments, maxLanes = MAX_VISIBLE_LANES) {
+  const hidden = Array.from({ length: 7 }, () => []);
+  for (const { leave, from, to, lane } of segments) {
+    if (lane < maxLanes) continue;
+    for (let column = from; column <= to; column += 1) hidden[column].push(leave);
+  }
+  return hidden;
+}
+
+/**
+ * 칸에 그릴 동그라미: MAX_DAY_FACES명까지는 모두, 넘치면 (MAX_DAY_FACES - 1)명 + 나머지 수
+ * @param {object[]} hidden 그날 막대로 못 그린 휴가
+ * @returns {{ faces: object[], rest: object[] }}
+ */
+export function splitDayFaces(hidden, maxFaces = MAX_DAY_FACES) {
+  if (hidden.length <= maxFaces) return { faces: hidden, rest: [] };
+  return { faces: hidden.slice(0, maxFaces - 1), rest: hidden.slice(maxFaces - 1) };
+}
+
+/**
+ * 그날 휴가 목록 (승인 먼저, 그다음 이름순)
+ * @param {object[]} leaves @param {number} day 일 수
+ */
+export function leavesOnDay(leaves, day) {
+  return leaves
+    .filter((leave) => {
+      const { start, end } = leaveRange(leave);
+      return start <= day && end >= day;
+    })
+    .sort((a, b) => (a.status === b.status ? String(a.employeeName ?? '').localeCompare(String(b.employeeName ?? ''), 'ko') : a.status === 'APPROVED' ? -1 : 1));
+}
+
 /*
  * 인원은 '사람' 기준으로 셉니다. 한 사람이 같은 날 연차·병가를 둘 다 신청해도 1명입니다.
  * 관리자 목록 응답에 직원 id가 없어 이름(employeeName)으로 구분합니다. (동명이인은 1명으로 셀 수 있음)
