@@ -75,6 +75,7 @@ public class SecurityConfig {
                                 "/api/auth/signup/verification-code",
                                 "/api/auth/signup",
                                 "/api/auth/login",
+                                "/api/auth/demo-login",
                                 "/api/auth/refresh",
                                 "/api/auth/logout"
                         ).permitAll()

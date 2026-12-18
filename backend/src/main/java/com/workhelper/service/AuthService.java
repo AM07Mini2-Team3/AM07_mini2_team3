@@ -40,10 +40,21 @@ import java.util.Locale;
 import java.util.Map;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    // 일반 토큰의 Base64 URL 문자에 없는 점으로 데모 토큰을 구분한다.
+    private static final String DEMO_PREFIX = "demo.";
+    private final DemoLoginLimiter demoLimiter = new DemoLoginLimiter();
+
+    @Value("${app.demo-login.enabled:false}")
+    private boolean demoEnabled;
+
+    @Value("${app.demo-login.email:employee1@example.com}")
+    private String demoEmail;
 
     private final EmployeeRepository employeeRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -236,25 +247,63 @@ public class AuthService {
                 throw new BusinessException(ErrorCode.LOGIN_FAILED);
             }
 
-            LocalDateTime now = LocalDateTime.now();
-
-            // Refresh Token 생성 및 해시 저장
-            String refreshToken = generateRefreshToken();
-
-            refreshTokenRepository.save(
-                    new RefreshToken(
-                            employee,
-                            sha256(refreshToken),
-                            employee.getTokenVersion(),
-                            now,
-                            now.plusSeconds(refreshTokenValiditySeconds)));
-
-            return createLoginResponse(employee, refreshToken);
-
+            return issueTokens(employee, false);
         } finally {
             // 로그인 시도 완료 및 실패 횟수 기록
             loginAttemptService.finish(attempt, failed);
         }
+    }
+
+    @Transactional
+    public LoginResponse demoLogin(String ip) {
+        if (!demoEnabled) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        demoLimiter.check(ip);
+        // 환경변수 오타로 실제 직원에게 비밀번호 없는 로그인을 열지 않는다.
+        if (!"employee1@example.com".equalsIgnoreCase(demoEmail)) {
+            throw unavailableDemo(ip);
+        }
+        Employee employee = employeeRepository.findByEmailForUpdate(demoEmail.toLowerCase(Locale.ROOT))
+                .filter(this::isDemoEmployee)
+                .orElseThrow(() -> unavailableDemo(ip));
+        LoginResponse response = issueTokens(employee, true);
+        log.info("데모 로그인 ip={}", ip);
+        return response;
+    }
+
+    private BusinessException unavailableDemo(String ip) {
+        log.warn("데모 로그인 불가 ip={}", ip);
+        return new BusinessException(ErrorCode.NOT_FOUND);
+    }
+
+    private boolean isDemoEmployee(Employee employee) {
+        return demoEnabled && employee.isRegistered()
+                && "employee1@example.com".equalsIgnoreCase(employee.getEmail())
+                && employee.getEmail().equalsIgnoreCase(demoEmail)
+                && "ROLE_EMPLOYEE".equals(employee.getRoles())
+                && "EMPLOYEE".equals(employee.getAuthenticationRole());
+    }
+
+    private LoginResponse issueTokens(Employee employee, boolean demo) {
+        LocalDateTime now = LocalDateTime.now();
+
+        // Refresh Token 생성 및 해시 저장
+        String refreshToken = nextRefreshToken(demo);
+
+        refreshTokenRepository.save(
+                new RefreshToken(
+                        employee,
+                        refreshTokenKey(refreshToken),
+                        employee.getTokenVersion(),
+                        now,
+                        now.plusSeconds(refreshTokenValiditySeconds)));
+
+        return createLoginResponse(employee, refreshToken);
+    }
+
+    private String nextRefreshToken(boolean demo) {
+        return (demo ? DEMO_PREFIX : "") + generateRefreshToken();
     }
 
     // 토큰 재발급
@@ -262,21 +311,23 @@ public class AuthService {
     public LoginResponse refresh(String refreshToken) {
 
         RefreshToken savedToken = refreshTokenRepository
-                .findByTokenHashForUpdate(sha256(refreshToken))
+                .findByTokenHashForUpdate(refreshTokenKey(refreshToken))
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
 
         Employee employee = savedToken.getEmployee();
 
         // 만료 여부, 등록 여부, 토큰 버전 확인
-        if (savedToken.isExpired(LocalDateTime.now())
+        boolean demo = refreshToken.startsWith(DEMO_PREFIX);
+        if ((demo && !isDemoEmployee(employee))
+                || savedToken.isExpired(LocalDateTime.now())
                 || !employee.isRegistered()
                 || savedToken.getTokenVersion() != employee.getTokenVersion()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
 
         // 새로운 Refresh Token 발급 및 기존 토큰 교체
-        String newRefreshToken = generateRefreshToken();
-        savedToken.rotate(sha256(newRefreshToken));
+        String newRefreshToken = nextRefreshToken(demo);
+        savedToken.rotate(refreshTokenKey(newRefreshToken));
 
         return createLoginResponse(employee, newRefreshToken);
     }
@@ -285,7 +336,7 @@ public class AuthService {
     @Transactional
     public void logout(String refreshToken) {
         RefreshToken savedToken = refreshTokenRepository
-                .findByTokenHashForUpdate(sha256(refreshToken))
+                .findByTokenHashForUpdate(refreshTokenKey(refreshToken))
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
 
         refreshTokenRepository.delete(savedToken);
@@ -323,12 +374,16 @@ public class AuthService {
                 .encodeToString(bytes);
     }
 
-    // Refresh Token SHA-256 해시 생성
-    private String sha256(String value) {
+    // 일반 세션은 기존 64자리 hex 키 유지. 데모 세션은 구버전에서 조회할 수 없는
+    // 별도 형식으로 저장한다. SHA-256 전체를 Base64URL로 표현하면 접두사 포함 48자다.
+    private String refreshTokenKey(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
 
+            if (value.startsWith(DEMO_PREFIX)) {
+                return "demo:" + Base64.getUrlEncoder().withoutPadding().encodeToString(hash);
+            }
             return HexFormat.of().formatHex(hash);
 
         } catch (NoSuchAlgorithmException e) {
