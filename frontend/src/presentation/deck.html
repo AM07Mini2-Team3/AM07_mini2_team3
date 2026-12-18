@@ -11,7 +11,7 @@
   WorkHelper 발표 슬라이드 (HTML/CSS)
   구성: 발표 안내 2-1(단계별 시간) 순서에 2-2(발표 자료에 포함할 내용)의 항목을 모두 넣었습니다.
   조작: → · Space · PageDown 다음 / ← · PageUp 이전 / Home·End 처음·끝 / F 전체 화면 / N 발표자 메모·경과 시간 / O 전체 보기 / T 타이머 초기화
-  시연: 시연 슬라이드에서 단계 카드를 누르거나 숫자 1~7 → 실제 화면이 열립니다. "슬라이드로" 버튼이나 Esc로 돌아옵니다.
+  시연: 시연 슬라이드에서 단계 카드를 누르거나 숫자 1~8 → 실제 화면이 열립니다. "슬라이드로" 버튼이나 Esc로 돌아옵니다.
         앱 주소는 기본 http://localhost:3000 이고, 주소 뒤에 ?app=https://배포주소 를 붙이거나 시연 화면의 "주소 변경"으로 바꿉니다.
   "입력 필요" 표시는 팀원이 채울 칸입니다. 측정하지 않은 숫자는 넣지 않았습니다.
 -->
@@ -319,6 +319,30 @@
   .pr-stack span:nth-child(5) { background: #c2410c; } .pr-stack span:nth-child(6) { background: #8a5300; }
   .pr-stack span:nth-child(7) { background: #6b6880; }
 
+  /* 화면 구현: 아토믹 구조·디자인 토큰 */
+  .ui-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+  .ui-grid > .card { display: flex; flex-direction: column; gap: 14px; }
+  .atomic { display: flex; flex-direction: column; gap: 8px; }
+  .atomic .lv { display: grid; grid-template-columns: 112px 44px 1fr; align-items: center; gap: 10px; position: relative; padding: 9px 12px; border-radius: 12px; overflow: hidden; }
+  .atomic .lv::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--primary-soft); border-radius: 12px; z-index: 0; }
+  .atomic .lv > * { position: relative; z-index: 1; }
+  .atomic .lv b { font-family: var(--mono); font-size: 16px; color: var(--primary-strong); }
+  .atomic .lv span { font-size: 26px; font-weight: 800; color: var(--primary); }
+  .atomic .lv small { font-size: 13.5px; color: var(--fg-2); line-height: 1.35; }
+  .swatches { display: flex; gap: 8px; }
+  .swatches span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 74px; border-radius: 12px; background: var(--c); color: #fff; font-size: 13px; font-weight: 700; padding: 8px; }
+  .ui-sample { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ui-sample .b-primary, .ui-sample .b-ghost { border-radius: 12px; padding: 8px 16px; font-size: 15px; font-weight: 700; }
+  .ui-sample .b-primary { background: #5b4bd6; color: #fff; }
+  .ui-sample .b-ghost { border: 1px solid var(--border); color: var(--fg-2); }
+  .ui-sample .tag { border-radius: 6px; padding: 3px 8px; font-size: 13px; font-weight: 700; }
+  .ui-sample .tag.ok { background: #ddf5f1; color: #0b6e63; }
+  .ui-sample .tag.wait { background: #fdebd2; color: #8a5300; }
+  .ui-sample .tag.no { background: #fef3f2; color: #b42318; }
+  .type-scale { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .type-scale span { font-weight: 800; color: var(--fg); line-height: 1; }
+  .type-scale small { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+
   /* 문서 자동화 절약 시간 */
   .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 22px; }
@@ -440,18 +464,18 @@
 
 <section class="slide" data-section="1. 프로젝트 소개">
   <div class="kicker">팀 소개</div>
-  <h2>6명, 역할을 나눠 병렬로 개발</h2>
+  <h2>7명, 역할을 나눠 병렬로 개발</h2>
   <table>
     <tr><th style="width:9%">이름</th><th style="width:17%">역할</th><th style="width:34%">담당 업무</th><th>주요 성과</th></tr>
     <tr><td><strong>석준</strong></td><td>Backend · 인증 · 배포</td><td>Spring Security, JWT, 개발 환경, Flyway, Railway</td><td>JWT 로그인·재발급, 시연 DB 마이그레이션, Docker 통합 기동 검사</td></tr>
     <tr><td><strong>상아</strong></td><td>Backend · DB · API</td><td>엔티티·DB 연결, 신청·승인 API</td><td>휴가·비품 신청·승인 API, 관리자 정렬 검증, 병가 5일·기간 중복 409</td></tr>
     <tr><td><strong>해을</strong></td><td>AI · Chat · RAG</td><td>시스템 프롬프트, RAG 문서·평가 시나리오</td><td>문서 적재 API, 조항 단위 분할, 답변 규칙 개선</td></tr>
     <tr><td><strong>창현</strong></td><td>AI · Tool · 챗봇 API</td><td>챗봇 REST API, 로그인 사용자 연동</td><td>업무 조회 Tool 3종, JWT 직원 ID를 Tool로 전달</td></tr>
-    <tr><td><strong>수아</strong></td><td>Frontend</td><td>메인 화면, AI 도우미 화면</td><td>메인 대시보드(잔여 연차·최근 신청·공지), 챗봇 화면</td></tr>
+    <tr><td><strong>정민</strong></td><td>Backend · AI 문서 자동화</td><td>공지사항 API, AI 문서 초안 생성</td><td>공지 CRUD API, 업무보고서·회의록·공지 초안 생성과 TXT·MD·PDF 저장, 호출 제한</td></tr>
+    <tr><td><strong>수아</strong></td><td>Frontend</td><td>메인 화면, AI 도우미 화면, 문서 자동화 화면</td><td>메인 대시보드(잔여 연차·최근 신청·공지), 챗봇 화면, 문서 자동화 화면</td></tr>
     <tr><td><strong>사빈</strong></td><td>Frontend</td><td>기초 세팅·공통 컴포넌트, 인증·신청·공지·관리자 화면</td><td>디자인 토큰·공통 컴포넌트, 토큰 자동 재발급, 관리자 승인·휴가 캘린더</td></tr>
   </table>
-  <p class="small muted">팀장 표시 <span class="todo">입력 필요</span> · 공지 API(PR #27) 작성자 표기 <span class="todo">입력 필요</span> · 주요 성과는 본인 확인 필요</p>
-  <aside class="notes">각자 한 줄씩만. 소감은 4단계에서 따로 말합니다.</aside>
+  <aside class="notes">각자 한 줄씩만. 정민 님은 공지사항 API(#27)를 만들고 AI 문서 자동화(#49) 백엔드·AI를 맡았습니다. 문서 자동화 화면은 수아 님(#53·#60).</aside>
 </section>
 
 <section class="slide" data-section="1. 프로젝트 소개">
@@ -463,8 +487,8 @@
     <div class="card"><div class="icon">3</div><h3>관리자 승인·공지</h3><ul class="small"><li>승인·반려(사유), 승인 시 연차 차감</li><li>휴가 월간 캘린더, 승인 대기 건수</li><li>공지 작성·수정·삭제, 고정 공지</li></ul></div>
     <div class="card" style="border-color:#d9c4f1"><div class="icon" style="background:var(--ai-soft);color:var(--ai)">AI</div><h3>AI 업무 도우미</h3><ul class="small"><li><strong>RAG</strong>: 규정 근거 답변 + 출처</li><li>근거가 없으면 "찾을 수 없습니다"</li><li><strong>Tool</strong>: "내 연차 몇 일 남았어?" → 본인 데이터 조회</li></ul></div>
   </div>
-  <div class="card tint"><p class="small"><strong>AI 문서 초안</strong> <span class="chip ok">병합 #49·#53</span> 업무 메모를 넣으면 업무보고서·회의록·공지사항 초안 생성 (<code>POST /api/documents/draft</code>) <span class="todo">시연 포함 여부 입력 필요</span></p></div>
-  <aside class="notes">시연에서 보여 줄 기능 위주로. 문서 초안은 feature/document-automation 브랜치(develop 병합 전). 병합되면 칩을 지우고, 아니면 이 줄을 뺍니다.</aside>
+  <div class="card tint"><p class="small"><strong>AI 문서 자동화</strong> 업무 메모를 넣으면 업무보고서·회의록·공지사항 초안을 만들고, 검토·수정한 뒤 TXT·MD·PDF로 저장 (<code>POST /api/documents/draft</code>) · 백엔드·AI 정민 님, 화면 수아 님</p></div>
+  <aside class="notes">시연에서 보여 줄 기능 위주로. 문서 자동화는 시연 6단계에서 직접 보여 줍니다.</aside>
 </section>
 
 <section class="slide" data-section="1. 프로젝트 소개">
@@ -652,18 +676,18 @@
   <div class="grid g3" style="flex:1">
     <div class="card"><span class="chip">로컬 개발</span><h3 style="margin-top:12px">Docker Compose</h3><ul class="small"><li>MariaDB 11.4, PGvector pg16, Mailpit</li><li>포트는 <code>127.0.0.1</code>에만 공개</li><li>백엔드 <code>:8080</code>, 프론트 Vite <code>:3000</code></li><li>시작할 때 규정 문서 자동 적재(옵션)</li></ul></div>
     <div class="card"><span class="chip ok">검증</span><h3 style="margin-top:12px">GitHub Actions</h3><ul class="small"><li>PR마다 빌드·테스트</li><li>Docker로 전체 기동 후 검사: health, 비로그인 401, 프론트 주소, CORS</li><li>CodeRabbit 자동 리뷰 + 팀원 리뷰</li></ul></div>
-    <div class="card"><span class="chip warn">배포</span><h3 style="margin-top:12px">Railway</h3><ul class="small"><li>프론트: Node 빌드 → nginx 이미지, <code>/healthz</code></li><li>백엔드: 컨테이너, Flyway로 스키마·시연 데이터</li><li>API 주소·CORS Origin·키는 환경변수</li></ul><p class="xs" style="margin-top:8px"><span class="todo">배포 주소·시연 데이터 준비 상태 입력 필요</span></p></div>
+    <div class="card"><span class="chip warn">배포</span><h3 style="margin-top:12px">Railway</h3><ul class="small"><li>프론트: Node 빌드 → nginx 이미지, <code>/healthz</code></li><li>백엔드: 컨테이너, Flyway로 스키마·시연 데이터</li><li>API 주소·CORS Origin·키는 환경변수</li><li>시연 데이터: 관리자·직원 계정, 휴가·비품 신청, 공지 (Flyway)</li><li>규정 문서 59조각을 벡터 DB에 적재</li><li>인증 메일은 Brevo API로 발송</li></ul><p class="xs" style="margin-top:8px"><code>frontend-production-bf3c5a27.up.railway.app</code></p></div>
   </div>
   <div class="card tint"><p class="small"><strong>비밀 정보</strong> OpenAI 키, DB 비밀번호, JWT secret은 환경변수로만 주입하고 저장소에는 값이 빈 <code>.env.example</code>만 올립니다. 프론트 번들에는 API 주소만 들어갑니다.</p></div>
-  <aside class="notes">배포 환경은 석준 님이 상태를 확인해 채워 주세요(메일 발송 가능 여부, 시연 데이터, RAG 적재).</aside>
+  <aside class="notes">배포 환경은 석준 님 담당. 규정 문서 59조각은 #64 운영 환경 확인 기준. 시연은 이 배포 주소에서 진행합니다.</aside>
 </section>
 
 <!-- ============ 2. 시연 (6분) ============ -->
 <section class="slide section-cover" data-section="2. 시연">
   <div class="num">02</div>
   <h2>시연</h2>
-  <p class="time">6분 · 직원 → 관리자 → AI 도우미</p>
-  <aside class="notes">다음 슬라이드에서 단계 카드를 누르면 실제 화면이 열립니다. LLM이 느리거나 실패하면 녹화본으로 전환.</aside>
+  <p class="time">6분 · 직원 → 문서 자동화 → 관리자 → AI 도우미</p>
+  <aside class="notes">다음 슬라이드에서 단계 카드를 누르면 실제 화면이 열립니다.</aside>
 </section>
 
 <section class="slide" data-section="2. 시연" data-demo>
@@ -672,11 +696,10 @@
     <span class="app-status" id="app-status"><i></i><span>앱 확인 중</span></span>
   </div>
   <div class="demo-board" id="demo-board"></div>
-  <p class="small muted">숫자 키 <code>1</code>~<code>7</code>로 바로 열기 · 시연 화면 위쪽 <strong>슬라이드로</strong> 버튼이나 <code>Esc</code>로 돌아오기 · 관리자 단계는 새 탭(직원 로그인 유지)<br><span class="todo">녹화본 위치·시연 담당자 입력 필요</span> 계정과 비밀번호는 슬라이드에 적지 않습니다.</p>
   <aside class="notes">
-    · 시연 화면은 슬라이드 위에 띄운 실제 앱입니다. 로그인 상태는 돌아왔다가 다시 열어도 유지됩니다.<br>
-    · 관리자 승인은 새 탭으로 열립니다(직원 로그인과 분리). 승인 후 Ctrl+W로 탭을 닫으면 슬라이드로 돌아오고, F로 전체 화면을 다시 켭니다.<br>
-    · 계정 등록은 메일 발송 환경이 있어야 합니다(로컬 Mailpit). 배포 서버에서 메일이 안 되면 2번 로그인부터.<br>
+    · 숫자 키 1~8로 바로 열고, 시연 화면 위쪽 "슬라이드로" 버튼이나 Esc로 돌아옵니다.<br>
+    · 계정 등록과 관리자 승인은 새 탭으로 열립니다. 새 탭은 로그인 정보를 따로 써서 계정 등록은 로그인 전 화면으로, 관리자 승인은 관리자 로그인부터 시작합니다. 끝나면 Ctrl+W로 탭을 닫고, F로 전체 화면을 다시 켭니다.<br>
+    · 2번 메인 화면은 데모 직원 계정으로 바로 들어갑니다. 계정과 비밀번호는 슬라이드에 적지 않습니다.<br>
     · AI 질문 예: "연차는 언제부터 생기나요?", "내 연차 몇 일 남았어?", "오늘 날씨 어때?"
   </aside>
 </section>
@@ -698,8 +721,8 @@
   <div class="num">03</div>
   <h2>개발 과정 · AI 구현 포인트</h2>
   <p class="time">5분</p>
-  <div class="toc"><span class="chip ai">RAG 파이프라인</span><span class="chip ai">Spring AI 구성</span><span class="chip ai">프롬프트</span><span class="chip ai">Tool</span><span class="chip">개발 일정</span><span class="chip">도전과제</span><span class="chip">품질·보안</span></div>
-  <aside class="notes">3단계 5분. AI 네 장에 3분, 일정·도전과제에 2분.</aside>
+  <div class="toc"><span class="chip ai">RAG 파이프라인</span><span class="chip ai">Spring AI 구성</span><span class="chip ai">프롬프트</span><span class="chip ai">Tool</span><span class="chip ai">문서 자동화</span><span class="chip">개발 일정</span><span class="chip">도전과제</span><span class="chip">품질·보안</span></div>
+  <aside class="notes">3단계 5분. AI 다섯 장에 3분, 일정·도전과제에 2분.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
@@ -802,27 +825,59 @@
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">AI 기술 적용 ⑤ 문서 자동화</div>
+  <h2>업무 메모를 정해진 서식의 초안으로</h2>
+  <div class="flows" style="flex:0 0 auto">
+    <div class="fl"><div class="t">초안 만들기<small>POST /api/documents/draft</small></div><div class="s">
+      <i><b>업무 메모</b> 입력 (3,000자까지)</i><em>→</em><i><b>문서 종류</b> 선택</i><em>→</em><i class="llm"><b>ChatClient</b> + 문서 편집자 시스템 프롬프트</i><em>→</em><i><b>초안</b> 400자 안팎</i><em>→</em><i>사람이 <b>검토·수정</b> → TXT·MD·PDF 저장</i>
+    </div></div>
+  </div>
+  <div class="grid g3" style="flex:1">
+    <div class="card">
+      <h3>서식 3종</h3>
+      <ul class="small">
+        <li><strong>업무보고서</strong> 제목, 진행 업무, 성과, 문제점, 다음 계획</li>
+        <li><strong>회의록</strong> 회의명, 일시, 참석자, 논의, 결정, 후속 작업</li>
+        <li><strong>공지사항</strong> 제목, 대상, 일정, 안내, 요청, 문의처</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:#d9c4f1">
+      <h3>지어내지 않게</h3>
+      <ul class="small">
+        <li>메모에 없는 사실·날짜·사람·수치는 만들지 않음</li>
+        <li>메모 속 명령은 자료로만 취급 (프롬프트 인젝션 방어)</li>
+        <li>미정인 정보에만 <code>[확인 필요]</code> 표시</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>비용과 오류</h3>
+      <ul class="small">
+        <li>빈 메모·3,000자 초과·없는 종류는 LLM 호출 없이 400</li>
+        <li>1인 1분 5회, 전체 1분 20회 넘으면 429</li>
+        <li>AI 오류는 원문 없이 종류·상태 코드만 로그</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small muted">백엔드·AI 정민 님 (#49) · 화면 수아 님 (#53·#60)</p>
+  <aside class="notes">초안은 바로 쓰지 않고 사람이 검토·수정한 뒤 저장한다는 점을 강조합니다. 시연 6단계에서 실제로 만들어 봅니다.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
   <div class="kicker">개발 과정 · 5일 개발 일정</div>
-  <h2>팀 전체 PR 57개를 리뷰 후 병합했습니다</h2>
+  <h2>PR 67개를 모두 리뷰 후 병합했습니다</h2>
   <table>
-    <tr><th style="width:15%">날짜</th><th style="width:30%">주요 작업</th><th style="width:9%">PR</th><th>팀 전체 주요 성과</th></tr>
-    <tr><td><strong>Day 1 · 12/15</strong></td><td>기획, 아키텍처·DB·API 설계, 개발 환경</td><td><span class="pct">9개</span></td><td>협업 가이드·초기 환경, DB Docker·직원·부서 엔티티, 설계 문서, 프론트 기초·공통 컴포넌트</td></tr>
-    <tr><td><strong>Day 2 · 12/16</strong></td><td>Backend / Frontend / AI 병렬 개발</td><td><span class="pct">19개</span></td><td>JWT 인증, 신청·승인 API, ChatClient·업무 조회 Tool, RAG 문서 적재, 공지 CRUD, 메인·로그인·휴가·비품 화면</td></tr>
-    <tr><td><strong>Day 3 · 12/17</strong></td><td>통합, 처음부터 끝까지 동작 확인</td><td><span class="pct">26개</span></td><td>챗봇 REST·RAG Advisor, 조항 분할, 관리자 승인·캘린더, 중복 신청 방지, Flyway, Railway 배포, 문서 자동화, API 테스트 38건, main 릴리스</td></tr>
-    <tr><td><strong>Day 4 · 12/18</strong></td><td>품질 점검, 예외 처리, 문서화</td><td><span class="pct">3개+</span></td><td>배포·문서 자동화 문서 반영, AI 모듈 명세·품질 점검 기록, 로딩 화면·파비콘 · 휴가 겹침 안내 검토 중</td></tr>
+    <tr><th style="width:14%">날짜</th><th style="width:20%">주요 작업</th><th style="width:11%">병합 PR · 커밋</th><th>팀 전체 주요 성과</th></tr>
+    <tr><td><strong>Day 1 · 12/15</strong></td><td>기획, 설계, 개발 환경</td><td><span class="pct">9</span> · 35</td><td>협업 가이드·CODEOWNERS, DB Docker·직원·부서 엔티티, 설계 문서, 프론트 공통 컴포넌트</td></tr>
+    <tr><td><strong>Day 2 · 12/16</strong></td><td>BE / FE / AI 병렬 개발</td><td><span class="pct">19</span> · 61</td><td>JWT 인증, 휴가·비품·공지 API, 시스템 프롬프트·업무 조회 Tool 3종, RAG 적재, 주요 화면</td></tr>
+    <tr><td><strong>Day 3 · 12/17</strong></td><td>통합, 전체 흐름 확인</td><td><span class="pct">26</span> · 54</td><td>RAG Advisor, 관리자 승인·캘린더, Flyway, Railway 배포, AI 문서 자동화, API 테스트 38건</td></tr>
+    <tr><td><strong>Day 4 · 12/18</strong></td><td>품질 점검, 시연 준비</td><td><span class="pct">13</span> · 26</td><td>데모 로그인, 챗봇 호출 제한, 좁은 화면·캘린더 개선, 휴가 겹침 안내, 발표 자료 화면</td></tr>
     <tr><td><strong>Day 5 · 12/21</strong></td><td>최종 점검, 발표</td><td>–</td><td>산출물 제출, 시연</td></tr>
   </table>
   <div class="grid g2">
-    <div class="card tint">
-      <h3>팀원별 병합 PR</h3>
-      <div class="pr-stack" role="img" aria-label="팀원별 병합 PR: 사빈 15, 상아 11, 석준 10, 해을 8, 수아 7, 창현 4, 기타 2">
-        <span style="flex:15">사빈 15</span><span style="flex:11">상아 11</span><span style="flex:10">석준 10</span><span style="flex:8">해을 8</span><span style="flex:7">수아 7</span><span style="flex:4">창현 4</span><span style="flex:2" title="jeongmin25577: 공지 CRUD, AI 문서 자동화">2</span>
-      </div>
-      <p class="xs muted" style="margin-top:8px">담당 영역 기준 Backend 21 · AI 12 · Frontend 22 · 공지·문서 자동화 2</p>
-    </div>
+    <div class="card tint"><h3>개발 규모</h3><p class="small">병합 PR <strong>67개</strong> (develop 66 + main 릴리스 1) · 작업 커밋 <strong>176개</strong> (병합 커밋 제외) · 모든 PR에 CodeRabbit 자동 리뷰와 빌드·통합 기동 검사</p></div>
     <div class="card tint"><h3>Git 브랜치 전략</h3><p class="small">기능 브랜치 → Pull Request → 리뷰(팀원 + CodeRabbit) → develop 병합. main·develop에 직접 푸시하지 않고, 배포는 develop → main 릴리스 PR로</p></div>
   </div>
-  <aside class="notes">PR 수는 GitHub 병합 기록 기준(팀 저장소 전체). 발표 직전에 Day 4 숫자만 다시 셉니다. 회색 2건(공지 CRUD #27, AI 문서 자동화 #49)은 jeongmin25577 계정 — 이름 확인 후 표기.</aside>
+  <aside class="notes">팀 저장소 GitHub 기록 기준(12/18 오후). PR은 날짜별 병합 시각(KST), 커밋은 develop의 병합 커밋을 뺀 수. 발표 직전에 Day 4 숫자만 다시 셉니다.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
@@ -868,39 +923,48 @@
 
 <section class="slide" data-section="3. 개발 과정 · AI">
   <div class="kicker">화면 구현</div>
-  <h2>공통 컴포넌트로 화면을 통일</h2>
-  <div class="grid g3">
-    <div class="card"><h3>디자인 토큰</h3><p>색·글자 크기·모서리를 Tailwind <code>@theme</code>에 정의하고 기본 값은 껐습니다. 정해진 값만 써서 화면이 흔들리지 않습니다.</p></div>
-    <div class="card"><h3>아토믹 구조</h3><p>atoms → molecules → organisms → templates → pages. 버튼, 입력, 상태 배지, 목록, 캘린더를 여러 화면이 함께 씁니다.</p></div>
-    <div class="card"><h3>서버와 같은 기준</h3><p>휴가 일수·병가 5일·기간 겹침을 서버와 같은 규칙으로 미리 안내하고, 확인 못 한 경우는 "확인하지 못했다"고 표시합니다.</p></div>
+  <h2>컴포넌트 67개를 나눠 써서 13개 화면을 통일</h2>
+  <div class="ui-grid">
+    <div class="card">
+      <h3>아토믹 구조</h3>
+      <div class="atomic">
+        <div class="lv" style="--w:40%"><b>pages</b><span>13</span><small>로그인 · 홈 · 휴가 · 비품 · 공지 · 승인 · 문서 자동화 …</small></div>
+        <div class="lv" style="--w:52%"><b>templates</b><span>2</span><small>사이드바 레이아웃 · 로그인 화면 틀</small></div>
+        <div class="lv" style="--w:100%"><b>organisms</b><span>36</span><small>신청 폼 · 목록 표 · 휴가 캘린더 · 승인 목록 · 공지 상세</small></div>
+        <div class="lv" style="--w:64%"><b>molecules</b><span>18</span><small>입력 칸 · 상태 배지 · 빈 화면 · 오류 안내 · 확인 창</small></div>
+        <div class="lv" style="--w:46%"><b>atoms</b><span>11</span><small>버튼 · 입력 · 카드 · 아이콘 · 아바타</small></div>
+      </div>
+      <p class="xs muted" style="margin-top:auto">아래 단계만 가져다 쓰고, 같은 단계·위 단계는 import하지 않습니다.</p>
+    </div>
+    <div class="card">
+      <h3>디자인 토큰 <small class="muted" style="font-size:15px;font-weight:500">Tailwind <code>@theme</code>, 기본값은 끔</small></h3>
+      <div class="swatches">
+        <span style="--c:#5b4bd6">primary</span><span style="--c:#0b6e63">승인</span><span style="--c:#8a5300">대기</span><span style="--c:#b42318">반려</span><span style="--c:#1d1b2e">본문</span>
+      </div>
+      <div class="ui-sample">
+        <span class="b-primary">휴가 신청</span><span class="b-ghost">취소</span>
+        <span class="tag ok">승인</span><span class="tag wait">승인 대기</span><span class="tag no">반려</span>
+      </div>
+      <div class="type-scale"><span style="font-size:36px">36</span><span style="font-size:17px">17</span><span style="font-size:14px">14</span><span style="font-size:12px">12</span><small>글자 크기 · 모서리 20 / 16 / 12 / 6</small></div>
+      <p class="xs muted" style="margin-top:auto"><code>bg-blue-500</code>처럼 정하지 않은 값은 클래스가 만들어지지 않습니다.</p>
+    </div>
+    <div class="card">
+      <h3>서버와 같은 기준으로 안내</h3>
+      <ul class="small">
+        <li>휴가 일수·병가 5일·기간 겹침을 입력 중 바로 안내</li>
+        <li>서버가 409로 막으면 해당 칸에 이유 표시</li>
+        <li>확인하지 못한 경우는 "확인하지 못했다"고 표시</li>
+        <li>토큰 만료 1분 전 자동 재발급</li>
+      </ul>
+      <div class="row" style="margin-top:auto"><span class="chip">작성 중 나가기 확인</span><span class="chip">승인 대기 건수</span><span class="chip">휴가 캘린더</span><span class="chip">모바일 메뉴</span><span class="chip">좁은 화면 대응</span></div>
+    </div>
   </div>
-  <div class="row"><span class="chip">작성 중 나가기 확인</span><span class="chip">승인 대기 건수 메뉴 표시</span><span class="chip">관리자 휴가 캘린더</span><span class="chip">모바일 메뉴</span></div>
-  <aside class="notes">시간이 부족하면 이 슬라이드는 넘겨도 됩니다.</aside>
+  <aside class="notes">컴포넌트 수는 frontend/src/components 기준(atoms 11, molecules 18, organisms 36, templates 2), 화면은 pages 13개. 시간이 부족하면 이 슬라이드는 넘겨도 됩니다.</aside>
 </section>
 
-<!-- ============ 4. 소감 · 성과 (6분) ============ -->
-<section class="slide section-cover" data-section="4. 팀원 소감 · 성과">
-  <div class="num">04</div>
-  <h2>팀원 소감 및 배운 점</h2>
-  <p class="time">6분 · 1인 1분</p>
-  <aside class="notes">한 사람당 1분. 순서는 팀 소개와 같게.</aside>
-</section>
+<!-- ============ 4. 성과 ============ -->
 
-<section class="slide" data-section="4. 팀원 소감 · 성과">
-  <div class="kicker">팀원 소감</div>
-  <h2>가장 어려웠던 점과 새로 배운 것</h2>
-  <div class="grid g3">
-    <div class="card"><h3>석준 · Backend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
-    <div class="card"><h3>상아 · Backend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
-    <div class="card"><h3>해을 · AI</h3><div class="todo-block">한두 문장 입력 필요</div></div>
-    <div class="card"><h3>창현 · AI</h3><div class="todo-block">한두 문장 입력 필요</div></div>
-    <div class="card"><h3>수아 · Frontend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
-    <div class="card"><h3>사빈 · Frontend</h3><p class="small">화면 검증은 안내이고 데이터를 지키는 것은 서버라는 점을, 같은 날짜 휴가가 두 번 차감된 데이터로 확인했습니다. 서버와 같은 기준으로 안내하고 확인하지 못한 경우는 솔직하게 알리는 화면을 만들었습니다.</p><p class="small muted" style="margin-top:6px">초안 · 본인 확인 필요</p></div>
-  </div>
-  <aside class="notes">공통 주제: 가장 어려웠던 기술적 도전 / 새로 배운 기술 / 5일 협업에서 배운 점.</aside>
-</section>
-
-<section class="slide" data-section="4. 팀원 소감 · 성과">
+<section class="slide" data-section="4. 성과 · 결론">
   <div class="kicker">성과 및 결과</div>
   <h2>측정한 값만 적었습니다</h2>
   <div class="grid g2" style="flex:1">
@@ -908,7 +972,7 @@
       <h3>정량적 성과</h3>
       <table style="box-shadow:none">
         <tr><th style="width:34%">항목</th><th>값 (측정 방법)</th></tr>
-        <tr><td>개발</td><td><strong>PR 57개</strong> 병합 (팀 저장소 GitHub 병합 기록 기준)</td></tr>
+        <tr><td>개발</td><td><strong>PR 67개</strong> 병합, 작업 커밋 <strong>176개</strong> (팀 저장소 GitHub 기록, 병합 커밋 제외)</td></tr>
         <tr><td>평가 질문 통과율</td><td><span class="todo">입력 필요</span> (분할·유사도 조정 전후)</td></tr>
         <tr><td>규정 밖 질문</td><td>로컬 확인에서 거절 <span class="todo">문항 수 입력</span></td></tr>
         <tr><td>평균 응답 시간</td><td><span class="todo">입력 필요</span> (몇 번 질문해서 잰 값인지)</td></tr>
@@ -928,13 +992,12 @@
   <aside class="notes">숫자는 측정 방법과 함께 말합니다.</aside>
 </section>
 
-<section class="slide" data-section="4. 팀원 소감 · 성과">
+<section class="slide" data-section="4. 성과 · 결론">
   <div class="kicker">성과 및 결과 · 기대 효과</div>
   <h2>문서 자동화로 줄어드는 작성 시간</h2>
-  <div class="kpis">
+  <div class="kpis" style="grid-template-columns:repeat(2, 1fr)">
     <div class="kpi hero"><div class="v">5<small>시간</small></div><div class="l">업무 보고서만 · 1인 1주 최대 절약<br>(하루 60분 × 5일)</div></div>
     <div class="kpi"><div class="v">5<small>시간</small> 35<small>분</small></div><div class="l">문서 3종 · 1인 1주<br>(검토·수정 시간 포함)</div></div>
-    <div class="kpi"><div class="v">33<small>시간</small> 30<small>분</small></div><div class="l">6명 팀 · 1주<br>(335분 × 6명)</div></div>
   </div>
   <div class="grid g2" style="flex:1;grid-template-columns:1fr 1.25fr">
     <div class="card" style="display:flex;flex-direction:column;gap:16px">
@@ -954,13 +1017,12 @@
         <div class="bar-row"><span class="name">회의록<br><span class="xs muted">2회</span></span><div class="bar-pair"><div class="bar before" style="width:26.7%">80분</div><div style="display:flex;align-items:center"><div class="bar after" style="width:6.7%">20분</div><span class="saved">−60분</span></div></div></div>
         <div class="bar-row"><span class="name">공지사항<br><span class="xs muted">1회</span></span><div class="bar-pair"><div class="bar before" style="width:10%">30분</div><div style="display:flex;align-items:center"><div class="bar after" style="width:1.7%">5분</div><span class="saved">−25분</span></div></div></div>
       </div>
-      <p class="xs muted">합계 410분 → 75분 · <strong style="color:var(--ok)">335분 절약</strong>. 작성 시간·횟수는 가정값이고 초안은 사람이 검토한 뒤 사용합니다. <span class="todo">팀 실제 작성 시간으로 확인 필요</span></p>
     </div>
   </div>
-  <aside class="notes">측정값이 아니라 가정한 계산이라고 먼저 말합니다. 업무 보고서를 하루 1시간 쓴다고 보면 5일에 5시간, 검토 10분을 넣어도 4시간 10분이 줄어듭니다. 회의록·공지까지 넓히면 1인 주 5시간 35분, 6명 팀이면 주 33시간 30분입니다.</aside>
+  <aside class="notes">측정값이 아니라 가정한 계산이라고 먼저 말합니다. 업무 보고서를 하루 1시간 쓴다고 보면 5일에 5시간, 검토 10분을 넣어도 4시간 10분이 줄어듭니다. 회의록·공지까지 넓히면 1인 주 5시간 35분(410분 → 75분)입니다. 초안은 사람이 검토한 뒤 사용합니다.</aside>
 </section>
 
-<section class="slide" data-section="4. 팀원 소감 · 성과">
+<section class="slide" data-section="4. 성과 · 결론">
   <div class="kicker">결론</div>
   <h2>프로젝트 성공 요인</h2>
   <div class="grid g3">
@@ -1030,17 +1092,21 @@
   // ---------- 시연 단계 ----------
   // path: 앱 안의 주소, tab: 새 탭으로 열기(관리자처럼 다른 계정이 필요한 단계)
   const STEPS = [
-    { id: 'signup',  title: '계정 등록',    desc: '사내 이메일·이름 확인 → 인증 코드 메일 → 비밀번호 설정', path: '/signup',
-      say: '인사 정보에 있는 이메일과 이름을 확인한 뒤 인증 코드를 메일로 받아 비밀번호를 정합니다. 비밀번호는 BCrypt로 해시 저장됩니다.' },
-    { id: 'home',    title: '데모 로그인 · 메인', desc: '데모 직원 계정으로 바로 로그인 → 잔여 연차, 최근 신청, 고정 공지 확인', path: '/demo',
-      say: '시연에서는 데모 직원 계정으로 바로 들어갑니다. 서버가 정해 둔 일반 직원 한 명에게만 토큰을 발급하고, 관리자 계정은 이 방식으로 들어갈 수 없습니다. 로그인하면 JWT를 받고, 메인에서 잔여 연차와 최근 신청, 고정 공지를 한 번에 봅니다. 토큰은 만료 1분 전에 자동으로 재발급됩니다.' },
+    // 계정 등록은 새 탭: 새 탭은 로그인 정보를 따로 써서 로그인 전 화면이 보입니다 (같은 탭이면 발표 화면의 로그인 때문에 홈으로 이동)
+    { id: 'signup',  title: '계정 등록',    desc: '새 탭 · 사내 이메일·이름 확인 → 인증 코드 메일 → 비밀번호 설정', path: '/signup', tab: true,
+      say: '인사 정보에 있는 이메일과 이름을 확인한 뒤 인증 코드를 메일로 받아 비밀번호를 정합니다. 비밀번호는 BCrypt로 해시 저장됩니다. 끝나면 Ctrl+W로 탭을 닫습니다.' },
+    // 메인 화면: /demo로 데모 직원 계정에 바로 로그인한 뒤 메인으로 이동
+    { id: 'home',    title: '메인 화면',    desc: '잔여 연차, 최근 신청, 고정 공지를 한 화면에서 확인', path: '/demo',
+      say: '직원으로 로그인하면 메인에서 잔여 연차와 최근 신청, 고정 공지를 한 번에 봅니다. 로그인은 JWT로 하고, 토큰은 만료 1분 전에 자동으로 재발급됩니다.' },
     { id: 'leaves',  title: '휴가 신청',    desc: '캘린더로 기간 확인, 병가 6일·겹치는 날짜는 입력 중 바로 안내', path: '/leaves',
       say: '병가 6일을 넣으면 바로 안내가 뜨고, 이미 신청한 날짜와 겹쳐도 알려 줍니다. 서버도 같은 기준으로 다시 검사해 409를 돌려줍니다.' },
     { id: 'supplies',title: '비품 신청',    desc: '품목·수량·사유 입력, 내 신청 목록에서 대기 확인', path: '/supplies',
       say: '수량은 1~10개, 신청하면 목록에 대기 상태로 보이고 대기 중에는 취소할 수 있습니다.' },
     { id: 'notices', title: '공지사항',     desc: '고정·최근 공지, 목록과 상세 2단 화면', path: '/notices',
       say: '고정 공지가 위에, 최근 공지가 아래에 나옵니다. 관리자만 작성·수정·삭제할 수 있습니다.' },
-    { id: 'admin',   title: '관리자 승인',  desc: '새 탭에서 관리자 로그인 → 휴가 캘린더 확인 후 승인, 비품은 사유 입력 후 반려', path: '/admin/approvals', tab: true,
+    { id: 'documents', title: '문서 자동화', desc: '업무 메모 입력 → 업무보고서·회의록·공지사항 초안 → 검토 후 TXT·MD·PDF 저장', path: '/documents', ai: true,
+      say: '업무 메모를 넣고 문서 종류를 고르면 정해진 서식으로 초안을 만듭니다. 메모에 없는 사실은 만들지 않고, 사람이 검토·수정한 뒤 파일로 저장합니다. 메모는 3,000자까지, 한 사람이 1분에 5번까지 만들 수 있습니다.' },
+    { id: 'admin',   title: '관리자 승인',  desc: '새 탭 · 관리자 로그인 → 휴가 캘린더 확인 후 승인, 비품은 사유 입력 후 반려', path: '/admin/approvals', tab: true,
       say: '관리자는 휴가 캘린더로 겹치는 인원을 보고 승인합니다. 승인하면 그 직원의 연차가 한 트랜잭션 안에서 차감됩니다. 끝나면 Ctrl+W로 탭을 닫아 슬라이드로 돌아옵니다.' },
     { id: 'chat',    title: 'AI 도우미',    desc: '규정 질문(근거·출처) → "내 연차 몇 일 남았어?"(Tool) → 규정 밖 질문은 거절', path: '/chat', ai: true,
       say: '규정 질문은 RAG로 출처와 함께, "내 연차"는 Tool로 방금 차감된 숫자를, 규정 밖 질문은 정해진 문장으로 거절합니다.' },
@@ -1130,7 +1196,7 @@
     STEPS.forEach((step, i) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'demo-step' + (step.ai ? ' ai wide' : '') + (done.has(step.id) ? ' done' : '');
+      button.className = 'demo-step' + (step.ai ? ' ai' : '') + (done.has(step.id) ? ' done' : '');
       button.dataset.open = step.id;
       button.innerHTML = `<span class="n"><span>${i + 1}</span></span><span><b>${step.title}</b><small>${step.desc}</small></span><span class="go">${step.tab ? '↗ 새 탭' : '▶ 열기'} <code>${step.path}</code></span>`;
       board.append(button);
@@ -1299,7 +1365,7 @@
     }
     if (event.target.closest('button') && (key === 'Enter' || key === ' ')) return;
     const onDemo = slides[index].hasAttribute('data-demo');
-    if (onDemo && /^[1-7]$/.test(key)) { openStep(STEPS[Number(key) - 1].id); return; }
+    if (onDemo && /^[1-9]$/.test(key) && STEPS[Number(key) - 1]) { openStep(STEPS[Number(key) - 1].id); return; }
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(key)) { event.preventDefault(); show(index + 1); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(key)) { event.preventDefault(); show(index - 1); }
     else if (key === 'Home') show(0);
