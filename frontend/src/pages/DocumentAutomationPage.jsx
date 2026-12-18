@@ -1,14 +1,9 @@
-import { useAuthStore } from '../store/authStore.js';
-import { ROLE } from '../constants/role.js';
 import { useDocumentDraft } from '../hooks/useDocumentDraft.js';
 import DocumentComposeCard from '../components/organisms/document/DocumentComposeCard.jsx';
 import DocumentReviewCard from '../components/organisms/document/DocumentReviewCard.jsx';
 import DocumentGuidePanel from '../components/organisms/document/DocumentGuidePanel.jsx';
-import DocumentRegistrationCard from '../components/organisms/document/DocumentRegistrationCard.jsx';
 
 export default function DocumentAutomationPage() {
-  const sessionId = useAuthStore((s) => s.sessionId);
-  const isAdmin = useAuthStore((s) => s.employee?.role === ROLE.ADMIN);
   const doc = useDocumentDraft();
 
   return (
@@ -37,7 +32,6 @@ export default function DocumentAutomationPage() {
             onSave={doc.save}
             onPrint={doc.print}
           />
-          {isAdmin && <DocumentRegistrationCard key={sessionId} />}
         </div>
 
         <DocumentGuidePanel />
