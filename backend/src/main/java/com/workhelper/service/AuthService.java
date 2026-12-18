@@ -40,10 +40,21 @@ import java.util.Locale;
 import java.util.Map;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    // 기존 43자 형식 유지. 일반 로그인과 구분해 갱신 시에도 데모 정책을 확인한다.
+    private static final String DEMO_PREFIX = "demo_";
+    private final DemoLoginLimiter demoLimiter = new DemoLoginLimiter();
+
+    @Value("${app.demo-login.enabled:false}")
+    private boolean demoEnabled;
+
+    @Value("${app.demo-login.email:employee1@example.com}")
+    private String demoEmail;
 
     private final EmployeeRepository employeeRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -236,25 +247,70 @@ public class AuthService {
                 throw new BusinessException(ErrorCode.LOGIN_FAILED);
             }
 
-            LocalDateTime now = LocalDateTime.now();
-
-            // Refresh Token 생성 및 해시 저장
-            String refreshToken = generateRefreshToken();
-
-            refreshTokenRepository.save(
-                    new RefreshToken(
-                            employee,
-                            sha256(refreshToken),
-                            employee.getTokenVersion(),
-                            now,
-                            now.plusSeconds(refreshTokenValiditySeconds)));
-
-            return createLoginResponse(employee, refreshToken);
-
+            return issueTokens(employee, false);
         } finally {
             // 로그인 시도 완료 및 실패 횟수 기록
             loginAttemptService.finish(attempt, failed);
         }
+    }
+
+    @Transactional
+    public LoginResponse demoLogin(String ip) {
+        if (!demoEnabled) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        demoLimiter.check(ip);
+        // 환경변수 오타로 실제 직원에게 비밀번호 없는 로그인을 열지 않는다.
+        if (!"employee1@example.com".equalsIgnoreCase(demoEmail)) {
+            throw unavailableDemo(ip);
+        }
+        Employee employee = employeeRepository.findByEmailForUpdate(demoEmail.toLowerCase(Locale.ROOT))
+                .filter(this::isDemoEmployee)
+                .orElseThrow(() -> unavailableDemo(ip));
+        LoginResponse response = issueTokens(employee, true);
+        log.info("데모 로그인 ip={}", ip);
+        return response;
+    }
+
+    private BusinessException unavailableDemo(String ip) {
+        log.warn("데모 로그인 불가 ip={}", ip);
+        return new BusinessException(ErrorCode.NOT_FOUND);
+    }
+
+    private boolean isDemoEmployee(Employee employee) {
+        return demoEnabled && employee.isRegistered()
+                && "employee1@example.com".equalsIgnoreCase(employee.getEmail())
+                && employee.getEmail().equalsIgnoreCase(demoEmail)
+                && "ROLE_EMPLOYEE".equals(employee.getRoles())
+                && "EMPLOYEE".equals(employee.getAuthenticationRole());
+    }
+
+    private LoginResponse issueTokens(Employee employee, boolean demo) {
+        LocalDateTime now = LocalDateTime.now();
+
+        // Refresh Token 생성 및 해시 저장
+        String refreshToken = nextRefreshToken(demo);
+
+        refreshTokenRepository.save(
+                new RefreshToken(
+                        employee,
+                        sha256(refreshToken),
+                        employee.getTokenVersion(),
+                        now,
+                        now.plusSeconds(refreshTokenValiditySeconds)));
+
+        return createLoginResponse(employee, refreshToken);
+    }
+
+    private String nextRefreshToken(boolean demo) {
+        String token = generateRefreshToken();
+        if (demo) {
+            return DEMO_PREFIX + token.substring(DEMO_PREFIX.length());
+        }
+        while (token.startsWith(DEMO_PREFIX)) {
+            token = generateRefreshToken();
+        }
+        return token;
     }
 
     // 토큰 재발급
@@ -268,14 +324,16 @@ public class AuthService {
         Employee employee = savedToken.getEmployee();
 
         // 만료 여부, 등록 여부, 토큰 버전 확인
-        if (savedToken.isExpired(LocalDateTime.now())
+        boolean demo = refreshToken.startsWith(DEMO_PREFIX);
+        if ((demo && !isDemoEmployee(employee))
+                || savedToken.isExpired(LocalDateTime.now())
                 || !employee.isRegistered()
                 || savedToken.getTokenVersion() != employee.getTokenVersion()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
 
         // 새로운 Refresh Token 발급 및 기존 토큰 교체
-        String newRefreshToken = generateRefreshToken();
+        String newRefreshToken = nextRefreshToken(demo);
         savedToken.rotate(sha256(newRefreshToken));
 
         return createLoginResponse(employee, newRefreshToken);

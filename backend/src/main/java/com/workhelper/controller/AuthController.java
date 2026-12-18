@@ -48,6 +48,11 @@ public class AuthController {
                 authService.signup(request));
     }
 
+    @PostMapping("/demo-login")
+    public ApiResponse<LoginResponse> demoLogin(HttpServletRequest request) {
+        return ApiResponse.success(authService.demoLogin(request.getRemoteAddr()));
+    }
+
     // 로그인
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(
