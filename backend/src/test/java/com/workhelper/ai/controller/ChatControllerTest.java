@@ -38,7 +38,7 @@ class ChatControllerTest {
         chatService = mock(ChatService.class);
 
         ChatController chatController =
-                new ChatController(chatService);
+                new ChatController(chatService, 5, 20);
 
         mockMvc = MockMvcBuilders
                 .standaloneSetup(chatController)
