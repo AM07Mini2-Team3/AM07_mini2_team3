@@ -2,14 +2,15 @@ package com.workhelper.ai.repository;
 
 import com.workhelper.ai.dto.DocumentSummary;
 import java.util.List;
+import org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreProperties;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class DocumentRevisionRepository implements SmartInitializingSingleton {
+    private final boolean initializeSchema;
     private final String storeName;
     private final String deletions;
     private final JdbcTemplate jdbc;
@@ -18,8 +19,10 @@ public class DocumentRevisionRepository implements SmartInitializingSingleton {
 
     public DocumentRevisionRepository(
             @Qualifier("vectorJdbcTemplate") JdbcTemplate jdbc,
-            @Value("${spring.ai.vectorstore.pgvector.schema-name:public}") String schema,
-            @Value("${spring.ai.vectorstore.pgvector.table-name:vector_store}") String table) {
+            PgVectorStoreProperties properties) {
+        this.initializeSchema = properties.isInitializeSchema();
+        String schema = properties.getSchemaName();
+        String table = properties.getTableName();
         this.jdbc = jdbc;
         this.storeName = table;
         this.deletions = identifier(schema) + ".workhelper_document_deletions";
@@ -51,6 +54,10 @@ public class DocumentRevisionRepository implements SmartInitializingSingleton {
     // Spring AI가 벡터 스키마를 준비한 뒤 같은 PostgreSQL에 삭제 버전만 보관한다.
     @Override
     public void afterSingletonsInstantiated() {
+        // 스키마를 별도 계정으로 관리하는 환경에서는 앱이 DDL을 실행하지 않는다.
+        if (!initializeSchema) {
+            return;
+        }
         jdbc.execute("""
                 CREATE TABLE IF NOT EXISTS %s (
                     store_name text NOT NULL, collection text NOT NULL, source text NOT NULL,

@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionOperations;
@@ -22,11 +23,29 @@ class DocumentRevisionTest {
     private final Consumer<String> lock = mock(Consumer.class);
     private final DocumentIngestService service = new DocumentIngestService(
             store, TransactionOperations.withoutTransaction(), lock, 500,
-            new DocumentRevisionRepository(jdbc, "public", "vector_store"));
+            new DocumentRevisionRepository(jdbc, new PgVectorStoreProperties()));
     private final DocumentRevisionController controller =
             new DocumentRevisionController(service);
     private final MockMultipartFile file = new MockMultipartFile("file", "policy.md", "text/markdown",
             "# Policy\n\n## Holiday\nLeave policy for employees.".getBytes(StandardCharsets.UTF_8));
+
+    @Test
+    void skipsDeletionTableDdlWhenSchemaIsManagedExternally() {
+        var properties = new PgVectorStoreProperties();
+        properties.setInitializeSchema(false);
+        var repository = new DocumentRevisionRepository(jdbc, properties);
+        repository.afterSingletonsInstantiated();
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void createsDeletionTableInConfiguredSchemaWhenEnabled() {
+        var properties = new PgVectorStoreProperties();
+        properties.setInitializeSchema(true);
+        properties.setSchemaName("rag_test");
+        new DocumentRevisionRepository(jdbc, properties).afterSingletonsInstantiated();
+        verify(jdbc).execute(contains("CREATE TABLE IF NOT EXISTS \"rag_test\".workhelper_document_deletions"));
+    }
 
     @Test
     void rejectsStaleRequestUnderLockWithoutDeleting() {

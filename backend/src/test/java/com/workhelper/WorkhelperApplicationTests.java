@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -78,7 +79,11 @@ class WorkhelperApplicationTests {
 				vectorJdbcTemplate.getDataSource());
 		new TransactionTemplate(manager).executeWithoutResult(status -> {
 			vectorJdbcTemplate.execute("CREATE TEMP TABLE test_document_chunks (id int, metadata jsonb) ON COMMIT DROP");
-			var documents = new DocumentRevisionRepository(vectorJdbcTemplate, "pg_temp", "test_document_chunks");
+			var properties = new PgVectorStoreProperties();
+			properties.setInitializeSchema(true);
+			properties.setSchemaName("pg_temp");
+			properties.setTableName("test_document_chunks");
+			var documents = new DocumentRevisionRepository(vectorJdbcTemplate, properties);
 			documents.afterSingletonsInstantiated();
 			assertTrue(documents.findAll().isEmpty());
 			vectorJdbcTemplate.update("""
@@ -95,9 +100,13 @@ class WorkhelperApplicationTests {
 				assertEquals(doc.revision(), documents.revision(doc.collection(), doc.source()));
 				assertTrue(doc.revision().matches("[0-9a-f]{64}"));
 			}
-			assertEquals("none", documents.revision("regulation", "missing.md"));
+			properties.setInitializeSchema(false);
+			var managed = new DocumentRevisionRepository(vectorJdbcTemplate, properties);
+			managed.afterSingletonsInstantiated();
+			assertEquals(list, managed.findAll());
+			assertEquals("none", managed.revision("regulation", "missing.md"));
 			vectorJdbcTemplate.update("DELETE FROM pg_temp.test_document_chunks WHERE id IN (1, 2)");
-			documents.markDeleted("regulation", "규정.md");
+			managed.markDeleted("regulation", "규정.md");
 			String first = documents.revision("regulation", "규정.md");
 			assertTrue(first.startsWith("deleted:"));
 			assertEquals(list.get(1).revision(), documents.revision("welfare", "규정.md"));
