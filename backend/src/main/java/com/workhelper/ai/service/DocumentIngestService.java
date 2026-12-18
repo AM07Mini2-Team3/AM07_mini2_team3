@@ -140,6 +140,10 @@ public class DocumentIngestService {
 		return revisions.revision(key.collection(), key.source());
 	}
 
+	public static boolean isDeletedRevision(String revision) {
+		return revision != null && revision.startsWith("deleted:");
+	}
+
 	public DocumentKey deleteDocument(String collection, String source, String expected) {
 		DocumentKey key = normalizeKey(collection, source);
 		// 삭제 시 경로가 다른 파일의 이름으로 축약되는 것을 허용하지 않는다.
@@ -153,14 +157,16 @@ public class DocumentIngestService {
 				// 업로드와 같은 키로 잠근 뒤 최신 버전을 확인한다.
 				documentLock.accept(key.collection() + "/" + key.source());
 				String current = revisions.revision(key.collection(), key.source());
-				if ("none".equals(current)) {
+				if ("none".equals(current) || isDeletedRevision(current)) {
 					throw new BusinessException(ErrorCode.DOCUMENT_NOT_FOUND);
 				}
 				if (!expected.equals(current)) {
 					throw new BusinessException(ErrorCode.DOCUMENT_CHANGED);
 				}
 				vectorStore.delete(sameDocument(key.collection(), key.source()));
-				if (!"none".equals(revisions.revision(key.collection(), key.source()))) {
+				// 청크 삭제와 새 삭제 버전을 함께 커밋한다. 이전의 none 요청은 재사용할 수 없다.
+				revisions.markDeleted(key.collection(), key.source());
+				if (!isDeletedRevision(revisions.revision(key.collection(), key.source()))) {
 					throw new BusinessException(ErrorCode.DOCUMENT_DELETE_FAILED);
 				}
 			});

@@ -30,19 +30,19 @@ class DocumentRevisionTest {
 
     @Test
     void rejectsStaleRequestUnderLockWithoutDeleting() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn("new-version");
         var response = controller.upload(file, "regulation", "old-version");
         assertEquals(409, response.getStatusCode().value());
         var order = inOrder(lock, jdbc);
         order.verify(lock).accept("regulation/policy.md");
-        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"));
+        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store"));
         verifyNoInteractions(store);
     }
 
     @Test
     void lostSuccessResponseCannotReplaySameWrite() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn("none", "new-version");
         assertEquals(200, controller.upload(file, "regulation", "none").getStatusCode().value());
         assertEquals(409, controller.upload(file, "regulation", "none").getStatusCode().value());
@@ -52,13 +52,13 @@ class DocumentRevisionTest {
 
     @Test
     void lookupAndUploadUseSameCategoryAndBasename() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn("version1");
         var lookup = controller.getRevision(" Regulation ", "dir/policy.md");
         assertEquals(com.workhelper.dto.common.ApiResponse.success(java.util.Map.of("revision", "version1")), lookup.getBody());
         var upload = controller.upload(file, " Regulation ", "version1");
         assertEquals(200, upload.getStatusCode().value());
-        verify(jdbc, times(2)).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"));
+        verify(jdbc, times(2)).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store"));
         verify(lock).accept("regulation/policy.md");
     }
 
@@ -79,25 +79,43 @@ class DocumentRevisionTest {
     }
 
     private static final String VERSION = "a".repeat(64);
+    private static final String DELETED = "deleted:3b272f3a-e146-4fe6-9c89-c7d69ba0bbce";
 
     @Test
     void deletesOnlyAfterLockingAndCheckingCurrentRevision() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("welfare"), eq("규정.md")))
-                .thenReturn(VERSION, "none");
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("welfare"), eq("규정.md"), eq("vector_store")))
+                .thenReturn(VERSION, DELETED);
         var result = controller.delete(" Welfare ", "규정.md", VERSION);
         assertEquals(new DocumentIngestService.DocumentKey("welfare", "규정.md"), result.data());
         var order = inOrder(lock, jdbc, store);
         order.verify(lock).accept("welfare/규정.md");
-        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("welfare"), eq("규정.md"));
+        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("welfare"), eq("규정.md"), eq("vector_store"));
         var filter = new org.springframework.ai.vectorstore.filter.FilterExpressionBuilder();
         order.verify(store).delete(filter.and(filter.eq("collection", "welfare"), filter.eq("source", "규정.md")).build());
         verifyNoMoreInteractions(store);
-        assertEquals("none", service.revision("welfare", "규정.md"));
+        order.verify(jdbc).update(anyString(), eq("vector_store"), eq("welfare"), eq("규정.md"));
+        assertEquals(DELETED, service.revision("welfare", "규정.md"));
+    }
+
+    @Test
+    void staleEmptyVersionCannotRestoreDeletedDocument() {
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
+                .thenReturn(DELETED);
+        assertEquals(409, controller.upload(file, "regulation", "none").getStatusCode().value());
+        assertEquals(409, controller.upload(file, "regulation", "deleted:old").getStatusCode().value());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND, assertThrows(BusinessException.class,
+                () -> controller.delete("regulation", "policy.md", VERSION)).getErrorCode());
+        verifyNoInteractions(store);
+        var lookup = controller.getRevision("regulation", "policy.md");
+        assertEquals(com.workhelper.dto.common.ApiResponse.success(
+                java.util.Map.of("revision", "none", "writeRevision", DELETED)), lookup.getBody());
+        assertEquals(200, controller.upload(file, "regulation", DELETED).getStatusCode().value());
+        verify(store).add(anyList());
     }
 
     @Test
     void refusesStaleAndRepeatedDeletes() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn("b".repeat(64), "none");
         for (ErrorCode code : new ErrorCode[]{ErrorCode.DOCUMENT_CHANGED, ErrorCode.DOCUMENT_NOT_FOUND}) {
             var error = assertThrows(BusinessException.class,
@@ -120,7 +138,7 @@ class DocumentRevisionTest {
 
     @Test
     void doesNotReportSuccessWhenChunksRemain() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn(VERSION);
         var error = assertThrows(BusinessException.class,
                 () -> controller.delete("regulation", "policy.md", VERSION));
@@ -129,7 +147,7 @@ class DocumentRevisionTest {
 
     @Test
     void mapsStoreFailureToDeleteError() {
-        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md")))
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
                 .thenReturn(VERSION);
         doThrow(new IllegalStateException("test")).when(store).delete(any(Filter.Expression.class));
         var error = assertThrows(BusinessException.class,

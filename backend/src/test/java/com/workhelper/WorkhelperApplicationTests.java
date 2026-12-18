@@ -79,6 +79,7 @@ class WorkhelperApplicationTests {
 		new TransactionTemplate(manager).executeWithoutResult(status -> {
 			vectorJdbcTemplate.execute("CREATE TEMP TABLE test_document_chunks (id int, metadata jsonb) ON COMMIT DROP");
 			var documents = new DocumentRevisionRepository(vectorJdbcTemplate, "pg_temp", "test_document_chunks");
+			documents.afterSingletonsInstantiated();
 			assertTrue(documents.findAll().isEmpty());
 			vectorJdbcTemplate.update("""
 					INSERT INTO pg_temp.test_document_chunks VALUES
@@ -95,6 +96,15 @@ class WorkhelperApplicationTests {
 				assertTrue(doc.revision().matches("[0-9a-f]{64}"));
 			}
 			assertEquals("none", documents.revision("regulation", "missing.md"));
+			vectorJdbcTemplate.update("DELETE FROM pg_temp.test_document_chunks WHERE id IN (1, 2)");
+			documents.markDeleted("regulation", "규정.md");
+			String first = documents.revision("regulation", "규정.md");
+			assertTrue(first.startsWith("deleted:"));
+			assertEquals(list.get(1).revision(), documents.revision("welfare", "규정.md"));
+			assertEquals(1, documents.findAll().size());
+			documents.markDeleted("regulation", "규정.md");
+			assertFalse(first.equals(documents.revision("regulation", "규정.md")));
+			status.setRollbackOnly();
 		});
 	}
 

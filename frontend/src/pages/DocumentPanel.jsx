@@ -43,7 +43,7 @@ function Registration() {
         setStatus('교체를 취소했습니다.');
         return;
       }
-      form.set('revision', state.revision);
+      form.set('revision', state.writeRevision ?? state.revision);
       setStatus('등록 중…');
       sent = true;
       const data = await postData('/admin/documents/checked', form, {

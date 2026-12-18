@@ -2,13 +2,16 @@ package com.workhelper.ai.repository;
 
 import com.workhelper.ai.dto.DocumentSummary;
 import java.util.List;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class DocumentRevisionRepository {
+public class DocumentRevisionRepository implements SmartInitializingSingleton {
+    private final String storeName;
+    private final String deletions;
     private final JdbcTemplate jdbc;
     private final String query;
     private final String listQuery;
@@ -18,15 +21,23 @@ public class DocumentRevisionRepository {
             @Value("${spring.ai.vectorstore.pgvector.schema-name:public}") String schema,
             @Value("${spring.ai.vectorstore.pgvector.table-name:vector_store}") String table) {
         this.jdbc = jdbc;
+        this.storeName = table;
+        this.deletions = identifier(schema) + ".workhelper_document_deletions";
         String vectorTable = identifier(schema) + "." + identifier(table);
         // 목록과 단건 조회에서 청크 ID를 같은 순서로 해싱한다.
         String revisionSql = """
-                COALESCE(encode(sha256(convert_to(
-                    string_agg(id::text, ',' ORDER BY id), 'UTF8')), 'hex'), 'none')
+                encode(sha256(convert_to(
+                    string_agg(id::text, ',' ORDER BY id), 'UTF8')), 'hex')
                 """;
         this.query = """
-                SELECT %s FROM %s WHERE metadata->>'collection' = ? AND metadata->>'source' = ?
-                """.formatted(revisionSql, vectorTable);
+                WITH doc AS (SELECT ?::text AS category, ?::text AS filename, ?::text AS store)
+                SELECT COALESCE(
+                    (SELECT %s FROM %s, doc
+                     WHERE metadata->>'collection' = doc.category AND metadata->>'source' = doc.filename),
+                    (SELECT 'deleted:' || d.version_id::text FROM %s d, doc
+                     WHERE d.store_name = doc.store AND d.collection = doc.category AND d.source = doc.filename),
+                    'none')
+                """.formatted(revisionSql, vectorTable, deletions);
         this.listQuery = """
                 SELECT metadata->>'collection' AS collection, metadata->>'source' AS source,
                        count(*) AS chunk_count, %s AS revision
@@ -37,12 +48,33 @@ public class DocumentRevisionRepository {
                 """.formatted(revisionSql, vectorTable);
     }
 
+    // Spring AI가 벡터 스키마를 준비한 뒤 같은 PostgreSQL에 삭제 버전만 보관한다.
+    @Override
+    public void afterSingletonsInstantiated() {
+        jdbc.execute("""
+                CREATE TABLE IF NOT EXISTS %s (
+                    store_name text NOT NULL, collection text NOT NULL, source text NOT NULL,
+                    version_id uuid NOT NULL,
+                    PRIMARY KEY (store_name, collection, source)
+                )
+                """.formatted(deletions));
+    }
+
+    public void markDeleted(String collection, String source) {
+        jdbc.update("""
+                INSERT INTO %s (store_name, collection, source, version_id)
+                VALUES (?, ?, ?, gen_random_uuid())
+                ON CONFLICT (store_name, collection, source)
+                DO UPDATE SET version_id = EXCLUDED.version_id
+                """.formatted(deletions), storeName, collection, source);
+    }
+
     private static String identifier(String value) {
         return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     public String revision(String collection, String source) {
-        return jdbc.queryForObject(query, String.class, collection, source);
+        return jdbc.queryForObject(query, String.class, collection, source, storeName);
     }
 
     public List<DocumentSummary> findAll() {
