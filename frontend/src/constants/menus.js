@@ -9,7 +9,11 @@ export const MAIN_MENUS = [
   { to: ROUTES.NOTICES, label: '공지사항', icon: 'notice' },
 ];
 
-export const ADMIN_MENUS = [{ to: ROUTES.ADMIN_APPROVALS, label: '승인 관리', icon: 'check' }];
+/** 관리자에게만 보이는 메뉴 (주소는 AdminRoute로도 막음) */
+export const ADMIN_MENUS = [
+  { to: ROUTES.ADMIN_APPROVALS, label: '승인 관리', icon: 'check' },
+  { to: ROUTES.ADMIN_DOCUMENTS, label: '규정 문서', icon: 'db' },
+];
 
 /** 헤더 '새 신청' 메뉴 */
 export const NEW_REQUEST_MENUS = [

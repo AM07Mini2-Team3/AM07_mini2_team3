@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import MainTemplate from './components/templates/MainTemplate.jsx';
 import { ROUTES } from './constants/routes.js';
 import AdminApprovalPage from './pages/AdminApprovalPage.jsx';
+import AdminDocumentsPage from './pages/AdminDocumentsPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import DemoLoginPage from './pages/DemoLoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -44,6 +45,7 @@ export default function App() {
             <Route path={ROUTES.NOTICE_NEW} element={<NoticeFormPage />} />
             <Route path={ROUTES.NOTICE_EDIT(':noticeId')} element={<NoticeFormPage />} />
             <Route path={ROUTES.ADMIN_APPROVALS} element={<AdminApprovalPage />} />
+            <Route path={ROUTES.ADMIN_DOCUMENTS} element={<AdminDocumentsPage />} />
           </Route>
         </Route>
         {/* 발표 자료: 관리자 전용, 사이드바 없이 화면 전체 */}

@@ -17,7 +17,12 @@ const fileInputClasses = [
   'disabled:cursor-not-allowed disabled:opacity-60',
 ].join(' ');
 
-export default function DocumentRegistrationCard() {
+/**
+ * 관리자 규정 문서 등록 카드 (규정 문서 화면 오른쪽)
+ * @param {object} props
+ * @param {() => void} [props.onRegistered] 등록이 끝나면 호출 (목록 다시 불러오기)
+ */
+export default function DocumentRegistrationCard({ onRegistered }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -60,6 +65,7 @@ export default function DocumentRegistrationCard() {
         headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000,
       });
       setStatus(data.source + ' 등록 완료 · ' + data.chunkCount + '개 조각');
+      onRegistered?.();
     } catch (error) {
       if (error.code === 'SESSION_CHANGED') setStatus('세션이 변경되었습니다. 등록 상태를 확인하세요.');
       else if (!sent) setStatus('현재 버전을 확인하지 못해 파일을 보내지 않았습니다.');
