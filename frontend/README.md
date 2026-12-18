@@ -134,6 +134,7 @@ src/
 │   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려). 좁으면 대기 목록만 사유 숨김(확인 창에서 보임), 처리된 목록은 사유 항상 표시
 │   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
 │   │   ├── admin/DecisionDialog.jsx   # ✅ 승인·반려 확인 창 (신청 사유 전체, 반려 사유 200자)
+│   │   ├── admin/RegisteredDocumentList.jsx # ✅ 등록된 규정 문서 목록 (분류·조각 수, 빠진 기본 문서는 "없음") + 삭제 확인 창 (목록의 revision을 보내 그사이 바뀐 문서는 안 지움)
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가
 │   │   ├── RecentRequests.jsx     # 메인: 최근 신청
 │   │   ├── RecentNotices.jsx      # 메인: 최근 공지
@@ -152,6 +153,7 @@ src/
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려 (승인된 휴가와 겹쳐 409면 반려 안내)
 │   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
+│   ├── AdminDocumentsPage.jsx     # ✅ 규정 문서 (관리자 전용, /admin/documents): 왼쪽 등록된 문서 목록·삭제 + 오른쪽 등록 카드(DocumentRegistrationCard 재사용, 등록 후 목록 새로고침). AI 도우미 답변 근거 문서 관리
 │   └── ChatPage.jsx
 ├── presentation/
 │   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭). 비밀 정보는 넣지 않음
@@ -164,7 +166,8 @@ src/
 │   ├── readAllPages.js            # ✅ 페이지 목록을 끝까지 받아 합치기 (건수 바뀌면 다시 읽기, 상태 여러 개 id로 합치기)
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
 │   ├── noticeBoardService.js      # ✅ 공지 목록 · 상세 · 등록 · 수정 · 삭제 (등록·수정·삭제는 관리자)
-│   └── adminRequestService.js     # ✅ 관리자 휴가·비품 신청 목록(상태별, 전체 조회) · 승인 · 반려
+│   ├── adminRequestService.js     # ✅ 관리자 휴가·비품 신청 목록(상태별, 전체 조회) · 승인 · 반려
+│   └── adminDocumentService.js    # ✅ 규정 문서 목록(GET /api/admin/documents) · 삭제(DELETE, revision 확인) · 기본 문서 3개 표시
 ├── store/
 │   ├── authStore.js               # ✅ 로그인 상태 (zustand, sessionStorage 저장)
 │   └── pendingCountStore.js       # ✅ 메뉴 옆 승인 대기 건수 + 승인 관리 탭 숫자 (화면 이동·신청·취소·승인 뒤 refreshPendingCounts)
