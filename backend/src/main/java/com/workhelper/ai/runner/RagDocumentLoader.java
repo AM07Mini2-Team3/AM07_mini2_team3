@@ -70,6 +70,9 @@ public class RagDocumentLoader implements ApplicationRunner {
 						response.chunkCount());
 				loaded++;
 			}
+			catch (DocumentIngestService.VersionConflict e) {
+				log.info("삭제되거나 변경된 문서 자동 적재 건너뜀: {} ({})", name, collection);
+			}
 			// 한 문서가 실패해도(예: OpenAI 키 없음) 앱 시작을 막지 않고 다음 문서를 적재합니다.
 			catch (IOException | RuntimeException e) {
 				log.warn("RAG 문서 자동 적재 실패: {} ({})", name, collection, e);

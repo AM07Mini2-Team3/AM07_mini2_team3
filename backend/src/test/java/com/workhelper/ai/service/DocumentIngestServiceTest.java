@@ -9,6 +9,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -24,6 +25,7 @@ import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionOperations;
 
+import com.workhelper.ai.repository.DocumentRevisionRepository;
 import com.workhelper.ai.dto.DocumentIngestResponse;
 import com.workhelper.exception.BusinessException;
 import com.workhelper.exception.ErrorCode;
@@ -45,7 +47,10 @@ class DocumentIngestServiceTest {
 	void setUp() {
 		vectorStore = mock(VectorStore.class);
 		documentLock = mockLock();
-		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500);
+		var revisions = mock(DocumentRevisionRepository.class);
+		when(revisions.revision(any(), any())).thenReturn("none");
+		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500,
+				revisions);
 	}
 
 	@Test
