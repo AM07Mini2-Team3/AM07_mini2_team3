@@ -1059,11 +1059,11 @@
   </div>
   <div class="qa-strip">
     <b>품질 확인</b>
-    <div class="q"><strong>38 / 38</strong>API 테스트 문서 전 항목 통과 (토큰·비밀번호는 가려서 저장)</div>
+    <div class="q"><strong>68 / 68</strong>Railway 운영 API 테스트 통과 (12/18)</div>
     <div class="q"><strong style="color:var(--primary)">CI</strong>PR마다 Docker 통합 기동: health, 비로그인 401, 프론트 주소, CORS</div>
-    <div class="q"><strong style="color:var(--ai)">12 / 12</strong>RAG 평가 <code>RagIngestSearchTests</code>: 문서 적재 후 topK 4 검색</div>
+    <div class="q"><strong style="color:var(--ai)">8 / 8</strong>채팅 시나리오 평가 (규정 5 · 거절 2 · 업무 외 1)</div>
   </div>
-  <aside class="notes">보안 체크리스트는 강의 2.5절 기준 여섯 묶음. 카드마다 "규칙 → 실제 구현" 한 줄씩만 말합니다. RAG 평가는 해을 님 RagIngestSearchTests 12/12 기준.</aside>
+  <aside class="notes">보안 체크리스트는 강의 2.5절 기준 여섯 묶음입니다. 카드마다 "규칙 → 실제 구현" 한 줄씩 말합니다. 채팅 시나리오 결과는 AI 모듈 연동 명세서 7.3, 운영 API 결과는 12/18 Railway 테스트 기록을 기준으로 합니다.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
@@ -1118,10 +1118,10 @@
       <table style="box-shadow:none">
         <tr><th style="width:34%">항목</th><th>값 (측정 방법)</th></tr>
         <tr><td>개발</td><td><strong>PR 72개</strong> 병합, 작업 커밋 <strong>184개</strong> (팀 저장소 GitHub 기록, 병합 커밋 제외)</td></tr>
-        <tr><td>RAG 평가</td><td>12/12 통과 (<code>RagIngestSearchTests</code>, 문서 적재 후 topK 4)</td></tr>
+        <tr><td>채팅 시나리오 평가</td><td>8/8 통과 (규정 5 · 거절 2 · 업무 외 1, AI 모듈 연동 명세서 7.3)</td></tr>
         <tr><td>RAG 테스트</td><td>업무 외 질문에 불필요한 문서가 붙는 비율: 임계값 0.3에서 1/4 → 0.35에서 0/4</td></tr>
         <tr><td>평균 응답 시간</td><td><span class="todo">입력 필요</span> (몇 번 질문해서 잰 값인지)</td></tr>
-        <tr><td>API 테스트</td><td><strong>38항목 전체 통과</strong> (API 테스트 문서 자동 실행 키트)</td></tr>
+        <tr><td>API 테스트</td><td><strong>68/68 통과</strong> (12/18 Railway 운영 환경, API 테스트 키트)</td></tr>
       </table>
     </div>
     <div class="card">
@@ -1165,7 +1165,7 @@
   <div class="wins">
     <div class="card win"><div class="hd"><div class="icon">1</div><h3>명확한 범위</h3></div><p>신청 → 승인 → AI 질문, 핵심 흐름 하나를 정하고 5일 안에 끝까지 완성했습니다.</p><div class="ev"><span class="chip">Day 1 설계·API 확정</span><span class="chip">핵심 기능 5가지</span></div></div>
     <div class="card win"><div class="hd"><div class="icon">2</div><h3>확실한 역할 분담</h3></div><p>7명이 인증·DB·RAG·Tool·문서 자동화·화면으로 파트를 나누고, 담당 코드는 담당자가 리뷰했습니다.</p><div class="ev"><span class="chip">파트별 담당 표</span><span class="chip">CODEOWNERS</span></div></div>
-    <div class="card win"><div class="hd"><div class="icon">3</div><h3>부족한 부분은 스스로</h3></div><p>맡은 일만 하지 않고, 시연 데이터로 직접 써 보며 찾은 문제를 담당자에게 넘기거나 직접 PR로 고쳤습니다.</p><div class="ev"><span class="chip ok">도전과제 6건 해결</span><span class="chip ok">API 테스트 38/38</span></div></div>
+    <div class="card win"><div class="hd"><div class="icon">3</div><h3>부족한 부분은 스스로</h3></div><p>맡은 일만 하지 않고, 시연 데이터로 직접 써 보며 찾은 문제를 담당자에게 넘기거나 직접 PR로 고쳤습니다.</p><div class="ev"><span class="chip ok">도전과제 6건 해결</span><span class="chip ok">운영 API 테스트 68/68</span></div></div>
     <div class="card win ai-card"><div class="hd"><div class="icon">4</div><h3>수업 코드와 강사님 조언</h3></div><p>수업에서 만든 RAG·Tool·프롬프트 코드를 재사용하고, 강사님의 조언과 다양한 코드 샘플로 방향을 빨리 잡았습니다.</p><div class="ev"><span class="chip ai">RAG</span><span class="chip ai">@Tool</span><span class="chip ai">시스템 프롬프트</span></div></div>
     <div class="card win"><div class="hd"><div class="icon">5</div><h3>요청은 문서로</h3></div><p>필요한 자료나 API는 메시지만 남기지 않고, 요청 내용을 문서로 정리해 담당자에게 전달했습니다.</p><div class="ev"><span class="chip">API 요청 명세</span><span class="chip">설계 문서 <code>docs/</code></span></div></div>
     <div class="card win"><div class="hd"><div class="icon">6</div><h3>PR과 리뷰에 기록</h3></div><p>어떤 PR에 무엇이 들어가야 하는지 PR 본문과 리뷰 댓글에 남겨, 누가 봐도 변경 이유를 알 수 있게 했습니다.</p><div class="ev"><span class="chip">PR 템플릿</span><span class="chip">팀원 + CodeRabbit 리뷰</span><span class="chip">PR 72개</span></div></div>

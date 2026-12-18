@@ -22,7 +22,7 @@ const components = {
   h6: ({ children }) => <h4 className="text-body font-semibold">{children}</h4>,
   p: ({ children }) => <p className="whitespace-pre-line">{children}</p>,
   ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
-  ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
+  ol: ({ start, children }) => <ol start={start} className="list-decimal space-y-1 pl-5">{children}</ol>,
   li: ({ children }) => <li className="whitespace-pre-line">{children}</li>,
   a: ({ href, children }) =>
     href ? (

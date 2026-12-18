@@ -52,6 +52,11 @@ export default function DocumentRegistrationCard({ onRegistered }) {
         return;
       }
       if (!state?.revision) throw new Error('Missing document revision');
+      if (state.revision.startsWith('deleted:') &&
+          !window.confirm(file.name + ' 문서는 삭제된 상태입니다. 다시 등록해 AI 답변의 근거로 공개할까요?')) {
+        setStatus('재등록을 취소했습니다.');
+        return;
+      }
       if (state.exists !== false && state.revision !== 'none' &&
           !window.confirm(file.name + ' 문서가 이미 있습니다. 다른 관리자의 변경 여부와 최신본을 확인했나요? 확인을 누르면 교체됩니다.')) {
         setStatus('교체를 취소했습니다.');
