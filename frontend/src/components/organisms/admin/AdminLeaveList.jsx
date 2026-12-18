@@ -24,7 +24,7 @@ export default function AdminLeaveList({ overlapOf, highlightId, onHighlight, ..
         const overlap = leave.status === REQUEST_STATUS.PENDING ? overlapOf(leave) : 0;
         return (
           <span className="flex flex-col items-start gap-0.5">
-            <span className="whitespace-nowrap">{formatPeriod(leave.startDate, leave.endDate)}</span>
+            <span className="@xl:whitespace-nowrap">{formatPeriod(leave.startDate, leave.endDate)}</span>
             {/* 병가는 서버가 0일로 계산 (연차에서 빠지지 않음) */}
             <span className="text-caption text-fg-muted">{Number(leave.days) > 0 ? formatDays(leave.days) : '연차 차감 없음'}</span>
             {overlap > 0 && (

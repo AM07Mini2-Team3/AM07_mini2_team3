@@ -15,12 +15,13 @@ export default function SupplyList({ onCancel, cancelingId = null, ...listProps 
   const columns = [
     {
       key: 'item', header: '품목', rowHeader: true,
-      render: (supply) => <span className="block min-w-28 break-words">{supply.itemName}</span>,
+      render: (supply) => <span className="block min-w-20 break-words @2xl:min-w-28">{supply.itemName}</span>,
     },
     { key: 'quantity', header: '수량', align: 'right', render: (supply) => <span className="whitespace-nowrap">{supply.quantity}개</span> },
     {
-      key: 'reason', header: '사유',
+      key: 'reason', header: '사유', hideBelow: '2xl',
       // 최소 너비가 없으면 표가 좁을 때 한두 글자씩 줄바꿈됨 → 좁은 화면에서는 표가 가로로 스크롤
+      // 표 자리가 좁으면 상태·취소 버튼이 가려지지 않게 숨김
       render: (supply) => <span className="line-clamp-2 block min-w-32 text-fg-secondary">{supply.reason || '-'}</span>,
     },
     {
@@ -32,7 +33,7 @@ export default function SupplyList({ onCancel, cancelingId = null, ...listProps 
         />
       ),
     },
-    { key: 'createdAt', header: '신청일', render: (supply) => <span className="whitespace-nowrap text-fg-muted">{formatDate(supply.createdAt)}</span> },
+    { key: 'createdAt', header: '신청일', hideBelow: '2xl', render: (supply) => <span className="whitespace-nowrap text-fg-muted">{formatDate(supply.createdAt)}</span> },
     {
       key: 'action', header: <span className="sr-only">취소</span>, align: 'right',
       render: (supply) =>

@@ -19,7 +19,7 @@ export default function LeaveList({ onCancel, cancelingId = null, ...listProps }
       key: 'period', header: '기간', rowHeader: true,
       render: (leave) => (
         <span className="flex flex-col gap-0.5">
-          <span className="whitespace-nowrap">{formatPeriod(leave.startDate, leave.endDate)}</span>
+          <span className="@xl:whitespace-nowrap">{formatPeriod(leave.startDate, leave.endDate)}</span>
           <span className="text-caption font-normal text-fg-muted">{formatDays(leave.days)}</span>
         </span>
       ),
@@ -29,8 +29,9 @@ export default function LeaveList({ onCancel, cancelingId = null, ...listProps }
       render: (leave) => <Badge tone={leave.type === 'SICK' ? 'neutral' : 'primary'}>{LEAVE_TYPE_LABEL[leave.type] ?? leave.type}</Badge>,
     },
     {
-      key: 'reason', header: '사유',
+      key: 'reason', header: '사유', hideBelow: '2xl',
       // 최소 너비가 없으면 표가 좁을 때 한두 글자씩 줄바꿈됨 → 좁은 화면에서는 표가 가로로 스크롤
+      // 표 자리가 좁으면 상태·취소 버튼이 가려지지 않게 숨김
       render: (leave) => <span className="line-clamp-2 block min-w-32 text-fg-secondary">{leave.reason || '-'}</span>,
     },
     {
@@ -42,7 +43,7 @@ export default function LeaveList({ onCancel, cancelingId = null, ...listProps }
         />
       ),
     },
-    { key: 'createdAt', header: '신청일', render: (leave) => <span className="whitespace-nowrap text-fg-muted">{formatDate(leave.createdAt)}</span> },
+    { key: 'createdAt', header: '신청일', hideBelow: '2xl', render: (leave) => <span className="whitespace-nowrap text-fg-muted">{formatDate(leave.createdAt)}</span> },
     {
       key: 'action', header: <span className="sr-only">취소</span>, align: 'right',
       render: (leave) =>

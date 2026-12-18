@@ -125,13 +125,13 @@ src/
 │   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
 │   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
-│   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조) - 휴가·비품·승인 목록 공용
+│   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조, hideBelow로 표 자리가 좁으면 사유·신청일 열 숨김) - 휴가·비품·승인 목록 공용
 │   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 (병가 일수·기간 겹침 즉시 안내) / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
 │   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 공지 회색 묶음·핀 / 최근 공지 구분선, 고른 공지 강조, '1 / 2 페이지') / notice/NoticeDetail.jsx: 공지 상세(관리자 수정·삭제) / notice/NoticeForm.jsx: 작성·수정 폼(관리자)
-│   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대). 승인 관리: 이름 + 3명 이상 쉬는 날 강조 / 휴가 신청: 내 일정 + 고른 기간 미리보기
-│   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려)
+│   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대, 최소 폭 없이 자리에 맞춤, 한 주 막대 2줄까지 · 넘친 사람은 날짜 칸에 이니셜 동그라미(좁으면 2개, 넓으면 3개 자리, 넘치면 +N) → 누르면 그날 목록 popover(긴 이름·기간은 줄바꿈), 마우스를 올리면 같은 휴가의 다른 날 동그라미도 강조). 승인 관리: 이름 + 3명 이상 쉬는 날 강조(아주 좁으면 인원 글자 없이 칸 배경색만) / 휴가 신청: 내 일정 + 고른 기간 미리보기
+│   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려). 좁으면 대기 목록만 사유 숨김(확인 창에서 보임), 처리된 목록은 사유 항상 표시
 │   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
 │   │   ├── admin/DecisionDialog.jsx   # ✅ 승인·반려 확인 창 (신청 사유 전체, 반려 사유 200자)
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가

@@ -19,10 +19,13 @@ export function formatDay(value) {
   return `${m}.${String(d).padStart(2, '0')}(${weekday})`;
 }
 
-/** 시작일~종료일 → '12.28(월) – 12.30(수)', 같은 날이면 하루만 */
+/**
+ * 시작일~종료일 → '12.28(월) – 12.30(수)', 같은 날이면 하루만
+ * 줄이 바뀔 때 '–'만 한 줄에 남지 않도록 앞 공백은 줄바꿈 없는 공백(\u00a0)
+ */
 export function formatPeriod(startDate, endDate) {
   if (!endDate || startDate === endDate) return formatDay(startDate);
-  return `${formatDay(startDate)} – ${formatDay(endDate)}`;
+  return `${formatDay(startDate)}\u00a0– ${formatDay(endDate)}`;
 }
 
 /** '2026-12-16T10:12:00' → '2026.12.16' */
