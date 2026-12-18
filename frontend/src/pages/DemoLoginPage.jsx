@@ -4,12 +4,14 @@ import Button from '../components/atoms/Button.jsx';
 import ErrorMessage from '../components/molecules/ErrorMessage.jsx';
 import SplashScreen from '../components/molecules/SplashScreen.jsx';
 import { ROUTES } from '../constants/routes.js';
-import { demoLogin, logout } from '../services/authService.js';
-import { isLoggedIn, useAuthStore } from '../store/authStore.js';
+import { demoLogin } from '../services/authService.js';
+import { useAuthStore } from '../store/authStore.js';
 
 /*
  * 시연용 링크(/demo). 들어오면 데모 직원 계정으로 바로 로그인하고 홈으로 이동합니다.
- * 다른 계정으로 로그인해 있었다면 그 로그인은 끝내고 데모 계정으로 바꿉니다.
+ * 다른 계정으로 로그인해 있었다면 이 탭의 로그인 정보만 데모 계정으로 바꿉니다.
+ * 이전 로그인을 서버에서 끊지는 않습니다. 발표 화면(/present, 관리자)의 시연 창은 같은 탭의 로그인 저장소를 쓰므로,
+ * 여기서 끊으면 발표 화면의 관리자 로그인이 재발급 때 풀리기 때문입니다.
  * 서버에서 데모 로그인을 꺼 두었거나(404) 너무 자주 들어오면(429) 안내와 로그인 화면 버튼을 보여 줍니다.
  */
 export default function DemoLoginPage() {
@@ -27,7 +29,6 @@ export default function DemoLoginPage() {
         setError(result.status === 429 ? '잠시 후 다시 시도해 주세요.' : '지금은 데모 계정을 사용할 수 없어요.');
         return;
       }
-      if (isLoggedIn(useAuthStore.getState())) logout();
       saveLogin(result.data);
       navigate(ROUTES.HOME, { replace: true });
     });
