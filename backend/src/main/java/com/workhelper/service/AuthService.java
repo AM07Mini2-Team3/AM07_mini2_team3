@@ -46,8 +46,8 @@ public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    // 기존 43자 형식 유지. 일반 로그인과 구분해 갱신 시에도 데모 정책을 확인한다.
-    private static final String DEMO_PREFIX = "demo_";
+    // 일반 토큰의 Base64 URL 문자에 없는 점으로 데모 토큰을 구분한다.
+    private static final String DEMO_PREFIX = "demo.";
     private final DemoLoginLimiter demoLimiter = new DemoLoginLimiter();
 
     @Value("${app.demo-login.enabled:false}")
@@ -303,14 +303,7 @@ public class AuthService {
     }
 
     private String nextRefreshToken(boolean demo) {
-        String token = generateRefreshToken();
-        if (demo) {
-            return DEMO_PREFIX + token.substring(DEMO_PREFIX.length());
-        }
-        while (token.startsWith(DEMO_PREFIX)) {
-            token = generateRefreshToken();
-        }
-        return token;
+        return (demo ? DEMO_PREFIX : "") + generateRefreshToken();
     }
 
     // 토큰 재발급

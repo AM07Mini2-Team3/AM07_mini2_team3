@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -149,6 +150,38 @@ class DemoLoginTest {
                 invocation.getArgument(0).equals(ReflectionTestUtils.getField(row, "tokenHash"))
                         ? Optional.of(row) : Optional.empty());
         return row;
+    }
+
+    @Test
+    void legacyEmployeeTokenStartingWithDemoUnderscoreStillRotates() throws Exception {
+        user.register("test-hash");
+        ReflectionTestUtils.setField(auth, "demoEnabled", false);
+        String raw = "demo_" + "A".repeat(38);
+        var now = LocalDateTime.now();
+        var row = new RefreshToken(user, legacyKey(raw), user.getTokenVersion(), now, now.plusDays(1));
+        when(tokens.findByTokenHashForUpdate(legacyKey(raw))).thenReturn(Optional.of(row));
+
+        var next = auth.refresh(raw);
+        assertTrue(next.refreshToken().matches("[A-Za-z0-9_-]{43}"));
+        assertEquals(legacyKey(next.refreshToken()), ReflectionTestUtils.getField(row, "tokenHash"));
+    }
+
+    @Test
+    void demoFormatAcceptedByRefreshAndLogout() throws Exception {
+        user.register("test-hash");
+        String raw = auth.demoLogin("format-test").refreshToken();
+        var row = savedRow();
+        assertTrue(raw.matches("demo[.][A-Za-z0-9_-]{43}"));
+        String body = "{\"refreshToken\":\"%s\"}";
+        var result = mvc.perform(post("/api/auth/refresh").contentType("application/json")
+                        .content(body.formatted(raw)))
+                .andExpect(status().isOk()).andReturn();
+        String next = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.data.refreshToken");
+        assertTrue(next.matches("demo[.][A-Za-z0-9_-]{43}"));
+        mvc.perform(post("/api/auth/logout").contentType("application/json")
+                        .content(body.formatted(next)))
+                .andExpect(status().isOk());
+        verify(tokens).delete(row);
     }
 
     @Test
