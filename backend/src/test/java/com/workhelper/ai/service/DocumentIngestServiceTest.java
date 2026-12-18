@@ -9,6 +9,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -46,8 +47,10 @@ class DocumentIngestServiceTest {
 	void setUp() {
 		vectorStore = mock(VectorStore.class);
 		documentLock = mockLock();
+		var revisions = mock(DocumentRevisionRepository.class);
+		when(revisions.revision(any(), any())).thenReturn("none");
 		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500,
-				mock(DocumentRevisionRepository.class));
+				revisions);
 	}
 
 	@Test

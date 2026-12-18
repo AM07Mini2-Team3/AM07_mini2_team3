@@ -84,8 +84,12 @@ public class DocumentIngestService {
 		return replace(file, collection, null);
 	}
 
-	public static final class VersionConflict extends RuntimeException {
+	public static final class VersionConflict extends BusinessException {
 		private static final long serialVersionUID = 1L;
+
+		public VersionConflict() {
+			super(ErrorCode.DOCUMENT_CHANGED, "문서가 변경되거나 삭제되었습니다. 최신 상태를 확인한 뒤 등록하세요.");
+		}
 	}
 
 	public DocumentIngestResponse ingestIfCurrent(MultipartFile file, String collection, String expected) {
@@ -93,6 +97,25 @@ public class DocumentIngestService {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
 		return replace(file, collection, expected);
+	}
+
+	private String initialRevision(DocumentKey key) {
+		String current;
+		try {
+			current = revisions.revision(key.collection(), key.source());
+		}
+		catch (org.springframework.dao.DataAccessException e) {
+			log.error("문서 등록 전 버전 조회 실패: collection={}, source={}", key.collection(), key.source(), e);
+			throw new BusinessException(ErrorCode.DOCUMENT_INGEST_FAILED);
+		}
+		if (!StringUtils.hasText(current)) {
+			throw new BusinessException(ErrorCode.DOCUMENT_INGEST_FAILED);
+		}
+		// 삭제 후에는 관리자가 삭제 버전을 확인한 /checked 요청만 허용한다.
+		if (isDeletedRevision(current)) {
+			throw new VersionConflict();
+		}
+		return current;
 	}
 
 	private DocumentIngestResponse replace(MultipartFile file, String collection, String expected) {
@@ -104,6 +127,9 @@ public class DocumentIngestService {
 		String source = key.source();
 		String extension = StringUtils.getFilenameExtension(source).toLowerCase(Locale.ROOT);
 
+		// 버전 없는 등록과 자동 적재도 파일을 읽기 전에 기준 버전을 확보한다.
+		String baseline = expected != null ? expected : initialRevision(key);
+
 		List<Document> chunks = toChunks(read(file, source, extension), source, normalizedCollection);
 		if (chunks.isEmpty()) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
@@ -112,7 +138,7 @@ public class DocumentIngestService {
 		try {
 			vectorTransaction.executeWithoutResult(status -> {
 				documentLock.accept(normalizedCollection + "/" + source);
-				if (expected != null && !expected.equals(revisions.revision(normalizedCollection, source))) {
+				if (!baseline.equals(revisions.revision(normalizedCollection, source))) {
 					throw new VersionConflict();
 				}
 				vectorStore.delete(sameDocument(normalizedCollection, source));

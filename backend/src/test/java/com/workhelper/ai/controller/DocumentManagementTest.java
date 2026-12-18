@@ -31,6 +31,15 @@ class DocumentManagementTest {
     @MockitoBean EmployeeRepository employees;
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void legacyUploadReturnsConflictWhenDocumentChanged() throws Exception {
+        when(service.ingest(any(), eq("regulation"))).thenThrow(new DocumentIngestService.VersionConflict());
+        mvc.perform(multipart(URL).file("file", new byte[]{1}).param("collection", "regulation"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("DOCUMENT_CHANGED"));
+    }
+
+    @Test
     void anonymousRequestsReturn401() throws Exception {
         mvc.perform(get(URL)).andExpect(status().isUnauthorized());
         mvc.perform(delete(URL)).andExpect(status().isUnauthorized());

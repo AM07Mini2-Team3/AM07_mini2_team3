@@ -101,6 +101,50 @@ class DocumentRevisionTest {
     private static final String DELETED = "deleted:3b272f3a-e146-4fe6-9c89-c7d69ba0bbce";
 
     @Test
+    void legacyUploadChecksBeforeReadingAndAgainUnderLock() throws Exception {
+        var upload = spy(file);
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
+                .thenReturn("none", DELETED);
+        var conflict = assertThrows(BusinessException.class, () -> service.ingest(upload, " Regulation "));
+        assertEquals(ErrorCode.DOCUMENT_CHANGED, conflict.getErrorCode());
+        var order = inOrder(jdbc, upload, lock);
+        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store"));
+        order.verify(upload).getBytes();
+        order.verify(lock).accept("regulation/policy.md");
+        order.verify(jdbc).queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store"));
+        verifyNoInteractions(store);
+    }
+
+    @Test
+    void legacyUploadCannotRestoreDeletedOrReplaceChangedDocument() {
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
+                .thenReturn(DELETED, VERSION, "b".repeat(64));
+        assertThrows(DocumentIngestService.VersionConflict.class, () -> service.ingest(file, "regulation"));
+        verifyNoInteractions(lock);
+        assertThrows(DocumentIngestService.VersionConflict.class, () -> service.ingest(file, "regulation"));
+        verify(lock).accept("regulation/policy.md");
+        verifyNoInteractions(store);
+    }
+
+    @Test
+    void failedRevisionLookupNeverFallsBackToUncheckedWrite() {
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("offline"));
+        var failure = assertThrows(BusinessException.class, () -> service.ingest(file, "regulation"));
+        assertEquals(ErrorCode.DOCUMENT_INGEST_FAILED, failure.getErrorCode());
+        verifyNoInteractions(lock, store);
+    }
+
+    @Test
+    void legacyUploadStillReplacesUnchangedDocument() {
+        when(jdbc.queryForObject(anyString(), eq(String.class), eq("regulation"), eq("policy.md"), eq("vector_store")))
+                .thenReturn(VERSION);
+        service.ingest(file, "regulation");
+        verify(store).delete(any(Filter.Expression.class));
+        verify(store).add(anyList());
+    }
+
+    @Test
     void deletesOnlyAfterLockingAndCheckingCurrentRevision() {
         when(jdbc.queryForObject(anyString(), eq(String.class), eq("welfare"), eq("규정.md"), eq("vector_store")))
                 .thenReturn(VERSION, DELETED);
