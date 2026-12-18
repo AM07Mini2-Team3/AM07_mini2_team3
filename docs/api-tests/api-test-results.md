@@ -55,17 +55,18 @@
 | 37 | 처리 완료된 비품 신청 재승인 검사 | `PATCH` | `http://localhost:8080/api/admin/supplies/{{supplyId}}/approve` | 관리자 토큰으로 이미 승인된 비품 재승인 | `409 INVALID_STATUS` | `409 Conflict` · `{"success":false,"error":{"code":"INVALID_STATUS","message":"이미 처리되었거나 변경할 수 없는 신청입니다."}}` · 승인된 비품 id 13 · 통과 · [🔗 요청·응답 화면 열기](screenshots/37-supply-reapprove.png) |
 | 38 | 존재하지 않는 공지 상세 조회 | `GET` | `http://localhost:8080/api/notices/{{noticeId}}` | 직원 토큰, 존재하지 않는 공지 ID | `404` | `404 Not Found` · `{"success":false,"error":{"code":"NOT_FOUND","message":"요청한 정보를 찾을 수 없습니다."}}` · 26번에서 삭제한 공지 id 11 · 통과 · [🔗 요청·응답 화면 열기](screenshots/38-notice-not-found.png) |
 
+## 5. Railway 일반 직원 JWT 검증
 
+2026-12-18에 일반 직원 계정으로 Postman Collection Runner를 1회 실행했다. 요청 7개에 대해 상태 코드와 인증 동작을 검사한 결과 14건 모두 통과했다. 아래 순서에서 최초 발급한 토큰을 A1·R1, 재발급한 토큰을 A2·R2로 표기한다.
 
+| 순서 | 요청 | 확인 내용 | 실제 응답 |
+| --- | --- | --- | --- |
+| 1 | `POST /api/auth/login` | 일반 로그인으로 A1·R1 발급 | 200 |
+| 2 | `GET /api/employees/me` | A1으로 본인 조회 | 200 |
+| 3 | `POST /api/auth/refresh` | R1으로 A2·R2 발급 | 200 |
+| 4 | `GET /api/employees/me` | A2로 본인 조회 | 200 |
+| 5 | `POST /api/auth/refresh` | 교체 전 R1 재사용 거부 | 401 |
+| 6 | `POST /api/auth/logout` | R2로 로그아웃 | 200 |
+| 7 | `POST /api/auth/refresh` | 로그아웃 후 R2 갱신 거부 | 401 |
 
-
-
-
-
-
-
-
-
-
-
-
+데모 로그인과 실제 시간 경과에 따른 Access Token 만료는 이번 실행에 포함하지 않았다.
