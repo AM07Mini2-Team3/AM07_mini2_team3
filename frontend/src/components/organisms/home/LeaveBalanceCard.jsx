@@ -1,7 +1,7 @@
 import Card from '../../atoms/Card.jsx';
 import CardHeader from '../../molecules/CardHeader.jsx';
 import ErrorMessage from '../../molecules/ErrorMessage.jsx';
-import { getErrorMessage } from '../../../services/api.js';
+import { getErrorMessage } from '../../../services/apiError.js';
 import SkeletonRows from '../common/SkeletonRows.jsx';
 
 const fmt = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
