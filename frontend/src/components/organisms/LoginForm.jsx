@@ -6,6 +6,7 @@ import FormField from '../molecules/FormField.jsx';
 import PasswordInput from '../molecules/PasswordInput.jsx';
 import { useFieldFocus } from '../../hooks/useFieldFocus.js';
 import { getEmailError } from '../../utils/authValidation.js';
+import DemoLoginNotice from '../molecules/DemoLoginNotice.jsx';
 
 /**
  * 로그인 폼. 입력 검증 후 onSubmit을 호출하고, 그 결과로 오류를 표시합니다. (API 호출은 페이지가 함)
@@ -13,6 +14,7 @@ import { getEmailError } from '../../utils/authValidation.js';
  * @param {object} props
  * @param {(form: { email: string, password: string }) => Promise<import('../../types.js').ApiResult>} props.onSubmit
  *   실패 결과면 message를 폼 위에, fieldErrors를 각 칸에 표시합니다. 성공하면 페이지가 화면을 이동합니다.
+ *  @param {() => Promise<import('../../types.js').ApiResult>} [props.onDemoLogin] 데모 로그인 (VITE_DEMO_LOGIN=true 일 때만 버튼 표시)
  */
 export default function LoginForm({ onSubmit }) {
   const [values, setValues] = useState({ email: '', password: '' });
@@ -23,6 +25,11 @@ export default function LoginForm({ onSubmit }) {
   const formRef = useRef(null);
   // 실패 뒤 포커스: 오류 칸 → 없으면 비밀번호 칸(data-autofocus)
   const requestFocus = useFieldFocus(formRef, { pending });
+
+  // 배포 환경에서 VITE_DEMO_LOGIN=true 일 때만 데모 로그인을 보여 줍니다 (빌드 시점에 값이 정해짐)
+  const DEMO_LOGIN = import.meta.env.VITE_DEMO_LOGIN === 'true';
+  const [demoPending, setDemoPending] = useState(false);
+  const busy = pending || demoPending;
 
   const email = values.email.trim().toLowerCase();
   const errors = {
@@ -57,6 +64,19 @@ export default function LoginForm({ onSubmit }) {
     }
   }
 
+  async function handleDemoLogin() {
+    if (busy) return;
+    setDemoPending(true);
+    setFormError('');
+    setServerErrors({});
+    const result = await onDemoLogin();
+    // 성공하면 페이지가 화면을 이동합니다
+    if (!result?.ok) {
+      setFormError(result?.message ?? '');
+      setDemoPending(false);
+    }
+  }
+
   return (
     <form ref={formRef} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       <ErrorMessage message={formError} />
@@ -68,7 +88,7 @@ export default function LoginForm({ onSubmit }) {
           maxLength={254}
           value={values.email}
           onChange={handleChange}
-          disabled={pending}
+          disabled={busy}
         />
       </FormField>
       <FormField label="비밀번호" error={fieldError('password')} required>
@@ -77,13 +97,23 @@ export default function LoginForm({ onSubmit }) {
           autoComplete="current-password"
           value={values.password}
           onChange={handleChange}
-          disabled={pending}
+          disabled={busy}
           data-autofocus
         />
       </FormField>
-      <Button type="submit" block loading={pending}>
+      <Button type="submit" block loading={pending} disabled={demoPending}>
         {pending ? '로그인 중…' : '로그인'}
       </Button>
+
+    {DEMO_LOGIN && onDemoLogin && (
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <DemoLoginNotice />
+          <Button variant="secondary" block loading={demoPending} disabled={pending} onClick={handleDemoLogin}>
+            {demoPending ? '데모 계정으로 로그인 중…' : '데모 계정으로 로그인'}
+          </Button>
+        </div>
+    )}
+
     </form>
   );
 }
