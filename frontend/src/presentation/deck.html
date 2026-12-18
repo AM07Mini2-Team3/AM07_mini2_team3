@@ -1521,18 +1521,23 @@
   const buildCount = (slide) => Number(slide.dataset.builds || 0);
   const buildOf = (slide) => Number(slide.dataset.build || 0);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 숫자 애니메이션마다 번호를 매겨, 새로 시작하거나 바로 값을 정하면 이전 애니메이션은 숫자를 쓰기 전에 멈춤
+  let countRun = 0;
   function countTo(el, to) {
+    const run = ++countRun;
+    el.dataset.run = String(run);
+    el.dataset.target = String(to);
     const from = Number(el.textContent) || 0;
     if (from === to) return;
     if (reduceMotion) { el.textContent = String(to); return; }
     const start = performance.now();
     const step = (now) => {
+      if (el.dataset.run !== String(run)) return;
       const t = Math.min(1, (now - start) / 1200);
       const eased = 1 - Math.pow(1 - t, 3);
       el.textContent = String(Math.round(from + (to - from) * eased));
-      if (t < 1 && el.dataset.target === String(to)) requestAnimationFrame(step);
+      if (t < 1) requestAnimationFrame(step);
     };
-    el.dataset.target = String(to);
     requestAnimationFrame(step);
   }
   function setBuild(slide, n, animate = true) {
@@ -1540,7 +1545,7 @@
     slide.querySelectorAll('[data-count]').forEach((el) => {
       const to = Number(n >= 1 ? el.dataset.to : el.dataset.from);
       if (animate) countTo(el, to);
-      else { el.dataset.target = String(to); el.textContent = String(to); }
+      else { el.dataset.run = String(++countRun); el.dataset.target = String(to); el.textContent = String(to); }
     });
   }
   function forward() {

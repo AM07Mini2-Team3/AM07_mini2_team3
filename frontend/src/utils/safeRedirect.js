@@ -19,6 +19,18 @@ export function safeCallbackPath(value) {
     return ROUTES.HOME;
   }
   if (url.origin !== window.location.origin) return ROUTES.HOME;
-  if (GUEST_ONLY_PATHS.includes(url.pathname)) return ROUTES.HOME;
+  // '/.//evil.com'처럼 해석 뒤 '//'로 시작하면 navigate가 다른 출처 주소로 읽어 실패하므로 홈으로
+  if (url.pathname.startsWith('//')) return ROUTES.HOME;
+  if (GUEST_ONLY_PATHS.includes(routeKey(url.pathname))) return ROUTES.HOME;
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * 라우터가 같은 화면으로 보는 주소를 하나로 맞춥니다. (대소문자 무시, 끝의 / 무시)
+ * 예: '/DEMO/' → '/demo'
+ * @param {string} pathname
+ * @returns {string}
+ */
+export function routeKey(pathname) {
+  return pathname.replace(/\/+$/, '').toLowerCase() || '/';
 }

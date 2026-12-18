@@ -7,7 +7,7 @@ import { CALLBACK_PARAM, ROUTES } from '../constants/routes.js';
 import { demoLogin } from '../services/authService.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
 import { isLoggedIn, useAuthStore } from '../store/authStore.js';
-import { safeCallbackPath } from '../utils/safeRedirect.js';
+import { routeKey, safeCallbackPath } from '../utils/safeRedirect.js';
 
 /*
  * 시연용 링크(/demo). 들어오면 데모 직원 계정으로 바로 로그인하고 홈으로 이동합니다.
@@ -23,7 +23,8 @@ export default function DemoLoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const callback = safeCallbackPath(params.get(CALLBACK_PARAM));
-  const target = callback.split(/[?#]/)[0] === ROUTES.DEMO ? ROUTES.HOME : callback;
+  // /demo 자신(/DEMO, /demo/ 포함)으로 돌아오면 같은 화면이 유지돼 로딩에 머무르므로 홈으로
+  const target = routeKey(callback.split(/[?#]/)[0]) === ROUTES.DEMO ? ROUTES.HOME : callback;
   const saveLogin = useAuthStore((state) => state.login);
   const loggedIn = useAuthStore(isLoggedIn);
   const [error, setError] = useState(null);

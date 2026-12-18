@@ -174,7 +174,7 @@ src/
 │   ├── useSortedList.js           # ✅ 상태별 전체를 받아 화면에서 정렬·페이지 나눔 (서버 정렬이 고정인 관리자 목록)
 │   ├── useCalendarMonth.js        # ✅ 캘린더에 보이는 달 (이전·다음·오늘·날짜로 이동)
 │   ├── useMountedRef.js           # ✅ 요청이 끝났을 때 화면이 아직 열려 있는지 (떠난 뒤 이동 막기)
-│   ├── usePopover.js              # ✅ 버튼으로 여닫는 작은 메뉴 (바깥 클릭·Esc로 닫기)
+│   ├── usePopover.js              # ✅ 버튼으로 여닫는 작은 메뉴 (바깥 클릭·Esc로 닫기, Esc는 처리됨으로 표시해 발표 시연 창이 같이 닫히지 않음)
 │   └── useForm.js                 # 입력값 + 검증 오류 관리
 ├── constants/
 │   ├── requestStatus.js           # ✅ 신청 상태 상수 + 한글 이름 (문자열 직접 쓰기 금지)
@@ -186,7 +186,7 @@ src/
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
 │   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침, 서버 409 OVERLAPPING_LEAVE_REQUEST 안내 문구)
-│   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
+│   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소·`//` 경로 차단) + routeKey(대소문자·끝 / 무시한 경로 비교)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
 ├── assets/                        # 이미지 (아이콘은 lucide-react)
