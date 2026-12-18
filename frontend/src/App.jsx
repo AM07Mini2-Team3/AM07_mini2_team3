@@ -3,12 +3,14 @@ import MainTemplate from './components/templates/MainTemplate.jsx';
 import { ROUTES } from './constants/routes.js';
 import AdminApprovalPage from './pages/AdminApprovalPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
+import DemoLoginPage from './pages/DemoLoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LeavePage from './pages/LeavePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import NoticeFormPage from './pages/NoticeFormPage.jsx';
 import DocumentAutomationPage from './pages/DocumentAutomationPage.jsx';
 import NoticePage from './pages/NoticePage.jsx';
+import PresentationPage from './pages/PresentationPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import SupplyPage from './pages/SupplyPage.jsx';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
@@ -22,6 +24,9 @@ export default function App() {
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
         <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
       </Route>
+
+      {/* 시연용 링크: 로그인 여부와 상관없이 데모 직원 계정으로 바로 로그인 */}
+      <Route path={ROUTES.DEMO} element={<DemoLoginPage />} />
 
       {/* 로그인 필요 (안 했으면 /login?callbackUrl=원래 주소) + 사이드바 레이아웃 */}
       <Route element={<ProtectedRoute />}>
@@ -40,6 +45,10 @@ export default function App() {
             <Route path={ROUTES.NOTICE_EDIT(':noticeId')} element={<NoticeFormPage />} />
             <Route path={ROUTES.ADMIN_APPROVALS} element={<AdminApprovalPage />} />
           </Route>
+        </Route>
+        {/* 발표 자료: 관리자 전용, 사이드바 없이 화면 전체 */}
+        <Route element={<AdminRoute />}>
+          <Route path={ROUTES.PRESENT} element={<PresentationPage />} />
         </Route>
       </Route>
 

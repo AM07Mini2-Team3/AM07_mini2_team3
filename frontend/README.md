@@ -114,6 +114,7 @@ src/
 │   │   ├── NewRequestMenu.jsx     # ✅ 헤더 '새 신청 ▾' (휴가·비품 신청으로 이동)
 │   │   ├── ConfirmDialog.jsx      # ✅ 확인 창 (<dialog> 모달, Esc로 닫기, 처리 중 닫기 막음)
 │   │   ├── ExpandableText.jsx     # ✅ 긴 글 2줄로 자르고 넘칠 때만 펼치기·접기
+│   │   ├── SplashScreen.jsx       # ✅ 첫 로딩 화면 (로고 + 진행 막대, index.html 로딩 화면과 같은 모양)
 │   │   ├── ChatBubble.jsx         # 챗봇 말풍선 1개
 │   │   └── ChatInput.jsx          # 질문 입력창 + 전송 버튼
 │   ├── organisms/
@@ -124,13 +125,13 @@ src/
 │   │   ├── SignupInfoForm.jsx     # ✅ 계정 등록 1단계: 이메일·이름·비밀번호 → 인증 코드 요청
 │   │   ├── SignupCodeForm.jsx     # ✅ 계정 등록 2단계: 6자리 코드, 다시 받기 카운트다운, 정보 수정
 │   │   ├── SignupComplete.jsx     # ✅ 계정 등록 3단계: 완료 안내
-│   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조) - 휴가·비품·승인 목록 공용
+│   │   ├── common/DataTable.jsx   # ✅ 공통 표 (열 정보를 props로 받음, getRowProps로 행 강조, hideBelow로 표 자리가 좁으면 사유·신청일 열 숨김) - 휴가·비품·승인 목록 공용
 │   │   ├── common/RequestList.jsx # ✅ 신청 목록 틀 (상태 필터 + 정렬 + 표 + 페이지 이동) - 휴가·비품·승인 공용
 │   │   ├── leave/LeaveForm.jsx    # ✅ 휴가 신청 폼 (병가 일수·기간 겹침 즉시 안내) / leave/LeaveList.jsx: 휴가 목록 열
 │   │   ├── supply/SupplyForm.jsx  # ✅ 비품 신청 폼 / supply/SupplyList.jsx: 비품 목록 열
 │   │   ├── notice/NoticeList.jsx  # ✅ 공지 목록 (고정 공지 회색 묶음·핀 / 최근 공지 구분선, 고른 공지 강조, '1 / 2 페이지') / notice/NoticeDetail.jsx: 공지 상세(관리자 수정·삭제) / notice/NoticeForm.jsx: 작성·수정 폼(관리자)
-│   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대). 승인 관리: 이름 + 3명 이상 쉬는 날 강조 / 휴가 신청: 내 일정 + 고른 기간 미리보기
-│   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려)
+│   │   ├── common/LeaveCalendar.jsx   # ✅ 월간 휴가 캘린더 (승인·대기 막대, 최소 폭 없이 자리에 맞춤, 한 주 막대 2줄까지 · 넘친 사람은 날짜 칸에 이니셜 동그라미(좁으면 2개, 넓으면 3개 자리, 넘치면 +N) → 누르면 그날 목록 popover(긴 이름·기간은 줄바꿈), 마우스를 올리면 같은 휴가의 다른 날 동그라미도 강조). 승인 관리: 이름 + 3명 이상 쉬는 날 강조(아주 좁으면 인원 글자 없이 칸 배경색만) / 휴가 신청: 내 일정 + 고른 기간 미리보기
+│   │   ├── admin/AdminRequestList.jsx # ✅ 승인 관리 목록 틀 (신청자 · 종류별 열 · 사유 · 신청일 · 승인/반려). 좁으면 대기 목록만 사유 숨김(확인 창에서 보임), 처리된 목록은 사유 항상 표시
 │   │   ├── admin/AdminLeaveList.jsx   # ✅ 휴가 승인 목록 (기간·유형 열, 같은 날 휴가 인원, 행 강조) / admin/AdminSupplyList.jsx: 품목·수량 열
 │   │   ├── admin/DecisionDialog.jsx   # ✅ 승인·반려 확인 창 (신청 사유 전체, 반려 사유 200자)
 │   │   ├── LeaveBalanceCard.jsx   # 메인: 남은 휴가
@@ -142,19 +143,23 @@ src/
 │       └── MainTemplate.jsx       # ✅ 알약 메뉴 + 헤더 + 본문 (화면 폭 제한 없음)
 ├── pages/
 │   ├── LoginPage.jsx              # ✅
+│   ├── DemoLoginPage.jsx          # ✅ 시연용 링크 /demo: 들어오면 데모 직원 계정으로 바로 로그인 → 홈 (서버에서 꺼져 있으면 안내 + 로그인 화면 버튼)
 │   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
 │   ├── HomePage.jsx
-│   ├── LeavePage.jsx
+│   ├── LeavePage.jsx              # ✅ 휴가 신청: 폼 + 내 휴가 캘린더 + 내 신청 목록. 서버가 기간 겹침(409)으로 막으면 기간 칸에 안내하고 캘린더 다시 불러옴
 │   ├── SupplyPage.jsx
 │   ├── NoticePage.jsx             # ✅ 공지 목록 + 상세 2단 (/notices, /notices/:id, 좁은 화면은 하나씩)
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
-│   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
+│   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려 (승인된 휴가와 겹쳐 409면 반려 안내)
+│   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
 │   └── ChatPage.jsx
+├── presentation/
+│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭). 비밀 정보는 넣지 않음
 ├── routes/
-│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급) · GuestRoute(로그인 전 전용) · AdminRoute
+│   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
-│   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
+│   ├── authService.js             # ✅ login · demoLogin · sendSignupCode · signup · logout
 │   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 캘린더용 내 승인·대기 전체 · 상세 · 취소 · 잔여 휴가
 │   ├── readAllPages.js            # ✅ 페이지 목록을 끝까지 받아 합치기 (건수 바뀌면 다시 읽기, 상태 여러 개 id로 합치기)
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
@@ -180,7 +185,7 @@ src/
 │   ├── leaveCalendar.js           # ✅ 휴가 캘린더 계산 (주 만들기, 막대 배치, 날짜별 인원)
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
-│   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침)
+│   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침, 서버 409 OVERLAPPING_LEAVE_REQUEST 안내 문구)
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
@@ -360,6 +365,7 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `useSortedList` | hooks | | | | | | | O |
 | `LeaveCalendar` | organisms | | | O | | | | O |
 | `useCalendarMonth` | hooks | | | O | | | | O |
+| `SplashScreen` | molecules | | O | O | O | O | O | O |
 
 > 공통 컴포넌트를 수정할 때는 위 표에서 사용하는 화면을 확인하고, 해당 화면 담당자에게 알립니다.
 > props를 바꾸거나 지울 때는 기존 사용처가 깨지지 않게 **추가하는 방식**을 우선합니다.
@@ -384,7 +390,8 @@ const { items, page, totalPages, loading, error, setPage, reload } = usePagedLis
 | `vite.config.js` | `@tailwindcss/vite` 플러그인 (별도 `tailwind.config.js` 없음, v4 방식) |
 | `src/styles/global.css` | `@import 'tailwindcss'` + `@theme` 디자인 값 + 기본 스타일(`@layer base`) |
 | `src/utils/cn.js` | 클래스 합치기. 우리 `@theme` 이름을 `tailwind-merge`에 등록해 둠 |
-| `index.html` | 글꼴(IBM Plex Sans KR) 불러오기 |
+| `index.html` | 글꼴(IBM Plex Sans KR) 불러오기, 사이트 설명(`meta description`), JS를 받는 동안 보이는 첫 로딩 화면(값 직접 지정, `SplashScreen`과 같은 모양 유지) |
+| `public/favicon.svg` | 브라우저 탭 아이콘. `Logo` 마크와 같은 모양·색(#5b4bd6) |
 
 ### 4.2 디자인 값 → 클래스 이름
 

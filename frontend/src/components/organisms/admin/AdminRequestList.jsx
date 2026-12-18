@@ -32,22 +32,26 @@ export default function AdminRequestList({ detailColumns, describe, onApprove, o
       key: 'applicant', header: '신청자', rowHeader: true,
       render: (row) => (
         <span className="flex items-center gap-2 whitespace-nowrap">
-          <Avatar size="sm">{row.employeeName?.[0] ?? '?'}</Avatar>
+          {/* 표 자리가 좁으면 승인·반려 버튼 자리를 위해 이름 첫 글자 아이콘 숨김 */}
+          <Avatar size="sm" className="@max-xl:hidden">{row.employeeName?.[0] ?? '?'}</Avatar>
           {row.employeeName}
         </span>
       ),
     },
     ...detailColumns,
     {
-      key: 'reason', header: '사유',
+      // 대기 목록에서만 좁으면 숨김: 사유는 승인·반려 확인 창에서 보임
+      // 처리된 목록은 확인 창을 열 버튼이 없으므로 항상 보여 줌 (승인·반려 버튼 열이 없어 자리도 남음)
+      key: 'reason', header: '사유', hideBelow: pending ? '3xl' : undefined,
       render: (row) => <ExpandableText label={`${row.employeeName} 신청 사유`} className="min-w-40 max-w-80">{row.reason}</ExpandableText>,
     },
-    { key: 'createdAt', header: '신청일', render: (row) => <span className="whitespace-nowrap text-fg-muted">{formatDate(row.createdAt)}</span> },
+    { key: 'createdAt', header: '신청일', hideBelow: '3xl', render: (row) => <span className="whitespace-nowrap text-fg-muted">{formatDate(row.createdAt)}</span> },
     pending
       ? {
           key: 'decision', header: <span className="sr-only">승인 또는 반려</span>, align: 'right',
           render: (row) => (
-            <span className="inline-flex gap-1.5">
+            // 표 자리가 좁으면 위아래로 쌓아 표 폭 안에 들어가게 함
+            <span className="inline-flex gap-1.5 @max-xl:flex-col">
               <Button variant="secondary" size="sm" disabled={busy} aria-label={`${describe(row)} 승인`} onClick={() => onApprove(row)}>승인</Button>
               <Button variant="danger" size="sm" disabled={busy} aria-label={`${describe(row)} 반려`} onClick={() => onReject(row)}>반려</Button>
             </span>

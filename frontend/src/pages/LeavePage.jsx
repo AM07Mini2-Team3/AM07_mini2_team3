@@ -17,11 +17,13 @@ import {
 } from '../services/leaveRequestService.js';
 import { refreshPendingCounts } from '../store/pendingCountStore.js';
 import { formatPeriod } from '../utils/dateFormat.js';
+import { LEAVE_OVERLAP_CODE, LEAVE_OVERLAP_MESSAGE, leavePeriodField } from '../utils/leaveValidation.js';
 
 /*
  * 휴가 신청 (/leaves): 신청 폼 + 내 휴가 캘린더 + 내 신청 목록
  * 캘린더에는 내 승인·대기 휴가만 보이고(다른 직원 일정은 보이지 않음), 폼에서 고른 기간을 미리 칠해 겹치는지 확인할 수 있습니다.
- * 같은 휴가 목록을 폼에도 넘겨, 겹치는 기간이면 바로 안내하고 신청을 막습니다. (서버 겹침 검사는 백엔드 작업 대기)
+ * 같은 휴가 목록을 폼에도 넘겨, 겹치는 기간이면 바로 안내하고 신청을 막습니다.
+ * 화면 목록이 오래돼 서버가 겹침(409)으로 막으면 기간 칸에 안내하고 캘린더를 다시 불러와, 어떤 휴가와 겹치는지 보여 줍니다.
  * 목록을 다시 불러오는 중이거나 실패했으면 넘기지 않아(null) 취소한 휴가 같은 오래된 데이터로 막지 않고,
  * 다시 불러오는 동안에는 신청 버튼을 잠시 막아 방금 낸 신청과 같은 기간을 또 내지 않게 합니다.
  * 잔여 휴가는 승인될 때 차감되므로(서버 규칙) 신청·취소 뒤에 다시 불러오지 않습니다.
@@ -77,6 +79,11 @@ export default function LeavePage() {
       list.resetToFirst();
       reloadCalendar();
       refreshPendingCounts();
+    }
+    if (result.code === LEAVE_OVERLAP_CODE) {
+      // 다른 탭에서 낸 신청 등 화면에 없던 휴가와 겹침 → 목록을 새로 받아 폼의 겹침 안내가 그 휴가를 짚게 함
+      reloadCalendar();
+      return { ...result, message: '', fieldErrors: { [leavePeriodField(body.type)]: LEAVE_OVERLAP_MESSAGE } };
     }
     return result;
   }

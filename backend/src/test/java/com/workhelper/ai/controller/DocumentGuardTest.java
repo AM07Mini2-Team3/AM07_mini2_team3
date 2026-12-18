@@ -10,7 +10,7 @@ import static org.mockito.Mockito.*;
 class DocumentGuardTest {
     @Test
     void limitsEachEmployeeAndAllDraftsUntilExpiry() {
-        var window = new DocumentDraftController.DraftWindow(1, 2);
+        var window = new AiRateWindow(1, 2);
         assertTrue(window.allowAt(1, 0));
         assertFalse(window.allowAt(1, 1));
         assertTrue(window.allowAt(2, 2));
@@ -20,7 +20,7 @@ class DocumentGuardTest {
 
     @Test
     void concurrentRequestsCannotExceedBudget() {
-        var window = new DocumentDraftController.DraftWindow(5, 20);
+        var window = new AiRateWindow(5, 20);
         assertEquals(5, IntStream.range(0, 100).parallel().filter(i -> window.allow(1)).count());
     }
 

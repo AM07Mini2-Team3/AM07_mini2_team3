@@ -27,6 +27,10 @@ const TYPE_OPTIONS = [
 
 const EMPTY = { type: 'ANNUAL', startDate: '', endDate: '', reason: '' };
 
+/** 바꾸면 기간이 달라지는 입력. 이 중 하나라도 바뀌면 기간 칸의 서버 오류(겹침 409 등)는 더 이상 맞지 않음 */
+const PERIOD_INPUTS = ['type', 'startDate', 'endDate'];
+const PERIOD_ERROR_FIELDS = ['startDate', 'endDate'];
+
 /**
  * 휴가 신청 폼. 입력 검증 후 onSubmit을 호출하고, 결과로 오류 또는 완료 안내를 표시합니다. (API 호출은 페이지가 함)
  * 반차는 하루 단위라 종료일을 시작일과 같게 맞추고 잠급니다.
@@ -72,9 +76,13 @@ export default function LeaveForm({ remaining = null, onSubmit, onPeriodChange, 
     // 반차는 종료일 = 시작일
     if (next.type === 'HALF') next.endDate = next.startDate;
     changeValues(next);
+    // 고친 칸의 서버 오류는 지움. 기간이 바뀌면 시작일·종료일 오류를 함께 지움
+    // (예: 겹침 오류가 종료일 칸에 있는데 시작일만 고쳐도 겹침이 풀릴 수 있음, 반차로 바꾸면 종료일 칸이 잠김)
+    const cleared = Object.keys(patch);
+    if (cleared.some((name) => PERIOD_INPUTS.includes(name))) cleared.push(...PERIOD_ERROR_FIELDS);
     setServerErrors((previous) => {
       const next = { ...previous };
-      Object.keys(patch).forEach((name) => delete next[name]);
+      cleared.forEach((name) => delete next[name]);
       return next;
     });
     setFormError('');

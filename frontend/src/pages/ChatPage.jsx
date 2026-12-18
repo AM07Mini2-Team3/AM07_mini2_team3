@@ -1,4 +1,3 @@
-import DocumentPanel from './DocumentPanel.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
@@ -78,7 +77,6 @@ export default function ChatPage() {
             <h1 className="text-heading font-bold">AI 도우미</h1>
             <span className="text-label text-fg-muted">사내 규정과 내 신청 현황을 물어보세요</span>
           </div>
-          <DocumentPanel />
           <Button variant="secondary" size="sm" className="rounded-full" onClick={reset} disabled={loading || messages.length === 0}>새 대화</Button>
         </div>
 

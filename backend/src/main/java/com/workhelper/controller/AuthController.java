@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @Value("${app.login.trust-railway-edge:false}")
+    private boolean trustRailwayEdge;
 
     // 회원가입 인증 코드 발송
     @PostMapping("/signup/verification-code")
@@ -48,6 +52,11 @@ public class AuthController {
                 authService.signup(request));
     }
 
+    @PostMapping("/demo-login")
+    public ApiResponse<LoginResponse> demoLogin(HttpServletRequest request) {
+        return ApiResponse.success(authService.demoLogin(LoginClientIp.resolve(request, trustRailwayEdge)));
+    }
+
     // 로그인
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(
@@ -57,7 +66,7 @@ public class AuthController {
         return ApiResponse.success(
                 authService.login(
                         request,
-                        httpRequest.getRemoteAddr()));
+                        LoginClientIp.resolve(httpRequest, trustRailwayEdge)));
     }
 
     // 토큰 재발급

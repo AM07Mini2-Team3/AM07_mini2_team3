@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Button from '../components/atoms/Button.jsx';
-import Spinner from '../components/atoms/Spinner.jsx';
 import ErrorMessage from '../components/molecules/ErrorMessage.jsx';
+import SplashScreen from '../components/molecules/SplashScreen.jsx';
 import { CALLBACK_PARAM, ROUTES, loginPath } from '../constants/routes.js';
 import { logout } from '../services/authService.js';
 import { refreshTokens } from '../services/client.js';
@@ -66,13 +66,8 @@ export function ProtectedRoute({ children }) {
   }
 
   if (!loggedIn) return <Navigate to={loginPath(location.pathname + location.search)} replace />;
-  if (expired && failures === 0) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <Spinner label="로그인 상태 확인 중" />
-      </div>
-    );
-  }
+  // 첫 로딩 화면(index.html)과 같은 모양으로 이어서 보여 줍니다.
+  if (expired && failures === 0) return <SplashScreen label="로그인 상태 확인 중" />;
   if (expired) {
     return (
       <div className="flex min-h-dvh items-center justify-center px-5">
