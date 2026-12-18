@@ -18,11 +18,9 @@ const columns = [
   },
   { key: 'period', header: '기간 · 신청일', width: '24%' },
   {
-    key: 'status', header: '상태', width: '26%', align: 'right',
+    key: 'status', header: '상태', width: '26%',
     render: (r) => (
-      <div className="flex justify-end">
-        <StatusBadge status={r.status} reason={r.status === REQUEST_STATUS.REJECTED && r.rejectReason ? `반려 사유: ${r.rejectReason}` : undefined} />
-      </div>
+      <StatusBadge status={r.status} reason={r.status === REQUEST_STATUS.REJECTED && r.rejectReason ? `반려 사유: ${r.rejectReason}` : undefined} />
     ),
   },
 ];
