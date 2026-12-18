@@ -19,6 +19,7 @@ Spring Boot와 Spring AI를 활용한 AI 기반 사내 업무 지원 서비스�
 ### 주요 기능
 
 - 회원가입 및 로그인 (JWT)
+- 시연용 직원 바로 로그인 API (`POST /api/auth/demo-login`, 기본 비활성화). 공유 계정의 신청 내역은 다른 방문자에게도 보입니다. [사용 조건과 종료 절차](docs/9.Railway_배포_가이드.md#10-데모-로그인-운영)를 확인하세요.
 - 내 직원 정보·잔여 휴가 및 부서 목록 조회
 - 휴가 신청 및 승인·반려
 - 비품 신청 및 승인·반려
@@ -323,6 +324,8 @@ Docker Compose 실행 상태 및 `.env` 설정을 확인한 후 `backend/` 디�
 | Spring Boot | `/backend` | [API 상태 확인](https://backend-production-343628b5.up.railway.app/actuator/health) → `{"status":"UP"}` |
 
 헬스 체크 후에는 실제 로그인, 인증 메일 수신, 사내 규정 검색을 별도로 확인합니다. 운영 설정과 오류별 확인 방법은 [Railway 배포 가이드](docs/9.Railway_배포_가이드.md)에 정리했습니다.
+
+2026-12-18 Railway 일반 직원 계정으로 토큰 재발급, 이전 토큰 재사용 차단, 로그아웃 후 갱신 거부를 확인했습니다. [Postman 검증 결과](docs/api-tests/api-test-results.md#5-railway-일반-직원-jwt-검증)
 
 ## 6. 브랜치 전략
 
