@@ -428,7 +428,7 @@
   .atomic .lv > * { position: relative; z-index: 1; }
   .atomic .lv b { font-family: var(--mono); font-size: 16px; color: var(--primary-strong); }
   .atomic .lv span { font-size: 26px; font-weight: 800; color: var(--primary); }
-  .atomic .lv small { font-size: 13.5px; color: var(--fg-2); line-height: 1.35; }
+  .atomic .lv small { font-size: 13.5px; color: var(--fg-2); line-height: 1.35; word-break: keep-all; }
   .swatches { display: flex; gap: 8px; }
   .swatches span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 74px; border-radius: 12px; background: var(--c); color: #fff; font-size: 13px; font-weight: 700; padding: 8px; }
   .ui-sample { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -565,14 +565,14 @@
 <section class="slide" data-section="1. 프로젝트 소개">
   <div class="kicker">팀 소개</div>
   <h2>7명, 역할을 나눠 병렬로 개발</h2>
-  <table>
+  <table style="word-break:keep-all">
     <tr><th style="width:9%">이름</th><th style="width:17%">역할</th><th style="width:34%">담당 업무</th><th>주요 성과</th></tr>
     <tr><td><strong>석준</strong></td><td>Backend · 인증 · 배포</td><td>Spring Security, JWT, 개발 환경, Flyway, Railway</td><td>JWT 로그인·재발급, 시연 DB 마이그레이션, Docker 통합 기동 검사</td></tr>
-    <tr><td><strong>상아</strong></td><td>Backend · DB · API</td><td>엔티티·DB 연결, 신청·승인 API</td><td>휴가·비품 신청·승인 API, 관리자 정렬 검증, 병가 5일·기간 중복 409</td></tr>
-    <tr><td><strong>해을</strong></td><td>AI · Chat · RAG</td><td>시스템 프롬프트, RAG 문서·평가 시나리오</td><td>문서 적재 API, 조항 단위 분할, 답변 규칙 개선</td></tr>
+    <tr><td><strong>상아</strong></td><td>Backend · DB · API</td><td>직원·부서 엔티티 및 DB 연동, 휴가·비품 신청·취소와 관리자 승인·반려 API</td><td>병가 5일 제한·휴가 기간 중복 승인 방지, 관리자 목록 정렬·페이징 검증, Railway 운영 API 테스트 68건 결과 정리</td></tr>
+    <tr><td><strong>해을</strong></td><td>AI · Chat · RAG</td><td>챗봇 AI 연동, 시스템 프롬프트, RAG 문서 적재 API·평가 시나리오, 벡터 검색 구현</td><td>문서 조항 단위 분할, 임계값 조정 등 검색 품질 관리</td></tr>
     <tr><td><strong>창현</strong></td><td>AI · Tool · 챗봇 API</td><td>챗봇 REST API, 로그인 사용자 연동</td><td>업무 조회 Tool 3종, JWT 직원 ID를 Tool로 전달</td></tr>
     <tr><td><strong>정민</strong></td><td>Backend · AI 문서 자동화</td><td>공지사항 API, AI 문서 초안 생성</td><td>공지 CRUD API, 업무보고서·회의록·공지 초안 생성과 TXT·MD·PDF 저장, 호출 제한</td></tr>
-    <tr><td><strong>수아</strong></td><td>Frontend</td><td>메인 화면, AI 도우미 화면, 문서 자동화 화면</td><td>메인 대시보드(잔여 연차·최근 신청·공지), 챗봇 화면, 문서 자동화 화면</td></tr>
+    <tr><td><strong>수아</strong></td><td>Frontend</td><td>메인 화면, AI 도우미 화면, 문서 자동화 화면</td><td>메인 대시보드(잔여 연차·신청 현황·이번 주·공지), 챗봇 화면(오류 재전송·중복 전송 방지), 문서 자동화 화면(초안 작성→검토·수정→TXT·MD·PDF 저장)</td></tr>
     <tr><td><strong>사빈</strong></td><td>Frontend</td><td>기초 세팅·공통 컴포넌트, 인증·신청·공지·관리자 화면</td><td>디자인 토큰·공통 컴포넌트, 토큰 자동 재발급, 관리자 승인·휴가 캘린더</td></tr>
   </table>
   <aside class="notes">각자 한 줄씩만. 정민 님은 공지사항 API(#27)를 만들고 AI 문서 자동화(#49) 백엔드·AI를 맡았습니다. 문서 자동화 화면은 수아 님(#53·#60).</aside>
@@ -636,13 +636,13 @@
       <div class="item"><svg class="ii" style="color:#06b6d4"><use href="#i-tailwindcss"/></svg><b>공통 컴포넌트</b> 아토믹 구조 + Tailwind 디자인 토큰</div>
       <div class="item"><b>입력 검사</b> 서버와 같은 기준으로 미리 안내 (병가 5일·기간 겹침)</div>
     </div>
-    <div class="link"><div class="line both"></div><span>REST <code style="font-size:12px">/api/**</code><br>JSON · Bearer JWT<br>CORS 허용 Origin 1개</span></div>
+    <div class="link"><div class="line both"></div><span>REST <code style="font-size:12px">/api/**</code><br>JSON · Bearer JWT<br>문서 업로드는<br>multipart<br>CORS 허용 Origin 1개</span></div>
     <div class="node be">
       <h4 class="nh"><span class="logo-tile sm" style="color:#6db33f"><svg><use href="#i-springboot"/></svg></span>Backend · Spring Boot<span class="logos"><svg class="ii" style="color:#437291;width:22px;height:22px"><use href="#i-openjdk"/></svg></span></h4>
       <span class="port">:8080 · Java 17</span>
       <div class="item"><svg class="ii" style="color:#6db33f"><use href="#i-springsecurity"/></svg><b>Spring Security</b> JWT 필터 → 직원 ID·권한 확인, STATELESS</div>
-      <div class="item"><b>Controller</b> auth · employees · departments · leaves · supplies · notices · admin · chat</div>
-      <div class="item"><b>Service</b> @Valid 검증, 트랜잭션, 업무 규칙</div>
+      <div class="item"><b>Controller</b> 업무 API·AI 요청과 <code>@Valid</code> 입력 검증</div>
+      <div class="item"><b>Service</b> 트랜잭션과 업무 규칙</div>
       <div class="node ai-in">
         <h4 class="nh"><svg class="ii" style="color:#6db33f;width:20px;height:20px"><use href="#i-spring"/></svg>Spring AI (라이브러리)</h4>
         <div class="item"><b>ChatClient</b> + 시스템 프롬프트 · <b>QuestionAnswerAdvisor</b> · <b>@Tool</b></div>
@@ -655,7 +655,7 @@
       <div class="out"><div class="link"><div class="line both"></div><span>JPA<br>저장 ⇄ 조회</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:#003545"><svg><use href="#i-mariadb"/></svg></span>MariaDB</h4><span class="port">:3306</span><p class="muted">직원·부서·신청·공지·토큰</p></div></div>
       <div class="out"><div class="link"><div class="line both"></div><span>조각 저장 ⇄<br>유사도 검색<br>(별도 DataSource)</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:#336791"><svg><use href="#i-postgresql"/></svg></span>PGvector</h4><span class="port">:5432</span><p class="muted">규정 조각 + 임베딩</p></div></div>
       <div class="out"><div class="link"><div class="line both"></div><span>프롬프트 ⇄<br>답변·임베딩</span></div><div class="node" style="border-color:#d9c4f1"><h4 class="nh"><span class="logo-tile sm" style="color:#111"><svg><use href="#i-openai"/></svg></span>OpenAI</h4><p class="muted">gpt-4o-mini · 임베딩<br>키는 서버 환경변수만</p></div></div>
-      <div class="out"><div class="link"><div class="line"></div><span>SMTP<br>발송만</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:var(--ok)"><svg><use href="#i-mail"/></svg></span>메일</h4><span class="port">:1025 Mailpit</span><p class="muted">계정 등록 인증 코드</p></div></div>
+      <div class="out"><div class="link"><div class="line"></div><span>HTTPS</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:var(--ok)"><svg><use href="#i-mail"/></svg></span>메일</h4><p class="muted">개발(로컬) · <span class="port">Mailpit :1025</span></p><p class="muted">운영 · Brevo HTTPS API</p></div></div>
     </div>
   </div>
   <aside class="notes">
@@ -765,7 +765,7 @@
     <div class="tbl" id="t-verify" style="left:24px;top:390px;width:280px"><h5>signup_verifications</h5><div class="pk fk">employee_id PK·FK</div><div>code_hash · attempt_count</div><div>sent_at · expires_at · used_at</div></div>
     <div class="tbl" id="t-notice" style="left:360px;top:390px;width:270px"><h5>notice</h5><div class="pk">id PK</div><div class="fk">employee_id FK (작성자)</div><div>title · content · pinned</div></div>
     <div class="tbl vec" style="left:1124px;top:50px;width:262px"><h5>vector_store</h5><div class="pk">id PK</div><div>content (조항 조각)</div><div>metadata: source · 분류</div><div>embedding vector(1536)</div></div>
-    <p class="xs muted" style="position:absolute;left:1124px;top:250px;width:262px;line-height:1.55">업무 DB와 분리된 별도 DB입니다. 외래 키 없이 파일명(source)으로 같은 문서를 찾아 교체합니다.</p>
+    <p class="xs muted" style="position:absolute;left:1124px;top:250px;width:262px;line-height:1.55">업무 DB와 분리해 저장합니다. 문서 분류(<code>collection</code>)와 파일명(<code>source</code>)이 모두 같으면 기존 청크를 교체합니다.</p>
   </div>
   <aside class="notes">모든 업무 데이터는 employees를 중심으로 연결됩니다. 신청 상태는 PENDING → APPROVED·REJECTED·CANCELED. 벡터 DB는 업무 DB와 분리해 RAG 문서만 둡니다.</aside>
 </section>
@@ -923,7 +923,7 @@
       </div>
       <div class="card tint" style="flex:1">
         <h3>프롬프트 개선 (#46)</h3>
-        <p class="small" style="margin:8px 0 0"><span class="chip bad">전</span> 규정 답변에서 일수·금액·승인권자 기준이 빠짐<br><span class="chip ok" style="margin-top:8px">후</span> 규칙 6 "기준 숫자는 문서 그대로" 추가</p>
+        <p class="small" style="margin:8px 0 0"><span class="chip bad">전</span> 규정 답변에서 일수·금액·승인권자 기준이 빠짐<br><span class="chip ok" style="margin-top:8px">후</span> 문장 수 제한 삭제<br>"한국어 존댓말로 5문장 이내로 답해 주세요" → "한국어 존댓말로 핵심만 간결하게 답해 주세요."</p>
       </div>
     </div>
   </div>
@@ -1061,9 +1061,9 @@
     <b>품질 확인</b>
     <div class="q"><strong>38 / 38</strong>API 테스트 문서 전 항목 통과 (토큰·비밀번호는 가려서 저장)</div>
     <div class="q"><strong style="color:var(--primary)">CI</strong>PR마다 Docker 통합 기동: health, 비로그인 401, 프론트 주소, CORS</div>
-    <div class="q"><strong style="color:var(--ai)">RAG 평가</strong>분할·유사도 조정 전후 비교 <span class="todo">통과율 입력 필요</span></div>
+    <div class="q"><strong style="color:var(--ai)">12 / 12</strong>RAG 평가 <code>RagIngestSearchTests</code>: 문서 적재 후 topK 4 검색</div>
   </div>
-  <aside class="notes">보안 체크리스트는 강의 2.5절 기준 여섯 묶음. 카드마다 "규칙 → 실제 구현" 한 줄씩만 말합니다. RAG 평가 통과율은 측정값이 나오면 넣습니다.</aside>
+  <aside class="notes">보안 체크리스트는 강의 2.5절 기준 여섯 묶음. 카드마다 "규칙 → 실제 구현" 한 줄씩만 말합니다. RAG 평가는 해을 님 RagIngestSearchTests 12/12 기준.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
@@ -1073,9 +1073,9 @@
     <div class="card">
       <h3>아토믹 구조</h3>
       <div class="atomic">
-        <div class="lv" style="--w:40%"><b>pages</b><span>13</span><small>로그인 · 홈 · 휴가 · 비품 · 공지 · 승인 · 문서 자동화 …</small></div>
+        <div class="lv" style="--w:40%"><b>pages</b><span>13</span><small>로그인 · 홈 · 휴가 · 비품 · 공지 · 승인 · AI&nbsp;도우미 · 문서&nbsp;자동화</small></div>
         <div class="lv" style="--w:52%"><b>templates</b><span>2</span><small>사이드바 레이아웃 · 로그인 화면 틀</small></div>
-        <div class="lv" style="--w:100%"><b>organisms</b><span>36</span><small>신청 폼 · 목록 표 · 휴가 캘린더 · 승인 목록 · 공지 상세</small></div>
+        <div class="lv" style="--w:100%"><b>organisms</b><span>36</span><small>신청 폼 · 휴가 캘린더 · 홈&nbsp;대시보드&nbsp;카드 · 챗봇&nbsp;대화창 · 문서&nbsp;초안&nbsp;카드</small></div>
         <div class="lv" style="--w:64%"><b>molecules</b><span>18</span><small>입력 칸 · 상태 배지 · 빈 화면 · 오류 안내 · 확인 창</small></div>
         <div class="lv" style="--w:46%"><b>atoms</b><span>11</span><small>버튼 · 입력 · 카드 · 아이콘 · 아바타</small></div>
       </div>
@@ -1118,8 +1118,8 @@
       <table style="box-shadow:none">
         <tr><th style="width:34%">항목</th><th>값 (측정 방법)</th></tr>
         <tr><td>개발</td><td><strong>PR 72개</strong> 병합, 작업 커밋 <strong>184개</strong> (팀 저장소 GitHub 기록, 병합 커밋 제외)</td></tr>
-        <tr><td>평가 질문 통과율</td><td><span class="todo">입력 필요</span> (분할·유사도 조정 전후)</td></tr>
-        <tr><td>규정 밖 질문</td><td>로컬 확인에서 거절 <span class="todo">문항 수 입력</span></td></tr>
+        <tr><td>RAG 평가</td><td>12/12 통과 (<code>RagIngestSearchTests</code>, 문서 적재 후 topK 4)</td></tr>
+        <tr><td>RAG 테스트</td><td>업무 외 질문에 불필요한 문서가 붙는 비율: 임계값 0.3에서 1/4 → 0.35에서 0/4</td></tr>
         <tr><td>평균 응답 시간</td><td><span class="todo">입력 필요</span> (몇 번 질문해서 잰 값인지)</td></tr>
         <tr><td>API 테스트</td><td><strong>38항목 전체 통과</strong> (API 테스트 문서 자동 실행 키트)</td></tr>
       </table>
