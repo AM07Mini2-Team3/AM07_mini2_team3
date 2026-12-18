@@ -66,7 +66,8 @@ public class ChatService {
         return answer;
     }
 
-    private void validate(String question) {
+    // 컨트롤러가 호출 한도를 차감하기 전에 호출해, 잘못된 질문이 공유 예산을 쓰지 않게 합니다.
+    public void validate(String question) {
 
         if (question == null || question.isBlank()) {
             throw new BusinessException(

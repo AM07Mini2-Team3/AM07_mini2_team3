@@ -122,6 +122,7 @@ class ChatControllerTest {
                 .andExpect(jsonPath("$.data.answer")
                         .value("본인의 연차 정보입니다."));
 
+        verify(chatService).validate("내 연차 알려줘");
         verify(chatService).ask(1L, "내 연차 알려줘");
         verifyNoMoreInteractions(chatService);
     }

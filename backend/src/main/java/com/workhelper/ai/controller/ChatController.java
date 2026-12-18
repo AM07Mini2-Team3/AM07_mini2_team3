@@ -39,6 +39,9 @@ public class ChatController {
         Long currentEmployeeId =
                 CurrentEmployeeId.from(employeeId);
 
+        // 입력 검증을 먼저 끝내야 잘못된 질문이 다른 직원의 호출 한도를 차지하지 않습니다.
+        chatService.validate(request.question());
+
         // AI 호출 전에 확인해야 한도를 넘긴 요청이 모델 비용을 쓰지 않습니다.
         if (!window.allow(currentEmployeeId)) {
             return ResponseEntity.status(429).header("Retry-After", "60")
