@@ -2,9 +2,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import LoginForm from '../components/organisms/LoginForm.jsx';
 import AuthTemplate from '../components/templates/AuthTemplate.jsx';
 import { CALLBACK_PARAM, ROUTES, withCallback } from '../constants/routes.js';
-import { login } from '../services/authService.js';
 import { useAuthStore } from '../store/authStore.js';
 import { safeCallbackPath } from '../utils/safeRedirect.js';
+import { login } from '../services/authService.js';
 
 export default function LoginPage() {
   const navigate = useNavigate();
