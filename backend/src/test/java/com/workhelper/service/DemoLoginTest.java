@@ -2,6 +2,7 @@ package com.workhelper.service;
 
 import com.workhelper.controller.AuthController;
 import com.workhelper.controller.EmployeeController;
+import com.workhelper.dto.request.LoginRequest;
 import com.workhelper.entity.Department;
 import com.workhelper.entity.Employee;
 import com.workhelper.entity.RefreshToken;
@@ -22,6 +23,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -128,6 +132,50 @@ class DemoLoginTest {
         user.setRoles("ROLE_EMPLOYEE");
         ReflectionTestUtils.setField(auth, "demoEnabled", false);
         assertThrows(BusinessException.class, () -> auth.refresh(next.refreshToken()));
+        auth.logout(next.refreshToken());
+        verify(tokens).delete(row);
+    }
+
+    private static String legacyKey(String raw) throws Exception {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(hash);
+    }
+
+    private RefreshToken savedRow() {
+        var capture = org.mockito.ArgumentCaptor.forClass(RefreshToken.class);
+        verify(tokens).save(capture.capture());
+        RefreshToken row = capture.getValue();
+        when(tokens.findByTokenHashForUpdate(anyString())).thenAnswer(invocation ->
+                invocation.getArgument(0).equals(ReflectionTestUtils.getField(row, "tokenHash"))
+                        ? Optional.of(row) : Optional.empty());
+        return row;
+    }
+
+    @Test
+    void oldServerCannotFindDemoBeforeOrAfterRotation() throws Exception {
+        user.register("test-hash");
+        var first = auth.demoLogin("client-d");
+        var row = savedRow();
+        assertTrue(tokens.findByTokenHashForUpdate(legacyKey(first.refreshToken())).isEmpty());
+        var next = auth.refresh(first.refreshToken());
+        assertTrue(tokens.findByTokenHashForUpdate(legacyKey(next.refreshToken())).isEmpty());
+        String key = (String) ReflectionTestUtils.getField(row, "tokenHash");
+        assertTrue(key.matches("demo:[A-Za-z0-9_-]{43}"));
+        auth.logout(next.refreshToken());
+        verify(tokens).delete(row);
+    }
+
+    @Test
+    void passwordLoginKeepsLegacyKeyEvenForTheSameEmployee() throws Exception {
+        var encoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+        user.register(encoder.encode("ExamplePass123"));
+        when(employees.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user));
+        var result = auth.login(new LoginRequest(EMAIL, "ExamplePass123"), "client-e");
+        var row = savedRow();
+        assertEquals(legacyKey(result.refreshToken()), ReflectionTestUtils.getField(row, "tokenHash"));
+        ReflectionTestUtils.setField(auth, "demoEnabled", false);
+        var next = auth.refresh(result.refreshToken());
+        assertEquals(legacyKey(next.refreshToken()), ReflectionTestUtils.getField(row, "tokenHash"));
         auth.logout(next.refreshToken());
         verify(tokens).delete(row);
     }

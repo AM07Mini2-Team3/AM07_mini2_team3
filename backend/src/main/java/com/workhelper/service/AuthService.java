@@ -294,7 +294,7 @@ public class AuthService {
         refreshTokenRepository.save(
                 new RefreshToken(
                         employee,
-                        sha256(refreshToken),
+                        refreshTokenKey(refreshToken),
                         employee.getTokenVersion(),
                         now,
                         now.plusSeconds(refreshTokenValiditySeconds)));
@@ -318,7 +318,7 @@ public class AuthService {
     public LoginResponse refresh(String refreshToken) {
 
         RefreshToken savedToken = refreshTokenRepository
-                .findByTokenHashForUpdate(sha256(refreshToken))
+                .findByTokenHashForUpdate(refreshTokenKey(refreshToken))
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
 
         Employee employee = savedToken.getEmployee();
@@ -334,7 +334,7 @@ public class AuthService {
 
         // 새로운 Refresh Token 발급 및 기존 토큰 교체
         String newRefreshToken = nextRefreshToken(demo);
-        savedToken.rotate(sha256(newRefreshToken));
+        savedToken.rotate(refreshTokenKey(newRefreshToken));
 
         return createLoginResponse(employee, newRefreshToken);
     }
@@ -343,7 +343,7 @@ public class AuthService {
     @Transactional
     public void logout(String refreshToken) {
         RefreshToken savedToken = refreshTokenRepository
-                .findByTokenHashForUpdate(sha256(refreshToken))
+                .findByTokenHashForUpdate(refreshTokenKey(refreshToken))
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
 
         refreshTokenRepository.delete(savedToken);
@@ -381,12 +381,16 @@ public class AuthService {
                 .encodeToString(bytes);
     }
 
-    // Refresh Token SHA-256 해시 생성
-    private String sha256(String value) {
+    // 일반 세션은 기존 64자리 hex 키 유지. 데모 세션은 구버전에서 조회할 수 없는
+    // 별도 형식으로 저장한다. SHA-256 전체를 Base64URL로 표현하면 접두사 포함 48자다.
+    private String refreshTokenKey(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
 
+            if (value.startsWith(DEMO_PREFIX)) {
+                return "demo:" + Base64.getUrlEncoder().withoutPadding().encodeToString(hash);
+            }
             return HexFormat.of().formatHex(hash);
 
         } catch (NoSuchAlgorithmException e) {
