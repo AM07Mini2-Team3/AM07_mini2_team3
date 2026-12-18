@@ -153,8 +153,9 @@ src/
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려 (승인된 휴가와 겹쳐 409면 반려 안내)
 │   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
-│   ├── AdminDocumentsPage.jsx     # ✅ 규정 문서 (관리자 전용, /admin/documents): 왼쪽 등록된 문서 목록·삭제 + 오른쪽 등록 카드(DocumentRegistrationCard 재사용, 등록 후 목록 새로고침). AI 도우미 답변 근거 문서 관리
-│   └── ChatPage.jsx
+│   ├── AdminDocumentsPage.jsx     # ✅ 규정 문서 (/admin/documents, 관리자 전용): 목록·삭제·등록, 삭제된 파일은 재등록 확인
+│   ├── DocumentAutomationPage.jsx # ✅ 문서 초안 작성·편집·저장 (/documents)
+│   └── ChatPage.jsx               # ✅ AI 도우미: 답변을 Markdown으로 표시하고 번호 목록의 시작 번호 유지
 ├── presentation/
 │   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭, 직원 단계는 로그인 저장소가 직원이 아니면 /demo?callbackUrl로 다시 로그인). 비밀 정보는 넣지 않음
 ├── routes/
@@ -189,7 +190,7 @@ src/
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
 │   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침, 서버 409 OVERLAPPING_LEAVE_REQUEST 안내 문구)
-│   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소·`//` 경로 차단) + routeKey(대소문자·끝 / 무시한 경로 비교)
+│   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소·`//` 경로 차단, 인코딩된 인증 경로도 비교)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
 ├── assets/                        # 이미지 (아이콘은 lucide-react)

@@ -26,11 +26,16 @@ export function safeCallbackPath(value) {
 }
 
 /**
- * 라우터가 같은 화면으로 보는 주소를 하나로 맞춥니다. (대소문자 무시, 끝의 / 무시)
- * 예: '/DEMO/' → '/demo'
+ * 고정된 인증 경로를 비교하기 위해 인코딩·대소문자·끝의 /를 정리합니다.
  * @param {string} pathname
  * @returns {string}
  */
 export function routeKey(pathname) {
-  return pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  let decodedPath = pathname;
+  try {
+    decodedPath = decodeURI(pathname);
+  } catch {
+    // 잘못된 인코딩은 라우터처럼 원문으로 비교합니다.
+  }
+  return decodedPath.replace(/\/+$/, '').toLowerCase() || '/';
 }

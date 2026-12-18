@@ -23,7 +23,7 @@ export default function DemoLoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const callback = safeCallbackPath(params.get(CALLBACK_PARAM));
-  // /demo 자신(/DEMO, /demo/ 포함)으로 돌아오면 같은 화면이 유지돼 로딩에 머무르므로 홈으로
+  // /demo 자신으로 돌아오면 같은 화면이 유지돼 로딩에 머무르므로 홈으로
   const target = routeKey(callback.split(/[?#]/)[0]) === ROUTES.DEMO ? ROUTES.HOME : callback;
   const saveLogin = useAuthStore((state) => state.login);
   const loggedIn = useAuthStore(isLoggedIn);
