@@ -171,59 +171,7 @@ class ChatControllerTest {
         verifyNoInteractions(chatService);
     }
 
-    // 5. 질문 누락 처리
-    @Test
-    void rejectMissingQuestion() throws Exception {
-
-        login(1L);
-
-        when(chatService.ask(1L, null))
-                .thenThrow(new BusinessException(
-                        ErrorCode.INVALID_CHAT_INPUT
-                ));
-
-        mockMvc.perform(
-                        post("/api/chat")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{}")
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error.code")
-                        .value("INVALID_CHAT_INPUT"));
-
-        verify(chatService).ask(1L, null);
-    }
-
-    // 6. 공백 질문 처리
-    @Test
-    void rejectBlankQuestion() throws Exception {
-
-        login(1L);
-
-        when(chatService.ask(1L, "   "))
-                .thenThrow(new BusinessException(
-                        ErrorCode.INVALID_CHAT_INPUT
-                ));
-
-        mockMvc.perform(
-                        post("/api/chat")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                        {
-                                            "question": "   "
-                                        }
-                                        """)
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error.code")
-                        .value("INVALID_CHAT_INPUT"));
-
-        verify(chatService).ask(1L, "   ");
-    }
-
-    // 7. 잘못된 JSON 요청 처리
+    // 5. 잘못된 JSON 요청 처리 (빈 질문·공백 질문·누락 질문은 ChatValidationRateLimitTest에서 실제 검증으로 확인)
     @Test
     void rejectMalformedJson() throws Exception {
 
