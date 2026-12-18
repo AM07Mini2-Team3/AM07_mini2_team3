@@ -49,9 +49,9 @@ public class DocumentRevisionController {
     public ResponseEntity<?> getRevision(@RequestParam("collection") String collection,
             @RequestParam("source") String source) {
         String revision = ingest.revision(collection, source);
-        // 기존 화면은 none으로 미등록을 표시한다. 재등록은 마지막 삭제 이후에 읽은 버전만 허용한다.
+        // 예전 화면도 revision을 그대로 전송할 수 있게 조회와 등록에 같은 버전을 사용한다.
         var state = DocumentIngestService.isDeletedRevision(revision)
-                ? Map.of("revision", "none", "writeRevision", revision)
+                ? Map.of("revision", revision, "exists", false)
                 : Map.of("revision", revision);
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(ApiResponse.success(state));
     }

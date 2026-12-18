@@ -148,7 +148,8 @@ public class DocumentIngestService {
 		DocumentKey key = normalizeKey(collection, source);
 		// 삭제 시 경로가 다른 파일의 이름으로 축약되는 것을 허용하지 않는다.
 		if (!key.source().equals(Normalizer.normalize(source.trim(), Normalizer.Form.NFC))
-				|| expected == null || !expected.matches("none|[0-9a-f]{64}")) {
+				|| expected == null || !expected.matches(
+						"none|[0-9a-f]{64}|deleted:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
 			throw new BusinessException(ErrorCode.INVALID_DOCUMENT);
 		}
 

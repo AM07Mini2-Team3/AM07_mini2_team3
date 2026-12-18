@@ -107,9 +107,15 @@ class DocumentRevisionTest {
                 () -> controller.delete("regulation", "policy.md", VERSION)).getErrorCode());
         verifyNoInteractions(store);
         var lookup = controller.getRevision("regulation", "policy.md");
-        assertEquals(com.workhelper.dto.common.ApiResponse.success(
-                java.util.Map.of("revision", "none", "writeRevision", DELETED)), lookup.getBody());
-        assertEquals(200, controller.upload(file, "regulation", DELETED).getStatusCode().value());
+        var response = (com.workhelper.dto.common.ApiResponse<?>) lookup.getBody();
+        var state = (java.util.Map<?, ?>) response.data();
+        assertEquals(false, state.get("exists"));
+        assertEquals(DELETED, state.get("revision"));
+        // 구형 화면과 같이 조회 결과의 revision만 보낸다.
+        String revision = (String) state.get("revision");
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND, assertThrows(BusinessException.class,
+                () -> controller.delete("regulation", "policy.md", revision)).getErrorCode());
+        assertEquals(200, controller.upload(file, "regulation", revision).getStatusCode().value());
         verify(store).add(anyList());
     }
 
