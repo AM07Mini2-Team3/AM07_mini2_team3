@@ -240,7 +240,8 @@ function Week({ week, month, leaves, counts, selected, today, showName, highligh
             </span>
             {inMonth && count >= BUSY_DAY_COUNT && (
               // 좁은 캘린더에서는 날짜 옆에 한 줄로 들어가게 작게 (두 줄로 꺾이지 않게)
-              <span className="whitespace-nowrap rounded-full bg-surface px-1.5 text-caption font-bold text-pending @max-xl:px-1 @max-xl:text-[10px]">{count}명</span>
+              // 아주 좁으면(캘린더 폭 28rem 미만) 옆 칸을 침범하지 않게 글자는 숨기고 칸 배경색으로만 알림 (스크린 리더는 그대로 읽음)
+              <span className="whitespace-nowrap rounded-full bg-surface px-1.5 text-caption font-bold text-pending @max-xl:px-1 @max-xl:text-[10px] @max-md:sr-only">{count}명</span>
             )}
           </span>
         );
@@ -330,8 +331,9 @@ function Week({ week, month, leaves, counts, selected, today, showName, highligh
                 {dayLeaves.map((leave) => {
                   const approved = leave.status === REQUEST_STATUS.APPROVED;
                   return (
-                    <li key={leave.id} className="flex items-center justify-between gap-2 text-label">
-                      <span className="min-w-0 truncate">
+                    <li key={leave.id} className="flex items-start justify-between gap-2 text-label">
+                      {/* 긴 이름·기간도 자르지 않고 줄바꿈해서 모두 보여 줌 */}
+                      <span className="min-w-0 break-words">
                         {showName && <strong className="font-semibold">{leave.employeeName} </strong>}
                         {LEAVE_TYPE_LABEL[leave.type] ?? '휴가'}
                         <span className="text-caption text-fg-muted"> {formatPeriod(leave.startDate, leave.endDate)}</span>

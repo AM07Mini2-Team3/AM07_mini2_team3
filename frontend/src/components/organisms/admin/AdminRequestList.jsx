@@ -40,8 +40,9 @@ export default function AdminRequestList({ detailColumns, describe, onApprove, o
     },
     ...detailColumns,
     {
-      // 표 자리가 좁으면 숨김: 사유는 승인·반려 확인 창에서 보임
-      key: 'reason', header: '사유', hideBelow: '3xl',
+      // 대기 목록에서만 좁으면 숨김: 사유는 승인·반려 확인 창에서 보임
+      // 처리된 목록은 확인 창을 열 버튼이 없으므로 항상 보여 줌 (승인·반려 버튼 열이 없어 자리도 남음)
+      key: 'reason', header: '사유', hideBelow: pending ? '3xl' : undefined,
       render: (row) => <ExpandableText label={`${row.employeeName} 신청 사유`} className="min-w-40 max-w-80">{row.reason}</ExpandableText>,
     },
     { key: 'createdAt', header: '신청일', hideBelow: '3xl', render: (row) => <span className="whitespace-nowrap text-fg-muted">{formatDate(row.createdAt)}</span> },
