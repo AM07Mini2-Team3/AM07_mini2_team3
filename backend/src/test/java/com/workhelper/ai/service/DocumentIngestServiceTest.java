@@ -24,6 +24,7 @@ import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionOperations;
 
+import com.workhelper.ai.repository.DocumentRevisionRepository;
 import com.workhelper.ai.dto.DocumentIngestResponse;
 import com.workhelper.exception.BusinessException;
 import com.workhelper.exception.ErrorCode;
@@ -45,7 +46,8 @@ class DocumentIngestServiceTest {
 	void setUp() {
 		vectorStore = mock(VectorStore.class);
 		documentLock = mockLock();
-		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500);
+		service = new DocumentIngestService(vectorStore, TransactionOperations.withoutTransaction(), documentLock, 500,
+				mock(DocumentRevisionRepository.class));
 	}
 
 	@Test

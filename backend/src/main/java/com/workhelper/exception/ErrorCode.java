@@ -25,6 +25,9 @@ public enum ErrorCode {
     AI_ERROR("잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY),
 
     INVALID_DOCUMENT("MD·TXT·PDF 문서(최대 5MB)와 분류(regulation, welfare)를 확인해 주세요.", HttpStatus.BAD_REQUEST),
+    DOCUMENT_NOT_FOUND("이미 삭제되었거나 등록되지 않은 문서입니다.", HttpStatus.NOT_FOUND),
+    DOCUMENT_CHANGED("다른 변경이 있어 삭제하지 않았습니다. 최신 상태를 확인하세요.", HttpStatus.CONFLICT),
+    DOCUMENT_DELETE_FAILED("문서를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY),
     DOCUMENT_INGEST_FAILED("문서를 적재하지 못했습니다. 잠시 후 다시 시도해 주세요.", HttpStatus.BAD_GATEWAY);
 
     private final String message;
