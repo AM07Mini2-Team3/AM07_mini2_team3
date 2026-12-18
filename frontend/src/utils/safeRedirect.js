@@ -19,6 +19,23 @@ export function safeCallbackPath(value) {
     return ROUTES.HOME;
   }
   if (url.origin !== window.location.origin) return ROUTES.HOME;
-  if (GUEST_ONLY_PATHS.includes(url.pathname)) return ROUTES.HOME;
+  // '/.//evil.com'처럼 해석 뒤 '//'로 시작하면 navigate가 다른 출처 주소로 읽어 실패하므로 홈으로
+  if (url.pathname.startsWith('//')) return ROUTES.HOME;
+  if (GUEST_ONLY_PATHS.includes(routeKey(url.pathname))) return ROUTES.HOME;
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * 고정된 인증 경로를 비교하기 위해 인코딩·대소문자·끝의 /를 정리합니다.
+ * @param {string} pathname
+ * @returns {string}
+ */
+export function routeKey(pathname) {
+  let decodedPath = pathname;
+  try {
+    decodedPath = decodeURI(pathname);
+  } catch {
+    // 잘못된 인코딩은 라우터처럼 원문으로 비교합니다.
+  }
+  return decodedPath.replace(/\/+$/, '').toLowerCase() || '/';
 }

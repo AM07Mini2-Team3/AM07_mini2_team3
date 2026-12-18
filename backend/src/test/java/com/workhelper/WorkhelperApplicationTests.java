@@ -14,14 +14,18 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.workhelper.ai.repository.DocumentRevisionRepository;
 import com.workhelper.entity.SignupVerification;
 import com.workhelper.entity.Department;
 import com.workhelper.entity.Employee;
@@ -67,6 +71,51 @@ class WorkhelperApplicationTests {
 
 	@Autowired
 	private NoticeRepository noticeRepository;
+
+	// 같은 연결에서만 보이는 임시 테이블을 사용한다. 실제 규정 데이터와 임베딩 API는 사용하지 않는다.
+	@Test
+	void listAndRevisionUseTheSameDocumentKey() {
+		var manager = new DataSourceTransactionManager(
+				vectorJdbcTemplate.getDataSource());
+		new TransactionTemplate(manager).executeWithoutResult(status -> {
+			vectorJdbcTemplate.execute("CREATE TEMP TABLE test_document_chunks (id int, metadata jsonb) ON COMMIT DROP");
+			var properties = new PgVectorStoreProperties();
+			properties.setInitializeSchema(true);
+			properties.setSchemaName("pg_temp");
+			properties.setTableName("test_document_chunks");
+			var documents = new DocumentRevisionRepository(vectorJdbcTemplate, properties);
+			documents.afterSingletonsInstantiated();
+			assertTrue(documents.findAll().isEmpty());
+			vectorJdbcTemplate.update("""
+					INSERT INTO pg_temp.test_document_chunks VALUES
+					(2, '{"collection":"regulation","source":"규정.md"}'),
+					(1, '{"collection":"regulation","source":"규정.md"}'),
+					(3, '{"collection":"welfare","source":"규정.md"}')
+					""");
+			var list = documents.findAll();
+			assertEquals(2, list.size());
+			assertEquals(2L, list.get(0).chunkCount());
+			assertEquals(1L, list.get(1).chunkCount());
+			for (var doc : list) {
+				assertEquals(doc.revision(), documents.revision(doc.collection(), doc.source()));
+				assertTrue(doc.revision().matches("[0-9a-f]{64}"));
+			}
+			properties.setInitializeSchema(false);
+			var managed = new DocumentRevisionRepository(vectorJdbcTemplate, properties);
+			managed.afterSingletonsInstantiated();
+			assertEquals(list, managed.findAll());
+			assertEquals("none", managed.revision("regulation", "missing.md"));
+			vectorJdbcTemplate.update("DELETE FROM pg_temp.test_document_chunks WHERE id IN (1, 2)");
+			managed.markDeleted("regulation", "규정.md");
+			String first = documents.revision("regulation", "규정.md");
+			assertTrue(first.startsWith("deleted:"));
+			assertEquals(list.get(1).revision(), documents.revision("welfare", "규정.md"));
+			assertEquals(1, documents.findAll().size());
+			documents.markDeleted("regulation", "규정.md");
+			assertFalse(first.equals(documents.revision("regulation", "규정.md")));
+			status.setRollbackOnly();
+		});
+	}
 
 	@Test
 	@Transactional

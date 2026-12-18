@@ -36,6 +36,22 @@ class RagDocumentLoaderTest {
 		verify(service).ingest(argThat(file -> file.getOriginalFilename().startsWith("03_")), eq("welfare"));
 	}
 
+	@Test
+	void continuesWithoutRetryingDeletedDocument() {
+		DocumentIngestService service = mock(DocumentIngestService.class);
+		when(service.ingest(any(), anyString()))
+				.thenThrow(new DocumentIngestService.VersionConflict())
+				.thenReturn(new DocumentIngestResponse("02.md", "regulation", 1))
+				.thenReturn(new DocumentIngestResponse("03.md", "welfare", 1));
+
+		new RagDocumentLoader(service).run(new DefaultApplicationArguments());
+
+		verify(service, times(3)).ingest(any(), anyString());
+		verify(service).ingest(argThat(file -> file.getOriginalFilename().startsWith("01_")), eq("regulation"));
+		verify(service).ingest(argThat(file -> file.getOriginalFilename().startsWith("02_")), eq("regulation"));
+		verify(service).ingest(argThat(file -> file.getOriginalFilename().startsWith("03_")), eq("welfare"));
+	}
+
 	// 첫 문서 적재가 실패해도 나머지 두 문서는 적재를 시도해야 합니다.
 	@Test
 	void keepsLoadingWhenOneDocumentFails() {

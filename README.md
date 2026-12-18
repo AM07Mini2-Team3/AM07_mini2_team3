@@ -49,28 +49,65 @@ AI 도우미에서 문서 종류를 고르고 메모를 입력합니다. 메모�
 AM07_mini2_team3/
 ├── .github/                  # GitHub 협업 및 CI 설정
 ├── backend/
+│   ├── .mvn/wrapper/
 │   ├── src/main/
 │   │   ├── java/com/workhelper/
-│   │   │   ├── ai/
+│   │   │   ├── ai/           # controller, dto, runner, service, tool
 │   │   │   ├── config/
 │   │   │   ├── controller/
-│   │   │   ├── dto/
+│   │   │   ├── dto/          # common, request, response
 │   │   │   ├── entity/
 │   │   │   ├── exception/
 │   │   │   ├── repository/
+│   │   │   ├── runner/
 │   │   │   ├── security/
 │   │   │   └── service/
 │   │   └── resources/
-│   │       ├── docs/
+│   │       ├── db/migration/
+│   │       ├── docs/         # RAG용 사내 규정 문서
 │   │       ├── prompts/
-│   │       └── application.properties
-│   ├── src/test/
+│   │       └── application*.properties
+│   ├── src/test/java/com/workhelper/
+│   ├── .dockerignore
+│   ├── Dockerfile
+│   ├── mvnw
+│   ├── mvnw.cmd
 │   └── pom.xml
-├── frontend/                 # React 프론트엔드
-├── docs/                     # 프로젝트 설계 및 개발 문서
-├── compose.yaml              # 로컬 데이터베이스 실행 설정
+├── docs/                     # 설계·개발·배포 문서 및 API 테스트 결과
+│   ├── api-tests/
+│   │   ├── screenshots/
+│   │   └── api-test-results.md
+│   ├── db/
+│   ├── DocumentAutomation.md
+│   ├── git-workflow.md
+│   └── *.md                  # numbered design, development, deployment guides
+├── frontend/
+│   ├── nginx/default.conf.template
+│   ├── public/
+│   ├── src/
+│   │   ├── components/       # atoms, molecules, organisms, templates
+│   │   ├── constants/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── store/
+│   │   ├── styles/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── types.js
+│   ├── .dockerignore
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.js
+├── scripts/railway-smoke.sh
 ├── .env.example              # 환경변수 템플릿
 ├── .gitignore
+├── compose.smoke.yaml        # 배포 스모크 테스트용 Compose 설정
+├── compose.yaml              # 로컬 데이터베이스 및 Mailpit 실행 설정
+├── package-lock.json
 └── README.md
 ```
 

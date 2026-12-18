@@ -4,6 +4,7 @@ import Icon from '../../atoms/Icon.jsx';
 import Avatar from '../../atoms/Avatar.jsx';
 import Badge from '../../atoms/Badge.jsx';
 import Button from '../../atoms/Button.jsx';
+import MarkdownContent from '../../molecules/MarkdownContent.jsx';
 
 const AiAvatar = () => (
   <Avatar size="sm" shape="square"><Icon name="sparkle" size={16} strokeWidth={2} /></Avatar>
@@ -44,11 +45,11 @@ export default function MessageBubble({ message, onRetry }) {
         <div
           role={message.error ? 'alert' : undefined}
           className={cn(
-            'whitespace-pre-wrap rounded-card rounded-tl-tag bg-surface-muted px-4 py-3 text-button-lg leading-relaxed [overflow-wrap:anywhere]',
-            message.error && 'bg-danger-soft text-danger',
+            'min-w-0 max-w-full rounded-card rounded-tl-tag bg-surface-muted px-4 py-3 text-button-lg leading-relaxed [overflow-wrap:anywhere]',
+            message.error && 'whitespace-pre-wrap bg-danger-soft text-danger',
           )}
         >
-          {message.text}
+          {message.error ? message.text : <MarkdownContent>{message.text}</MarkdownContent>}
         </div>
 
         {message.error && (

@@ -17,7 +17,12 @@ const fileInputClasses = [
   'disabled:cursor-not-allowed disabled:opacity-60',
 ].join(' ');
 
-export default function DocumentRegistrationCard() {
+/**
+ * 관리자 규정 문서 등록 카드 (규정 문서 화면 오른쪽)
+ * @param {object} props
+ * @param {() => void} [props.onRegistered] 등록이 끝나면 호출 (목록 다시 불러오기)
+ */
+export default function DocumentRegistrationCard({ onRegistered }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -47,12 +52,17 @@ export default function DocumentRegistrationCard() {
         return;
       }
       if (!state?.revision) throw new Error('Missing document revision');
-      if (state.revision !== 'none' &&
+      if (state.revision.startsWith('deleted:') &&
+          !window.confirm(file.name + ' 문서는 삭제된 상태입니다. 다시 등록해 AI 답변의 근거로 공개할까요?')) {
+        setStatus('재등록을 취소했습니다.');
+        return;
+      }
+      if (state.exists !== false && state.revision !== 'none' &&
           !window.confirm(file.name + ' 문서가 이미 있습니다. 다른 관리자의 변경 여부와 최신본을 확인했나요? 확인을 누르면 교체됩니다.')) {
         setStatus('교체를 취소했습니다.');
         return;
       }
-      form.set('revision', state.revision);
+      form.set('revision', state.writeRevision ?? state.revision);
       setStatus('등록 중…');
       sent = true;
       const data = await postData('/admin/documents/checked', form, {
@@ -60,6 +70,7 @@ export default function DocumentRegistrationCard() {
         headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000,
       });
       setStatus(data.source + ' 등록 완료 · ' + data.chunkCount + '개 조각');
+      onRegistered?.();
     } catch (error) {
       if (error.code === 'SESSION_CHANGED') setStatus('세션이 변경되었습니다. 등록 상태를 확인하세요.');
       else if (!sent) setStatus('현재 버전을 확인하지 못해 파일을 보내지 않았습니다.');
