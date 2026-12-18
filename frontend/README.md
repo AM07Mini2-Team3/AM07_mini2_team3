@@ -154,7 +154,7 @@ src/
 │   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
 │   └── ChatPage.jsx
 ├── presentation/
-│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 로그인 단계는 /demo). 비밀 정보는 넣지 않음
+│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭). 비밀 정보는 넣지 않음
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
