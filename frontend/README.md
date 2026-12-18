@@ -143,7 +143,7 @@ src/
 │       └── MainTemplate.jsx       # ✅ 알약 메뉴 + 헤더 + 본문 (화면 폭 제한 없음)
 ├── pages/
 │   ├── LoginPage.jsx              # ✅
-│   ├── DemoLoginPage.jsx          # ✅ 시연용 링크 /demo: 들어오면 데모 직원 계정으로 바로 로그인 → 홈 (서버에서 꺼져 있으면 안내 + 로그인 화면 버튼)
+│   ├── DemoLoginPage.jsx          # ✅ 시연용 링크 /demo: 들어오면 데모 직원 계정으로 바로 로그인 → 홈 (`?callbackUrl=/leaves`면 그 화면, 외부 주소는 홈 · 서버에서 꺼져 있으면 안내 + 로그인 화면 버튼)
 │   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx              # ✅ 휴가 신청: 폼 + 내 휴가 캘린더 + 내 신청 목록. 서버가 기간 겹침(409)으로 막으면 기간 칸에 안내하고 캘린더 다시 불러옴
@@ -154,7 +154,7 @@ src/
 │   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
 │   └── ChatPage.jsx
 ├── presentation/
-│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭). 비밀 정보는 넣지 않음
+│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 메인 화면 단계는 /demo, 계정 등록·관리자 승인은 새 탭, 직원 단계는 로그인 저장소가 직원이 아니면 /demo?callbackUrl로 다시 로그인). 비밀 정보는 넣지 않음
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
