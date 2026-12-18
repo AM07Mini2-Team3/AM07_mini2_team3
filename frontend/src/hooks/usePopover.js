@@ -23,6 +23,8 @@ export function usePopover() {
     };
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
+      // 메뉴가 Esc를 처리했다고 표시 (발표 자료 시연 창이 같은 Esc로 함께 닫히지 않게)
+      e.preventDefault();
       setOpen(false);
       triggerRef.current?.focus();
     };
