@@ -11,6 +11,15 @@ export function login({ email, password }) {
   return callApi(client.post('/auth/login', { email, password }));
 }
 
+/*
+ * 시연용 데모 직원 바로 로그인 (POST /auth/demo-login, 본문 없음). 성공 data는 login과 같은 LoginResult
+ * 서버가 정해 둔 일반 직원 계정 하나에만 토큰을 발급하므로 프론트에는 계정 정보를 두지 않습니다.
+ * 서버에서 꺼 두면 404, 너무 자주 부르면 429
+ */
+export function demoLogin() {
+  return callApi(client.post('/auth/demo-login', null, { skipAuth: true, skipRefresh: true }));
+}
+
 /* 계정 등록 1단계: 인증 코드 메일 요청 (비밀번호는 보내지 않음). 정보가 맞지 않아도 같은 성공 응답 */
 export function sendSignupCode({ email, name }) {
   return callApi(client.post('/auth/signup/verification-code', { email, name }));

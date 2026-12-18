@@ -143,6 +143,7 @@ src/
 │       └── MainTemplate.jsx       # ✅ 알약 메뉴 + 헤더 + 본문 (화면 폭 제한 없음)
 ├── pages/
 │   ├── LoginPage.jsx              # ✅
+│   ├── DemoLoginPage.jsx          # ✅ 시연용 링크 /demo: 들어오면 데모 직원 계정으로 바로 로그인 → 홈 (서버에서 꺼져 있으면 안내 + 로그인 화면 버튼)
 │   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
 │   ├── HomePage.jsx
 │   ├── LeavePage.jsx              # ✅ 휴가 신청: 폼 + 내 휴가 캘린더 + 내 신청 목록. 서버가 기간 겹침(409)으로 막으면 기간 칸에 안내하고 캘린더 다시 불러옴
@@ -155,7 +156,7 @@ src/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
 │   ├── client.js                  # ✅ axios 인스턴스, 토큰 자동 첨부, 401이면 Refresh Token으로 재발급 후 1회 재시도(실패 시 로그아웃), callApi()로 응답 정리 (VITE_API_URL 없으면 개발에서만 localhost:8080)
-│   ├── authService.js             # ✅ login · sendSignupCode · signup · logout
+│   ├── authService.js             # ✅ login · demoLogin · sendSignupCode · signup · logout
 │   ├── leaveRequestService.js     # ✅ 휴가 신청 · 내 목록 · 캘린더용 내 승인·대기 전체 · 상세 · 취소 · 잔여 휴가
 │   ├── readAllPages.js            # ✅ 페이지 목록을 끝까지 받아 합치기 (건수 바뀌면 다시 읽기, 상태 여러 개 id로 합치기)
 │   ├── supplyRequestService.js    # ✅ 비품 신청 · 내 목록 · 취소
