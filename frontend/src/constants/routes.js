@@ -17,6 +17,8 @@ export const ROUTES = {
   NOTICE_NEW: '/notices/new',
   NOTICE_EDIT: (id) => `/notices/${id}/edit`,
   ADMIN_APPROVALS: '/admin/approvals',
+  /** 발표 자료 (관리자 전용, 메뉴에 없음, 주소로만 들어감) */
+  PRESENT: '/present',
 };
 
 /** 로그인 후 돌아갈 주소를 담는 쿼리 파라미터 이름 (예: /login?callbackUrl=%2Fleaves) */

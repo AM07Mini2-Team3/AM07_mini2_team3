@@ -151,7 +151,10 @@ src/
 │   ├── NoticePage.jsx             # ✅ 공지 목록 + 상세 2단 (/notices, /notices/:id, 좁은 화면은 하나씩)
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
 │   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려 (승인된 휴가와 겹쳐 409면 반려 안내)
+│   ├── PresentationPage.jsx       # ✅ 발표 자료 (/present, 관리자 전용, 메뉴 없음): presentation/deck.html을 들어올 때만 받아 화면 전체 iframe으로 표시
 │   └── ChatPage.jsx
+├── presentation/
+│   └── deck.html                  # 발표 자료 (HTML 한 파일, 시연 단계에서 같은 주소의 앱 화면을 열어 보여 줌, 로그인 단계는 /demo). 비밀 정보는 넣지 않음
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
 ├── services/                      # Backend API 호출 (axios). 화면은 결과 { ok, data } / { ok:false, message, fieldErrors }만 봄
