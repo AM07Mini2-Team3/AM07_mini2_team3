@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WorkHelper 발표 · AM07 Mini2 3조</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!--
+  WorkHelper 발표 슬라이드 (HTML/CSS)
+  구성: 발표 안내 2-1(단계별 시간) 순서에 2-2(발표 자료에 포함할 내용)의 항목을 모두 넣었습니다.
+  조작: → · Space · PageDown 다음 / ← · PageUp 이전 / Home·End 처음·끝 / F 전체 화면 / N 발표자 메모·경과 시간 / O 전체 보기 / T 타이머 초기화
+  시연: 시연 슬라이드에서 단계 카드를 누르거나 숫자 1~7 → 실제 화면이 열립니다. "슬라이드로" 버튼이나 Esc로 돌아옵니다.
+        앱 주소는 기본 http://localhost:3000 이고, 주소 뒤에 ?app=https://배포주소 를 붙이거나 시연 화면의 "주소 변경"으로 바꿉니다.
+  "입력 필요" 표시는 팀원이 채울 칸입니다. 측정하지 않은 숫자는 넣지 않았습니다.
+-->
+<style>
+  :root {
+    --primary: #5b4bd6; --primary-strong: #4334b8; --primary-soft: #ece9fd;
+    --canvas: #f3f1fc; --surface: #ffffff; --surface-muted: #f7f6fd;
+    --border: #e6e2f5; --divider: #eeebf7;
+    --fg: #1d1b2e; --fg-2: #3f3c52; --muted: #6b6880;
+    --ok: #0b6e63; --ok-soft: #ddf5f1; --warn: #8a5300; --warn-soft: #fdebd2; --bad: #b42318; --bad-soft: #fde2e2;
+    --ai: #7a3fb8; --ai-soft: #f1e6fb;
+    --font: 'IBM Plex Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: Consolas, 'D2Coding', monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #16142a; font-family: var(--font); color: var(--fg); overflow: hidden; }
+  button { font: inherit; }
+
+  /* 16:9 무대를 창 크기에 맞춰 확대·축소 */
+  .viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+  .deck { position: relative; width: 1600px; height: 900px; transform-origin: center; }
+  .slide {
+    position: absolute; inset: 0; padding: 64px 96px 84px; background: var(--canvas);
+    display: flex; flex-direction: column; gap: 24px; overflow: hidden;
+    opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity .35s ease, transform .35s ease, visibility 0s .35s;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease, transform .35s ease; }
+  .slide.prev { transform: translateX(-24px); }
+
+  /* 공통 글자 */
+  .kicker { font-size: 20px; font-weight: 600; color: var(--primary); letter-spacing: .02em; }
+  .kicker + h2 { margin-top: -12px; }
+  h1 { margin: 0; font-size: 72px; line-height: 1.15; letter-spacing: -.03em; }
+  h2 { margin: 0; font-size: 44px; line-height: 1.25; letter-spacing: -.02em; }
+  h3 { margin: 0 0 10px; font-size: 26px; line-height: 1.3; }
+  p, li { font-size: 24px; line-height: 1.55; color: var(--fg-2); }
+  p { margin: 0; }
+  ul { margin: 0; padding-left: 26px; }
+  li + li { margin-top: 6px; }
+  strong { color: var(--fg); }
+  code { font-family: var(--mono); font-size: .88em; background: var(--primary-soft); color: var(--primary-strong); padding: 1px 7px; border-radius: 6px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 19px; }
+  .xs { font-size: 16px; }
+
+  /* 카드·그리드 */
+  .grid { display: grid; gap: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px 26px; box-shadow: 0 10px 30px -18px rgb(67 52 184 / .35); }
+  .card p, .card li { font-size: 20px; }
+  .card h3 { font-size: 23px; }
+  .card.tint { background: var(--surface-muted); box-shadow: none; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 13px; border-radius: 999px; font-size: 16px; font-weight: 600; background: var(--primary-soft); color: var(--primary-strong); white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.ai { background: var(--ai-soft); color: var(--ai); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+  .fill { flex: 1; min-height: 0; }
+
+  /* 팀원이 채울 칸 */
+  .todo { display: inline-block; border: 2px dashed #d39b2a; background: #fff8e8; color: #7a4d00; border-radius: 10px; padding: 2px 10px; font-size: .82em; font-weight: 600; }
+  .todo-block { border: 2px dashed #d39b2a; background: #fff8e8; color: #7a4d00; border-radius: 14px; padding: 14px 18px; font-size: 18px; line-height: 1.5; }
+
+  /* 표 */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 18px; font-size: 19px; line-height: 1.45; border-bottom: 1px solid var(--divider); vertical-align: top; color: var(--fg-2); }
+  th { background: var(--surface-muted); color: var(--muted); font-weight: 600; font-size: 16px; }
+  tr:last-child td { border-bottom: 0; }
+  td strong { white-space: nowrap; }
+
+  /* 섹션 표지 */
+  .section-cover { justify-content: center; background: radial-gradient(circle at 80% 20%, #ddd6ff 0, transparent 45%), radial-gradient(circle at 10% 90%, var(--ok-soft) 0, transparent 40%), var(--canvas); }
+  .section-cover .num { font-size: 120px; font-weight: 700; color: var(--primary); line-height: 1; opacity: .9; }
+  .section-cover .time { font-size: 24px; color: var(--muted); }
+  .section-cover .toc { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* 표지 로고 애니메이션 (첫 로딩 화면 시안 B) */
+  .cover { justify-content: center; gap: 28px; background: radial-gradient(circle at 85% 15%, #d9d1ff 0, transparent 42%), radial-gradient(circle at 8% 92%, var(--warn-soft) 0, transparent 38%), var(--canvas); }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .brand svg rect { transform-origin: 14px 14px; animation: pop .7s cubic-bezier(.34,1.56,.64,1) both; }
+  .brand svg path { stroke-dasharray: 44; animation: draw .9s ease-in-out .35s both; }
+  .brand .name { font-size: 40px; font-weight: 700; letter-spacing: -.02em; animation: slide-in .6s ease-out .9s both; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes draw { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+  /* 개요 */
+  .facts { display: grid; grid-template-columns: 200px 1fr; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+  .facts dt, .facts dd { margin: 0; padding: 18px 24px; border-bottom: 1px solid var(--divider); font-size: 21px; line-height: 1.5; }
+  .facts dt { background: var(--surface-muted); color: var(--muted); font-weight: 600; font-size: 18px; }
+  .facts dd { color: var(--fg-2); }
+  /* 개발 배경: 문제 카드 */
+  .pains { flex: 1; }
+  .pain { --c: var(--primary); --cs: var(--primary-soft); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px -18px rgb(67 52 184 / .35); }
+  .pain.c2 { --c: var(--warn); --cs: var(--warn-soft); }
+  .pain.c3 { --c: var(--ai); --cs: var(--ai-soft); }
+  .pain .hd { display: flex; align-items: center; gap: 16px; padding: 22px 24px; background: var(--cs); border-top: 6px solid var(--c); }
+  .pain .ic { flex: none; width: 56px; height: 56px; border-radius: 16px; background: var(--surface); display: grid; place-items: center; }
+  .pain .ic svg { width: 30px; height: 30px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pain .hd small { display: block; font-size: 15px; font-weight: 700; color: var(--c); margin-bottom: 4px; }
+  .pain .hd h3 { font-size: 24px; margin: 0; }
+  .pain .lbl { padding: 20px 24px 0; font-size: 15px; font-weight: 700; color: var(--bad); letter-spacing: .02em; }
+  .pain .now { list-style: none; margin: 0; padding: 12px 24px 8px; display: flex; flex-direction: column; gap: 14px; }
+  .pain .now li { position: relative; padding-left: 30px; font-size: 19px; line-height: 1.45; color: var(--fg-2); }
+  .pain .now li::before { content: ''; position: absolute; left: 0; top: 5px; width: 18px; height: 18px; border-radius: 50%; background: var(--bad-soft); box-shadow: inset 0 0 0 5px var(--bad-soft), inset 0 0 0 18px var(--bad); transform: scale(.55); }
+  .pain .now b { color: var(--fg); }
+  .pain .fix { margin: auto 18px 18px; padding: 16px 18px; border-radius: 14px; background: var(--cs); border: 0; }
+  .pain .fix p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: var(--fg-2); }
+  .pain .fix b { color: var(--c); }
+  .pain .fix .chip { background: var(--surface); }
+  .facts .fl { padding: 16px 18px; }
+  .facts .fl .t { font-size: 21px; }
+  .facts .fl .t small { font-size: 15px; }
+  .facts .fl .s i { font-size: 18px; padding: 10px 14px; }
+  .facts dt:nth-last-of-type(1), .facts dd:last-of-type { border-bottom: 0; }
+
+  /* ===== 로고 ===== */
+  .logo-tile { width: 56px; height: 56px; border-radius: 14px; background: var(--surface-muted); border: 1px solid var(--divider); display: grid; place-items: center; flex: none; }
+  .logo-tile svg { width: 32px; height: 32px; }
+  .logo-tile.sm { width: 38px; height: 38px; border-radius: 10px; }
+  .logo-tile.sm svg { width: 22px; height: 22px; }
+  .ii { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; }
+  .h-logos { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .h-logos span { display: flex; gap: 9px; }
+  .h-logos svg { width: 24px; height: 24px; }
+  .nh { display: flex; align-items: center; gap: 10px; }
+  .nh .logos { display: flex; gap: 6px; margin-left: auto; }
+  .node.user { justify-content: center; gap: 14px; }
+  .persona { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; background: var(--surface-muted); border-radius: 14px; padding: 16px 10px; }
+  .persona b { font-size: 18px; }
+  .persona small { font-size: 14.5px; color: var(--muted); line-height: 1.4; }
+
+  /* ===== 기술 스택 개요 그림 ===== */
+  .stackmap { display: grid; grid-template-columns: 1fr 150px 1.35fr 150px 1fr; align-items: center; }
+  .stackmap { margin: 6px 0 14px; }
+  .stackmap .sm-node:not(.db) { padding: 22px 24px; }
+  .stackmap .sm-node:not(.db) .logo-tile { width: 68px; height: 68px; border-radius: 18px; }
+  .stackmap .sm-node:not(.db) .logo-tile svg { width: 40px; height: 40px; }
+  .stackmap .sm-node:not(.db) b { font-size: 25px; }
+  .sm-node { display: flex; align-items: center; gap: 16px; background: var(--surface); border: 2px solid var(--border); border-radius: 18px; padding: 14px 20px; box-shadow: 0 10px 30px -18px rgb(67 52 184 / .35); }
+  .sm-node b { display: block; font-size: 22px; }
+  .sm-node small { display: block; font-size: 16px; color: var(--muted); }
+  .sm-node.main { border-color: var(--primary); }
+  .sm-node.db { width: 100%; padding: 10px 16px; }
+  .sm-node.db .logo-tile { width: 46px; height: 46px; }
+  .sm-node.db .logo-tile svg { width: 27px; height: 27px; }
+  .sm-node.db b { font-size: 19px; }
+  .sm-link { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 10px; }
+  .sm-link i { width: 100%; height: 3px; background: var(--primary); position: relative; border-radius: 2px; }
+  .sm-link i::before, .sm-link i::after { content: ''; position: absolute; top: -6px; border: 7.5px solid transparent; }
+  .sm-link i::after { right: -2px; border-left: 11px solid var(--primary); border-right: 0; }
+  .sm-link i::before { left: -2px; border-right: 11px solid var(--primary); border-left: 0; }
+  .sm-link span { font-size: 14px; color: var(--muted); }
+  .sm-down { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sm-down > div { display: flex; flex-direction: column; align-items: center; }
+  .sm-v { width: 3px; height: 30px; background: var(--primary); position: relative; }
+  .sm-v::after { content: ''; position: absolute; bottom: -4px; left: -6px; border: 7.5px solid transparent; border-top: 10px solid var(--primary); border-bottom: 0; }
+  .sm-down .sm-node { margin-top: 6px; }
+
+  /* ===== 아키텍처 ① 전체 구성 ===== */
+  .sys { display: grid; grid-template-columns: 190px 96px 270px 104px 1fr 330px; align-items: stretch; flex: 1; min-height: 0; }
+  .node { background: var(--surface); border: 2px solid var(--border); border-radius: 18px; padding: 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .node h4 { margin: 0; font-size: 20px; }
+  .node .port { font-family: var(--mono); font-size: 14px; color: var(--primary-strong); background: var(--primary-soft); border-radius: 6px; padding: 1px 7px; align-self: flex-start; }
+  .node .item { background: var(--surface-muted); border-radius: 10px; padding: 7px 10px; font-size: 15px; line-height: 1.4; color: var(--fg-2); }
+  .node .item b { color: var(--fg); }
+  .node.fe { border-color: #8f84e6; }
+  .node.be { border-color: var(--primary); box-shadow: 0 16px 40px -22px rgb(67 52 184 / .55); }
+  .node.ai-in { border: 2px dashed var(--ai); background: var(--ai-soft); padding: 10px 12px; gap: 6px; }
+  .node.ai-in h4 { font-size: 16px; color: var(--ai); }
+  .node.ai-in .item { background: #fff; }
+  .link { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0 6px; text-align: center; }
+  .link .line { width: 100%; height: 3px; background: var(--primary); position: relative; border-radius: 2px; }
+  .link .line::after { content: ''; position: absolute; right: -2px; top: -6px; border: 7.5px solid transparent; border-left: 11px solid var(--primary); border-right: 0; }
+  .link .line.both::before { content: ''; position: absolute; left: -2px; top: -6px; border: 7.5px solid transparent; border-right: 11px solid var(--primary); border-left: 0; }
+  .link span { font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+  .outs { display: grid; grid-template-rows: repeat(4, 1fr); gap: 12px; }
+  .out { display: grid; grid-template-columns: 110px 1fr; align-items: center; }
+  .out .node { padding: 12px 14px; gap: 4px; }
+  .out .node p { font-size: 14.5px; line-height: 1.4; }
+  .out .link span { font-size: 12.5px; }
+
+  /* ===== 아키텍처 ② 백엔드 계층 ===== */
+  .layers { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+  .lane { display: flex; flex-direction: column; gap: 10px; }
+  .layer { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 16px; }
+  .layer .name { font-size: 16px; font-weight: 700; color: var(--primary-strong); }
+  .layer .what { font-size: 16px; line-height: 1.45; color: var(--fg-2); }
+  .layer .what code { font-size: 14px; }
+  .down { text-align: center; color: var(--primary); font-weight: 700; line-height: 1; font-size: 16px; margin: -4px 0; }
+  .lane.ai .layer { border-color: #d9c4f1; }
+  .lane.ai .layer .name { color: var(--ai); }
+  .lane h4 { margin: 0 0 2px; font-size: 18px; color: var(--muted); }
+
+  /* ===== 프론트 구조 ===== */
+  .tree { align-self: start; font-family: var(--mono); font-size: 18px; line-height: 1.75; color: var(--fg-2); white-space: pre; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; }
+  .tree b { color: var(--primary-strong); font-weight: 600; }
+
+  /* ===== 데이터 플로우 ===== */
+  .flows { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+  .fl { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; }
+  .fl .t { font-size: 18px; font-weight: 700; }
+  .fl .t small { display: block; font-size: 13.5px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .fl .s { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .fl .s i { font-style: normal; flex: 1; background: var(--surface-muted); border-radius: 10px; padding: 7px 10px; font-size: 14.5px; line-height: 1.35; color: var(--fg-2); min-height: 100%; }
+  .fl .s i b { color: var(--fg); }
+  .fl .s i.db { background: #e7f5f2; } .fl .s i.llm { background: var(--ai-soft); } .fl .s i.err { background: var(--bad-soft); }
+  .fl .s em { font-style: normal; color: var(--primary); font-weight: 700; }
+
+  /* ===== ERD ===== */
+  .erd { position: relative; flex: 1; min-height: 0; }
+  .tbl { position: absolute; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 14px; box-shadow: 0 8px 20px -16px rgb(0 0 0 / .4); }
+  .tbl h5 { margin: 0; padding: 7px 12px; background: var(--primary); color: #fff; font-size: 15px; font-family: var(--mono); }
+  .tbl.vec h5 { background: var(--ai); }
+  .tbl div { padding: 3px 12px; font-family: var(--mono); color: var(--fg-2); line-height: 1.45; }
+  .tbl div:first-of-type { padding-top: 7px; } .tbl div:last-child { padding-bottom: 8px; }
+  .tbl .pk { color: var(--fg); font-weight: 700; } .tbl .fk { color: var(--primary-strong); }
+  .erd svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; }
+  .erd .tbl { z-index: 2; }
+  .erd-zone { position: absolute; border: 2px dashed #d6d0f0; border-radius: 18px; }
+  .erd-zone.vec { border-color: #d9c4f1; }
+  .erd-zone span { position: absolute; top: -13px; left: 18px; background: var(--canvas); padding: 0 8px; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .erd-zone.vec span { color: var(--ai); }
+
+  /* 흐름도 */
+  .flow { display: flex; align-items: stretch; gap: 10px; }
+  .flow .step { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .flow .step b { display: block; font-size: 19px; margin-bottom: 6px; color: var(--fg); }
+  .flow .step span { font-size: 16px; color: var(--muted); line-height: 1.45; display: block; }
+  .flow .to { align-self: center; color: var(--primary); font-size: 26px; font-weight: 700; }
+  .flow-label { font-size: 17px; font-weight: 700; color: var(--muted); margin-bottom: -10px; }
+
+  /* 시연 단계 (실제 화면 열기) */
+  .demo-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .app-status { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; }
+  .app-status i { width: 10px; height: 10px; border-radius: 50%; background: #aaa; }
+  .app-status.ok i { background: #1aa37a; } .app-status.down i { background: var(--bad); }
+  .app-status code { font-size: 14px; }
+  .demo-board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+  .demo-step { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 13px 16px; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .demo-step:hover, .demo-step:focus-visible { border-color: var(--primary); box-shadow: 0 10px 24px -16px rgb(67 52 184 / .6); transform: translateY(-1px); }
+  .demo-step:focus-visible { outline: 3px solid #b7adf5; outline-offset: 2px; }
+  .demo-step .n { width: 44px; height: 44px; border-radius: 13px; background: var(--primary); color: #fff; font-weight: 700; font-size: 21px; display: grid; place-items: center; }
+  .demo-step.done .n { background: var(--ok); }
+  .demo-step.done .n::after { content: '✓'; }
+  .demo-step.done .n span { display: none; }
+  .demo-step b { font-size: 20px; display: block; }
+  .demo-step small { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+  .demo-step .go { font-size: 15px; font-weight: 600; color: var(--primary-strong); background: var(--primary-soft); border-radius: 10px; padding: 7px 12px; white-space: nowrap; }
+  .demo-step .go code { background: none; padding: 0; font-size: 14px; }
+  .demo-step.wide { grid-column: 1 / -1; }
+  .demo-step.ai .n { background: var(--ai); }
+  .demo-step.ai .go { background: var(--ai-soft); color: var(--ai); }
+
+  /* 시연 화면 (실제 앱을 무대 위에 띄움) */
+  .live { position: fixed; inset: 0; z-index: 30; background: #16142a; display: none; flex-direction: column; }
+  .live.open { display: flex; }
+  .live-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #1f1c38; color: #fff; font-size: 14px; flex-wrap: wrap; }
+  .live-bar .title { font-weight: 700; margin-right: 6px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .live-bar .title i { width: 9px; height: 9px; border-radius: 50%; background: #ff5a5a; box-shadow: 0 0 0 4px rgb(255 90 90 / .2); }
+  .live-steps { display: flex; gap: 4px; flex-wrap: wrap; }
+  .live-bar button { border: 0; border-radius: 9px; padding: 6px 11px; background: rgb(255 255 255 / .1); color: #e8e5ff; cursor: pointer; font-size: 13.5px; }
+  .live-bar button:hover { background: rgb(255 255 255 / .2); }
+  .live-bar button.on { background: #fff; color: var(--primary-strong); font-weight: 700; }
+  .live-bar button.done::before { content: '✓ '; color: #7ee2c5; }
+  .live-bar button.on.done::before { color: var(--ok); }
+  .live-bar .spacer { flex: 1; }
+  .live-bar button.back { background: var(--primary); color: #fff; font-weight: 700; padding: 7px 14px; }
+  .live-bar button.back:hover { background: #6f60e6; }
+  .live-bar .url { font-family: var(--mono); font-size: 12.5px; color: #b9b4dc; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .live-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+  .live-down { position: absolute; inset: 56px 0 0; display: none; place-items: center; background: #16142a; color: #fff; text-align: center; padding: 40px; }
+  .live-down.show { display: grid; }
+  .live-down p { color: #cfcaf0; font-size: 17px; }
+  .live-down code { background: rgb(255 255 255 / .1); color: #fff; }
+
+  /* 타임라인 표 */
+  .pct { display: inline-block; min-width: 54px; font-weight: 700; color: var(--ok); }
+
+  /* 하단 표시 */
+  .hud { position: absolute; left: 96px; right: 96px; bottom: 28px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; color: var(--muted); z-index: 5; pointer-events: none; }
+  .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--primary); transition: width .35s ease; z-index: 5; }
+  .notes { display: none; }
+
+  /* 발표자 메모 창 */
+  .notes-panel { position: fixed; right: 16px; bottom: 16px; width: min(520px, 42vw); max-height: 60vh; overflow: auto; background: #fff; color: var(--fg); border-radius: 16px; padding: 18px 20px; box-shadow: 0 20px 50px -10px rgb(0 0 0 / .5); font-size: 15px; line-height: 1.6; display: none; z-index: 40; }
+  .notes-panel.open { display: block; }
+  .notes-panel h4 { margin: 0 0 8px; font-size: 14px; color: var(--primary); }
+  /* 경과 시간: 발표자 메모(N)를 열었을 때만 메모 창 위에 표시 */
+  .timer { position: fixed; right: 16px; bottom: calc(60vh + 28px); display: none; background: #1d1b2e; color: #fff; border-radius: 999px; padding: 6px 14px; font: 600 14px var(--font); z-index: 40; }
+  body.presenter .timer { display: block; }
+  .timer.over { background: var(--bad); }
+
+  /* 전체 보기 */
+  body.overview .viewport { display: block; overflow: auto; padding: 24px; }
+  body.overview .deck { transform: none !important; width: 100%; height: auto; display: grid; grid-template-columns: repeat(auto-fill, 320px); gap: 16px; justify-content: center; }
+  body.overview .slide { position: relative; inset: auto; width: 1600px; height: 900px; zoom: .2; opacity: 1; visibility: visible; transform: none; cursor: pointer; border-radius: 40px; }
+  body.overview .slide:hover { outline: 16px solid #8f84e6; }
+  body.overview .hud, body.overview .progress { display: none; }
+
+  /* 팀원별 PR 누적 막대 */
+  .pr-stack { display: flex; height: 40px; border-radius: 10px; overflow: hidden; gap: 2px; margin-top: 10px; }
+  .pr-stack span { display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; }
+  .pr-stack span:nth-child(1) { background: #5b4bd6; } .pr-stack span:nth-child(2) { background: #0b6e63; }
+  .pr-stack span:nth-child(3) { background: #2f6fd0; } .pr-stack span:nth-child(4) { background: #7a3fb8; }
+  .pr-stack span:nth-child(5) { background: #c2410c; } .pr-stack span:nth-child(6) { background: #8a5300; }
+  .pr-stack span:nth-child(7) { background: #6b6880; }
+
+  /* 문서 자동화 절약 시간 */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 22px; }
+  .kpi.hero { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .kpi .v { font-size: 52px; font-weight: 800; line-height: 1.05; color: var(--primary); }
+  .kpi.hero .v { color: #fff; }
+  .kpi .v small { font-size: 26px; font-weight: 700; margin-left: 2px; }
+  .kpi .l { font-size: 16px; color: var(--muted); margin-top: 6px; }
+  .kpi.hero .l { color: #e3defd; }
+  .bars { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; }
+  .bar-row .name { font-size: 17px; font-weight: 700; color: var(--fg-2); }
+  .bar-pair { display: flex; flex-direction: column; gap: 5px; }
+  .bar { height: 26px; border-radius: 7px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 54px; }
+  .bar.before { background: #dcd8ea; color: var(--fg-2); }
+  .bar.after { background: var(--primary); color: #fff; }
+  .bar.lg { height: 72px; font-size: 20px; border-radius: 12px; padding: 0 16px; }
+  .bars.lg { gap: 28px; margin: 12px 0; }
+  .saved { font-size: 15px; font-weight: 700; color: var(--ok); margin-left: 10px; }
+  .legend { display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide.active { transition: none; transform: none; }
+    .brand svg rect, .brand svg path, .brand .name { animation: none; }
+  }
+</style>
+</head>
+<body>
+<!-- 브랜드 아이콘: Simple Icons(CC0)에서 path만 가져와 넣었습니다. 인터넷 없이도 보입니다. -->
+<!--ICON-SPRITE--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-react" viewBox="0 0 24 24"><path fill="currentColor" d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"/></symbol><symbol id="i-spring" viewBox="0 0 24 24"><path fill="currentColor" d="M21.8537 1.4158a10.4504 10.4504 0 0 1-1.284 2.2471A11.9666 11.9666 0 1 0 3.8518 20.7757l.4445.3951a11.9543 11.9543 0 0 0 19.6316-8.2971c.3457-3.0126-.568-6.8649-2.0743-11.458zM5.5805 20.8745a1.0174 1.0174 0 1 1-.1482-1.4323 1.0396 1.0396 0 0 1 .1482 1.4323zm16.1991-3.5806c-2.9385 3.9263-9.2601 2.5928-13.2852 2.7904 0 0-.7161.0494-1.4323.1481 0 0 .2717-.1234.6174-.2469 2.8398-.9877 4.1732-1.1853 5.9018-2.0743 3.2349-1.6545 6.4698-5.2844 7.1118-9.0379-1.2347 3.6053-4.9881 6.7167-8.3959 7.9761-2.3459.8643-6.5685 1.7039-6.5685 1.7039l-.1729-.0988c-2.8645-1.4076-2.9632-7.6304 2.2718-9.6306 2.2966-.889 4.4696-.395 6.9637-.9877 2.6422-.6174 5.7043-2.5929 6.939-5.1857 1.3828 4.1732 3.062 10.643.0493 14.6434z"/></symbol><symbol id="i-springboot" viewBox="0 0 24 24"><path fill="currentColor" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></symbol><symbol id="i-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="i-mariadb" viewBox="0 0 24 24"><path fill="currentColor" d="M23.157 4.412c-.676.284-.79.31-1.673.372-.65.045-.757.057-1.212.209-.75.246-1.395.75-2.02 1.59-.296.398-1.249 1.913-1.249 1.988 0 .057-.65.998-.915 1.32-.574.713-1.08 1.079-2.14 1.59-.77.36-1.224.524-4.102 1.477-1.073.353-2.133.738-2.367.864-.852.449-1.515 1.036-2.203 1.938-1.003 1.32-.972 1.313-3.042.947a12.264 12.264 0 00-.675-.063c-.644-.05-1.023.044-1.332.334L0 17.193l.177.088c.094.05.353.234.561.398.215.17.461.347.55.391.088.044.17.088.183.101.012.013-.089.17-.228.353-.435.581-.593.871-.574 1.048.019.164.032.17.43.17.517-.006.826-.056 1.261-.208.65-.233 2.058-.94 2.784-1.4.776-.5 1.717-.998 1.956-1.042.082-.02.354-.07.594-.114.58-.107 1.464-.095 2.587.05.108.013.373.045.6.064.227.025.43.057.454.076.026.012.474.037.998.056.934.026 1.104.007 1.3-.189.126-.133.385-.631.498-.985.209-.643.417-.921.366-.492-.113.966-.322 1.692-.713 2.411-.259.499-.663 1.092-.934 1.395-.322.347-.315.36.088.315.619-.063 1.471-.397 2.096-.82.827-.562 1.647-1.691 2.19-3.03.107-.27.22-.22.183.083-.013.094-.038.315-.057.498l-.031.328.353-.202c.833-.48 1.414-1.262 2.127-2.884.227-.518.877-2.922 1.073-3.976a9.64 9.64 0 01.271-1.042c.127-.429.196-.555.48-.858.183-.19.625-.555.978-.808.72-.505.953-.75 1.187-1.205.208-.417.284-1.13.132-1.357-.132-.202-.284-.196-.763.006Z"/></symbol><symbol id="i-postgresql" viewBox="0 0 24 24"><path fill="currentColor" d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z"/></symbol><symbol id="i-vite" viewBox="0 0 24 24"><path fill="currentColor" d="m8.286 10.578.512-8.657a.306.306 0 0 1 .247-.282L17.377.006a.306.306 0 0 1 .353.385l-1.558 5.403a.306.306 0 0 0 .352.385l2.388-.46a.306.306 0 0 1 .332.438l-6.79 13.55-.123.19a.294.294 0 0 1-.252.14c-.177 0-.35-.152-.305-.369l1.095-5.301a.306.306 0 0 0-.388-.355l-1.433.435a.306.306 0 0 1-.389-.354l.69-3.375a.306.306 0 0 0-.37-.36l-2.32.536a.306.306 0 0 1-.374-.316zm14.976-7.926L17.284 3.74l-.544 1.887 2.077-.4a.8.8 0 0 1 .84.369.8.8 0 0 1 .034.783L12.9 19.93l-.013.025-.015.023-.122.19a.801.801 0 0 1-.672.37.826.826 0 0 1-.634-.302.8.8 0 0 1-.16-.67l1.029-4.981-1.12.34a.81.81 0 0 1-.86-.262.802.802 0 0 1-.165-.67l.63-3.08-2.027.468a.808.808 0 0 1-.768-.233.81.81 0 0 1-.217-.6l.389-6.57-7.44-1.33a.612.612 0 0 0-.64.906L11.58 23.691a.612.612 0 0 0 1.066-.004l11.26-20.135a.612.612 0 0 0-.644-.9z"/></symbol><symbol id="i-nginx" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0L1.605 6v12L12 24l10.395-6V6L12 0zm6 16.59c0 .705-.646 1.29-1.529 1.29-.631 0-1.351-.255-1.801-.81l-6-7.141v6.66c0 .721-.57 1.29-1.274 1.29H7.32c-.721 0-1.29-.6-1.29-1.29V7.41c0-.705.63-1.29 1.5-1.29.646 0 1.38.255 1.83.81l5.97 7.141V7.41c0-.721.6-1.29 1.29-1.29h.075c.72 0 1.29.6 1.29 1.29v9.18H18z"/></symbol><symbol id="i-docker" viewBox="0 0 24 24"><path fill="currentColor" d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></symbol><symbol id="i-railway" viewBox="0 0 24 24"><path fill="currentColor" d="M.113 10.27A13.026 13.026 0 000 11.48h18.23c-.064-.125-.15-.237-.235-.347-3.117-4.027-4.793-3.677-7.19-3.78-.8-.034-1.34-.048-4.524-.048-1.704 0-3.555.005-5.358.01-.234.63-.459 1.24-.567 1.737h9.342v1.216H.113v.002zm18.26 2.426H.009c.02.326.05.645.094.961h16.955c.754 0 1.179-.429 1.315-.96zm-17.318 4.28s2.81 6.902 10.93 7.024c4.855 0 9.027-2.883 10.92-7.024H1.056zM11.988 0C7.5 0 3.593 2.466 1.531 6.108l4.75-.005v-.002c3.71 0 3.849.016 4.573.047l.448.016c1.563.052 3.485.22 4.996 1.364.82.621 2.007 1.99 2.712 2.965.654.902.842 1.94.396 2.934-.408.914-1.289 1.458-2.353 1.458H.391s.099.42.249.886h22.748A12.026 12.026 0 0024 12.005C24 5.377 18.621 0 11.988 0z"/></symbol><symbol id="i-githubactions" viewBox="0 0 24 24"><path fill="currentColor" d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></symbol><symbol id="i-tailwindcss" viewBox="0 0 24 24"><path fill="currentColor" d="M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"/></symbol><symbol id="i-axios" viewBox="0 0 24 24"><path fill="currentColor" d="M11.0683 2.89968V22.2973l-2.11399 1.70265V7.8638H4.975l6.0933-4.96412zM14.93426 0v15.76724H19.025l-6.20044 5.08865V1.4689L14.93426 0z"/></symbol><symbol id="i-springsecurity" viewBox="0 0 24 24"><path fill="currentColor" d="M20.59 2.066 11.993 0 3.41 2.066v6.612h4.557a3.804 3.804 0 0 0 0 .954H3.41v3.106C3.41 19.867 11.994 24 11.994 24s8.582-4.133 8.582-11.258V9.635h-4.545a3.616 3.616 0 0 0 0-.954h4.558zM12 12.262h-.006a3.109 3.109 0 1 1 .006 0zm-.006-4.579a.804.804 0 0 0-.37 1.52v.208l.238.237v.159l.159.159v.159l-.14.14.15.246v.159l-.16.189.223.222.246-.246V9.218a.804.804 0 0 0-.346-1.535zm0 .836a.299.299 0 1 1 .298-.299.299.299 0 0 1-.298.3z"/></symbol><symbol id="i-openjdk" viewBox="0 0 24 24"><path fill="currentColor" d="M11.915 0 11.7.215C9.515 2.4 7.47 6.39 6.046 10.483c-1.064 1.024-3.633 2.81-3.711 3.551-.093.87 1.746 2.611 1.55 3.235-.198.625-1.304 1.408-1.014 1.939.1.188.823.011 1.277-.491a13.389 13.389 0 0 0-.017 2.14c.076.906.27 1.668.643 2.232.372.563.956.911 1.667.911.397 0 .727-.114 1.024-.264.298-.149.571-.33.91-.5.68-.34 1.634-.666 3.53-.604 1.903.062 2.872.39 3.559.704.687.314 1.15.664 1.925.664.767 0 1.395-.336 1.807-.9.412-.563.631-1.33.72-2.24.06-.623.055-1.32 0-2.066.454.45 1.117.604 1.213.424.29-.53-.816-1.314-1.013-1.937-.198-.624 1.642-2.366 1.549-3.236-.08-.748-2.707-2.568-3.748-3.586C16.428 6.374 14.308 2.394 12.13.215zm.175 6.038a2.95 2.95 0 0 1 2.943 2.942 2.95 2.95 0 0 1-2.943 2.943A2.95 2.95 0 0 1 9.148 8.98a2.95 2.95 0 0 1 2.942-2.942zM8.685 7.983a3.515 3.515 0 0 0-.145.997c0 1.951 1.6 3.55 3.55 3.55 1.95 0 3.55-1.598 3.55-3.55 0-.329-.046-.648-.132-.951.334.095.64.208.915.336a42.699 42.699 0 0 1 2.042 5.829c.678 2.545 1.01 4.92.846 6.607-.082.844-.29 1.51-.606 1.94-.315.431-.713.651-1.315.651-.593 0-.932-.27-1.673-.61-.741-.338-1.825-.694-3.792-.758-1.974-.064-3.073.293-3.821.669-.375.188-.659.373-.911.5s-.466.2-.752.2c-.53 0-.876-.209-1.16-.64-.285-.43-.474-1.101-.545-1.948-.141-1.693.176-4.069.823-6.614a43.155 43.155 0 0 1 1.934-5.783c.348-.167.749-.31 1.192-.425zm-3.382 4.362a.216.216 0 0 1 .13.031c-.166.56-.323 1.116-.463 1.665a33.849 33.849 0 0 0-.547 2.555 3.9 3.9 0 0 0-.2-.39c-.58-1.012-.914-1.642-1.16-2.08.315-.24 1.679-1.755 2.24-1.781zm13.394.01c.562.027 1.926 1.543 2.24 1.783-.246.438-.58 1.068-1.16 2.08a4.428 4.428 0 0 0-.163.309 32.354 32.354 0 0 0-.562-2.49 40.579 40.579 0 0 0-.482-1.652.216.216 0 0 1 .127-.03z"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol><symbol id="i-hibernate" viewBox="0 0 24 24"><path fill="currentColor" d="M5.365 0L9.98 7.994h8.95L14.31 0H5.366zm-.431.248L.46 7.994l4.613 8.008L9.55 8.24 4.934.248zm13.992 7.75l-4.475 7.76 4.617 7.992 4.471-7.744-4.613-8.008zm-4.905 8.006l-8.95.002L9.688 24h8.946l-4.615-7.994.001-.002Z"/></symbol><symbol id="i-flyway" viewBox="0 0 24 24"><path fill="currentColor" d="m3.02 21.055 1.12-.23c1.054-.219 2.114-.415 3.161-.66a4.955 4.952 0 0 0 3.696-3.915 6.06 6.057 0 0 0 .085-1.153l.366-.09a4.936 4.933 0 0 0 3.75-3.717 3.8 3.798 0 0 0 .128-1.06c-.002-.096 0-.193 0-.305.094-.023.18-.047.267-.067a4.552 4.549 0 0 0 2.68-1.755 5.772 5.769 0 0 0 1.005-4.854c-.021-.088-.035-.179-.061-.264a.63.629 0 0 0-.728-.432l-3.184.652-3.485.716-4.002.822q-2.186.449-4.373.893a1.125 1.125 0 0 1-.422.06c-.007-.074-.017-.14-.017-.204-.001-1.12.002-2.243-.005-3.364a.324.324 0 0 1 .174-.307 8.493 8.488 0 0 1 1.9-.86A17.205 17.194 0 0 1 7.827.315C8.373.23 8.922.181 9.47.12a26.795 26.777 0 0 1 3.526-.102c.496.01.992.051 1.487.097.542.051 1.085.11 1.623.192a14.482 14.472 0 0 1 4.007 1.124c.262.123.509.28.764.422a.215.215 0 0 1 .122.223c-.004.054 0 .11 0 .163v19.519c0 .347.045.28-.262.472a8.437 8.432 0 0 1-1.961.857 16.78 16.769 0 0 1-2.851.63c-.6.08-1.2.146-1.804.207-.277.03-.556.035-.835.043-.564.015-1.128.041-1.691.03-.636-.014-1.272-.059-1.907-.099a20.054 20.041 0 0 1-2.519-.332 13.423 13.415 0 0 1-3.224-.976c-.273-.13-.53-.29-.797-.435a.246.246 0 0 1-.144-.248c.008-.23 0-.46.003-.69 0-.049.01-.096.016-.163zm9.985-10.652a1.248 1.248 0 0 1-.09.55 2.624 2.622 0 0 1-2.045 1.84c-1.3.28-2.607.537-3.912.805l-.57.114a1.147 1.146 0 1 0 .403 2.256c.595-.11 1.186-.242 1.779-.363.064-.014.128-.022.209-.035a2.584 2.582 0 0 1-.55 1.41A2.801 2.8 0 0 1 6.516 18c-1.103.223-2.206.45-3.308.676-.052.01-.106.013-.156.02-.048-.146-.061-10.38-.014-10.63l14.048-2.883a1.523 1.522 0 0 1-.016.18 3.438 3.436 0 0 1-.738 1.502 2.399 2.397 0 0 1-1.426.804c-1.11.216-2.218.45-3.326.677l-.96.196a1.168 1.168 0 0 0-.953 1.057 1.147 1.147 0 0 0 .875 1.186 1.747 1.746 0 0 0 .807-.054c.492-.1.983-.203 1.475-.304.053-.01.108-.014.18-.023z"/></symbol><symbol id="i-reactrouter" viewBox="0 0 24 24"><path fill="currentColor" d="M12.118 5.466a2.306 2.306 0 00-.623.08c-.278.067-.702.332-.953.583-.41.423-.49.609-.662 1.469-.08.423.41 1.43.847 1.734.45.317 1.085.502 2.065.608 1.429.16 1.84.636 1.84 2.197 0 1.377-.385 1.747-1.96 1.906-1.707.172-2.58.834-2.765 2.117-.106.781.41 1.76 1.125 2.091 1.627.768 3.15-.198 3.467-2.196.211-1.284.622-1.642 1.998-1.747 1.588-.133 2.409-.675 2.713-1.787.278-1.02-.304-2.157-1.297-2.554-.264-.106-.873-.238-1.35-.291-1.495-.16-1.879-.424-2.038-1.39-.225-1.337-.317-1.562-.794-2.09a2.174 2.174 0 00-1.613-.73zm-4.785 4.36a2.145 2.145 0 00-.497.048c-1.469.318-2.17 2.051-1.35 3.295 1.178 1.774 3.944.953 3.97-1.177.012-1.193-.98-2.143-2.123-2.166zM2.089 14.19a2.22 2.22 0 00-.427.052c-2.158.476-2.237 3.626-.106 4.182.53.145.582.145 1.111.013 1.191-.318 1.866-1.456 1.549-2.607-.278-1.02-1.144-1.664-2.127-1.64zm19.824.008c-.233.002-.477.058-.784.162-1.39.477-1.866 2.092-.98 3.336.557.794 1.96 1.058 2.82.516 1.416-.874 1.363-3.057-.093-3.746-.38-.186-.663-.271-.963-.268z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol><symbol id="i-admin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/><path d="M4 12h16"/></symbol><symbol id="i-vector" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><circle cx="17" cy="17" r="2"/><path d="m8 7 8 1M7 8l2 8M11 18l4-1M17.5 10l-.3 5"/></symbol><symbol id="i-browser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol></svg><!--/ICON-SPRITE-->
+<div class="viewport"><div class="deck" id="deck">
+
+<!-- ============ 표지 ============ -->
+<section class="slide cover" data-section="표지">
+  <div class="brand">
+    <svg width="96" height="96" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#5b4bd6"/><path d="M8 10l3 9 3-7 3 7 3-9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="name">WorkHelper</span>
+  </div>
+  <h1>휴가·비품 신청부터 사내 규정 질문까지<br>한 곳에서 끝내는 사내 업무 도우미</h1>
+  <p class="muted">LG Inspire Camp 7기 · AM07 Mini Project 2 · 3조 &nbsp;|&nbsp; 2026.12.21</p>
+  <div class="row"><span class="chip">React</span><span class="chip">Spring Boot</span><span class="chip ai">Spring AI · RAG · Tool</span><span class="chip">MariaDB + PGvector</span></div>
+  <aside class="notes">인사 후 팀 이름과 서비스 한 줄 소개. "직원이 휴가·비품을 신청하고 관리자가 승인하며, 규정이 궁금하면 AI에게 바로 묻는 서비스입니다."</aside>
+</section>
+
+<!-- ============ 1. 프로젝트 소개 (4분) ============ -->
+<section class="slide section-cover" data-section="1. 프로젝트 소개">
+  <div class="num">01</div>
+  <h2>프로젝트 소개 및 기능</h2>
+  <p class="time">4분</p>
+  <div class="toc"><span class="chip">프로젝트 개요</span><span class="chip">팀 소개</span><span class="chip">주요 기능</span><span class="chip">기술 스택</span><span class="chip">시스템 아키텍처</span></div>
+  <aside class="notes">1단계 4분. 아키텍처는 ① 전체 구성과 ④ 데이터 흐름을 중심으로 말하고, 나머지는 짧게 넘기거나 질문이 나오면 돌아옵니다(O 키로 전체 보기).</aside>
+</section>
+
+<section class="slide" data-section="1. 프로젝트 소개">
+  <div class="kicker">프로젝트 개요</div>
+  <h2>WorkHelper, 사내 업무 도우미</h2>
+  <dl class="facts">
+    <dt>프로젝트명</dt><dd><strong>WorkHelper</strong> (사내 업무 도우미)</dd>
+    <dt>개발 기간</dt><dd>2026.12.15 ~ 12.21 (평일 5일 · 12.15~18 개발, 12.21 최종 점검·발표)</dd>
+    <dt>프로젝트 소개</dt><dd><strong>Spring Boot + Spring AI</strong> 기반 사내 업무 도우미. 신청·승인 업무 화면과, 사내 규정(<strong>RAG</strong>)과 내 연차·신청 현황(<strong>Tool</strong>)으로 답하는 AI 도우미를 한 서비스로 제공</dd>
+    <dt>프로젝트 목적</dt><dd>
+      <div class="flows" style="gap:12px">
+        <div class="fl"><div class="t">① 신청 → 승인<small>휴가 · 비품</small></div><div class="s">
+          <i>직원이 휴가·비품 신청</i><em>→</em><i>관리자 승인 · 반려</i><em>→</em><i class="db">연차 차감 · 처리 상태 확인</i></div></div>
+        <div class="fl"><div class="t">② 문서 자동화<small>회의록 · 공지 · 업무 보고서</small></div><div class="s">
+          <i>업무 메모 입력</i><em>→</em><i class="llm">AI가 회의록·공지사항·업무 보고서 초안 생성</i><em>→</em><i>검토·수정 후 사용 · 공지 등록</i></div></div>
+      </div></dd>
+  </dl>
+  <aside class="notes">소개 한 줄, 목적은 두 흐름(신청→승인, 문서 자동화)으로 말하고 바로 배경으로 넘어갑니다.</aside>
+</section>
+
+<section class="slide" data-section="1. 프로젝트 소개">
+  <div class="kicker">개발 배경 및 필요성</div>
+  <h2>직원이 겪는 세 가지 불편</h2>
+  <div class="grid g3 pains">
+    <div class="pain c1">
+      <div class="hd">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/><path d="M18 3.5l1.2 1.2M20.5 8H19"/></svg></span>
+        <div><small>문제 1 · 신입 직원</small><h3>규정도, 내 혜택도 모른다</h3></div>
+      </div>
+      <div class="lbl">지금은</div><ul class="now">
+        <li>회사 규정이 <b>어디 있는지</b> 찾는 것부터 시작</li>
+        <li>연차·경조 휴가 같은 <b>내가 누릴 혜택</b>을 모르고 지나침</li>
+        <li>쓸 수 있는 <b>복지</b>를 선배에게 묻거나 긴 문서를 뒤짐</li>
+      </ul>
+      <div class="fix"><span class="chip ok">WorkHelper에서는</span><p>AI 도우미에 물으면 취업규칙·복리후생 안내에서 <b>근거 조항과 함께</b> 바로 답합니다</p></div>
+    </div>
+    <div class="pain c2">
+      <div class="hd">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+        <div><small>문제 2 · 휴가·비품 신청</small><h3>요청하고, 쓰고, 묻고, 또 확인</h3></div>
+      </div>
+      <div class="lbl">지금은</div><ul class="now">
+        <li>요청 → <b>문서 작성</b> → 처리 부탁 → 됐는지 <b>다시 확인</b></li>
+        <li>내 연차가 <b>얼마 남았는지</b> 따로 물어봐야 함</li>
+        <li><b>언제, 어떤 휴가</b>를 썼는지 기록이 흩어짐</li>
+      </ul>
+      <div class="fix"><span class="chip ok">WorkHelper에서는</span><p>한 화면에서 신청하고 <b>대기·승인·반려</b>를 바로 확인, <b>잔여 연차·사용 내역·캘린더</b>까지 한눈에</p></div>
+    </div>
+    <div class="pain c3">
+      <div class="hd">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg></span>
+        <div><small>문제 3 · 일반 챗봇</small><h3>우리 회사를 모른다</h3></div>
+      </div>
+      <div class="lbl">지금은</div><ul class="now">
+        <li>사내 규정을 몰라 <b>그럴듯한 일반론</b>으로 답함</li>
+        <li>로그인한 <b>내 연차·신청 현황</b>을 알 수 없음</li>
+        <li>규정이 바뀌어도 <b>새 내용을 반영</b>하지 못함</li>
+      </ul>
+      <div class="fix"><span class="chip ai">RAG + Tool</span><p><b>RAG</b>로 사내 문서를 근거로 답하고, <b>Tool</b>로 내 데이터를 조회. 관리자가 문서를 올리면 <b>지식이 바로 추가</b>됩니다</p></div>
+    </div>
+  </div>
+  <div class="card" style="background:var(--primary);color:#fff;border:0;padding:20px 28px">
+    <p style="color:#fff;font-size:24px;margin:0"><strong style="color:#fff">WorkHelper</strong> = 신청·승인 업무 화면 + 사내 규정에 근거해 답하고 내 데이터를 조회하는 AI 도우미</p>
+  </div>
+  <aside class="notes">문제 1은 신입 입장, 문제 2는 매일 하는 신청 업무, 문제 3이 AI를 쓰는 이유입니다. 일반 챗봇은 우리 회사 지식이 없어서 RAG로 사내 문서를 넣고 Tool로 내 데이터를 조회하며, 관리자가 문서를 추가로 올릴 수 있다는 점을 강조합니다.</aside>
+</section>
+
+<section class="slide" data-section="1. 프로젝트 소개">
+  <div class="kicker">팀 소개</div>
+  <h2>6명, 역할을 나눠 병렬로 개발</h2>
+  <table>
+    <tr><th style="width:9%">이름</th><th style="width:17%">역할</th><th style="width:34%">담당 업무</th><th>주요 성과</th></tr>
+    <tr><td><strong>석준</strong></td><td>Backend · 인증 · 배포</td><td>Spring Security, JWT, 개발 환경, Flyway, Railway</td><td>JWT 로그인·재발급, 시연 DB 마이그레이션, Docker 통합 기동 검사</td></tr>
+    <tr><td><strong>상아</strong></td><td>Backend · DB · API</td><td>엔티티·DB 연결, 신청·승인 API</td><td>휴가·비품 신청·승인 API, 관리자 정렬 검증, 병가 5일·기간 중복 409</td></tr>
+    <tr><td><strong>해을</strong></td><td>AI · Chat · RAG</td><td>시스템 프롬프트, RAG 문서·평가 시나리오</td><td>문서 적재 API, 조항 단위 분할, 답변 규칙 개선</td></tr>
+    <tr><td><strong>창현</strong></td><td>AI · Tool · 챗봇 API</td><td>챗봇 REST API, 로그인 사용자 연동</td><td>업무 조회 Tool 3종, JWT 직원 ID를 Tool로 전달</td></tr>
+    <tr><td><strong>수아</strong></td><td>Frontend</td><td>메인 화면, AI 도우미 화면</td><td>메인 대시보드(잔여 연차·최근 신청·공지), 챗봇 화면</td></tr>
+    <tr><td><strong>사빈</strong></td><td>Frontend</td><td>기초 세팅·공통 컴포넌트, 인증·신청·공지·관리자 화면</td><td>디자인 토큰·공통 컴포넌트, 토큰 자동 재발급, 관리자 승인·휴가 캘린더</td></tr>
+  </table>
+  <p class="small muted">팀장 표시 <span class="todo">입력 필요</span> · 공지 API(PR #27) 작성자 표기 <span class="todo">입력 필요</span> · 주요 성과는 본인 확인 필요</p>
+  <aside class="notes">각자 한 줄씩만. 소감은 4단계에서 따로 말합니다.</aside>
+</section>
+
+<section class="slide" data-section="1. 프로젝트 소개">
+  <div class="kicker">주요 기능</div>
+  <h2>핵심 기능 4가지</h2>
+  <div class="grid g4" style="flex:1">
+    <div class="card"><div class="icon">1</div><h3>사용자 인증</h3><ul class="small"><li>사내 이메일·이름 확인 → 인증 코드 메일 → 비밀번호 설정</li><li>JWT 로그인, 만료 전 자동 재발급</li><li>BCrypt 해시, 직원·관리자 권한 분리</li></ul></div>
+    <div class="card"><div class="icon">2</div><h3>휴가·비품 신청</h3><ul class="small"><li>신청·취소, 상태 필터, 페이지 이동</li><li>내 휴가 캘린더, 잔여 연차 표시</li><li>병가 5일·기간 겹침을 입력 중 바로 안내</li></ul></div>
+    <div class="card"><div class="icon">3</div><h3>관리자 승인·공지</h3><ul class="small"><li>승인·반려(사유), 승인 시 연차 차감</li><li>휴가 월간 캘린더, 승인 대기 건수</li><li>공지 작성·수정·삭제, 고정 공지</li></ul></div>
+    <div class="card" style="border-color:#d9c4f1"><div class="icon" style="background:var(--ai-soft);color:var(--ai)">AI</div><h3>AI 업무 도우미</h3><ul class="small"><li><strong>RAG</strong>: 규정 근거 답변 + 출처</li><li>근거가 없으면 "찾을 수 없습니다"</li><li><strong>Tool</strong>: "내 연차 몇 일 남았어?" → 본인 데이터 조회</li></ul></div>
+  </div>
+  <div class="card tint"><p class="small"><strong>AI 문서 초안</strong> <span class="chip ok">병합 #49·#53</span> 업무 메모를 넣으면 업무보고서·회의록·공지사항 초안 생성 (<code>POST /api/documents/draft</code>) <span class="todo">시연 포함 여부 입력 필요</span></p></div>
+  <aside class="notes">시연에서 보여 줄 기능 위주로. 문서 초안은 feature/document-automation 브랜치(develop 병합 전). 병합되면 칩을 지우고, 아니면 이 줄을 뺍니다.</aside>
+</section>
+
+<section class="slide" data-section="1. 프로젝트 소개">
+  <div class="kicker">기술 스택</div>
+  <h2>React · Spring Boot · Spring AI</h2>
+  <div class="stackmap">
+    <div class="sm-node"><span class="logo-tile" style="color:#149eca"><svg><use href="#i-react"/></svg></span><div><b>Frontend</b><small>React SPA</small></div></div>
+    <div class="sm-link"><i></i><span>REST · JWT</span></div>
+    <div class="sm-node main"><span class="logo-tile" style="color:#6db33f"><svg><use href="#i-springboot"/></svg></span><div><b>Backend</b><small>Spring Boot + <strong style="color:var(--ai)">Spring AI</strong></small></div></div>
+    <div class="sm-link"><i></i><span>Chat · Embedding</span></div>
+    <div class="sm-node"><span class="logo-tile" style="color:#111"><svg><use href="#i-openai"/></svg></span><div><b>LLM</b><small>OpenAI</small></div></div>
+    <div class="sm-down" style="grid-column:3">
+      <div><span class="sm-v"></span><div class="sm-node db"><span class="logo-tile" style="color:#003545"><svg><use href="#i-mariadb"/></svg></span><div><b>MariaDB</b><small>업무 데이터</small></div></div></div>
+      <div><span class="sm-v"></span><div class="sm-node db"><span class="logo-tile" style="color:#336791"><svg><use href="#i-postgresql"/></svg></span><div><b>PGvector</b><small>Vector Store</small></div></div></div>
+    </div>
+  </div>
+  <div class="grid g4">
+    <div class="card"><h3 class="h-logos">Frontend <span><svg style="color:#149eca"><use href="#i-react"/></svg><svg style="color:#646cff"><use href="#i-vite"/></svg><svg style="color:#06b6d4"><use href="#i-tailwindcss"/></svg></span></h3><ul class="small"><li>React 19, Vite 7, React Router 7</li><li>Tailwind CSS v4 (디자인 토큰)</li><li>Zustand (로그인 상태)</li><li>Axios (토큰 주입·재발급)</li></ul></div>
+    <div class="card"><h3 class="h-logos">Backend <span><svg style="color:#6db33f"><use href="#i-springboot"/></svg><svg style="color:#6db33f"><use href="#i-springsecurity"/></svg><svg style="color:#cc0200"><use href="#i-flyway"/></svg></span></h3><ul class="small"><li>Spring Boot 4.0, Java 17</li><li>Spring Security + JWT</li><li>Spring Data JPA, Bean Validation</li><li>MariaDB 11.4, Flyway, Maven</li></ul></div>
+    <div class="card"><h3 class="h-logos">AI <span><svg style="color:#6db33f"><use href="#i-spring"/></svg><svg style="color:#111"><use href="#i-openai"/></svg><svg style="color:#336791"><use href="#i-postgresql"/></svg></span></h3><ul class="small"><li>Spring AI 2.0 (<code>ChatClient</code>, <code>@Tool</code>)</li><li>gpt-4o-mini</li><li>text-embedding-3-small (1536차원)</li><li>PGvector (pg16)</li></ul></div>
+    <div class="card"><h3 class="h-logos">협업·배포 <span><svg style="color:#181717"><use href="#i-github"/></svg><svg style="color:#2496ed"><use href="#i-docker"/></svg><svg style="color:#0b0d0e"><use href="#i-railway"/></svg></span></h3><ul class="small"><li>GitHub PR 리뷰, CodeRabbit</li><li>GitHub Actions 기동 검사</li><li>Docker Compose (DB·메일)</li><li>Docker 이미지 → Railway</li></ul></div>
+  </div>
+  <aside class="notes">Spring AI는 별도 서버가 아니라 Backend 안의 라이브러리라는 점을 한 번 짚습니다. 버전은 pom.xml·package.json·compose.yaml 기준.</aside>
+</section>
+
+<!-- 아키텍처 ① 전체 구성 -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ① 전체 구성</div>
+  <h2>AI 키와 DB는 모두 서버 뒤에, 브라우저는 API만 호출</h2>
+  <div class="sys">
+    <div class="node user">
+      <h4 class="nh"><span class="logo-tile sm" style="color:var(--primary)"><svg><use href="#i-browser"/></svg></span>사용자</h4>
+      <div class="persona"><span class="logo-tile" style="color:var(--primary)"><svg><use href="#i-user"/></svg></span><b>직원</b><small>신청·조회<br>AI 질문</small></div>
+      <div class="persona"><span class="logo-tile" style="color:var(--warn)"><svg><use href="#i-admin"/></svg></span><b>관리자</b><small>승인·반려<br>공지 작성</small></div>
+    </div>
+    <div class="link"><div class="line"></div><span>브라우저<br>HTTPS</span></div>
+    <div class="node fe">
+      <h4 class="nh"><span class="logo-tile sm" style="color:#149eca"><svg><use href="#i-react"/></svg></span>Frontend · React</h4>
+      <span class="port">:3000 Vite · 배포는 nginx</span>
+      <div class="item"><b>Pages</b> 로그인·메인·휴가·비품·공지·승인·AI</div>
+      <div class="item"><svg class="ii" style="color:#ca4245"><use href="#i-reactrouter"/></svg><b>ProtectedRoute</b> 로그인·관리자 권한 확인</div>
+      <div class="item"><svg class="ii" style="color:#8a5a2b"><use href="#i-store"/></svg><b>authStore</b> (Zustand) 토큰을 탭 단위 sessionStorage에</div>
+      <div class="item"><svg class="ii" style="color:#5a29e4"><use href="#i-axios"/></svg><b>Axios client</b> Bearer 토큰 주입, 401이면 한 번만 재발급 후 재시도</div>
+      <div class="item"><svg class="ii" style="color:#06b6d4"><use href="#i-tailwindcss"/></svg><b>공통 컴포넌트</b> 아토믹 구조 + Tailwind 디자인 토큰</div>
+      <div class="item"><b>입력 검사</b> 서버와 같은 기준으로 미리 안내 (병가 5일·기간 겹침)</div>
+    </div>
+    <div class="link"><div class="line both"></div><span>REST <code style="font-size:12px">/api/**</code><br>JSON · Bearer JWT<br>CORS 허용 Origin 1개</span></div>
+    <div class="node be">
+      <h4 class="nh"><span class="logo-tile sm" style="color:#6db33f"><svg><use href="#i-springboot"/></svg></span>Backend · Spring Boot<span class="logos"><svg class="ii" style="color:#437291;width:22px;height:22px"><use href="#i-openjdk"/></svg></span></h4>
+      <span class="port">:8080 · Java 17</span>
+      <div class="item"><svg class="ii" style="color:#6db33f"><use href="#i-springsecurity"/></svg><b>Spring Security</b> JWT 필터 → 직원 ID·권한 확인, STATELESS</div>
+      <div class="item"><b>Controller</b> auth · employees · departments · leaves · supplies · notices · admin · chat</div>
+      <div class="item"><b>Service</b> @Valid 검증, 트랜잭션, 업무 규칙</div>
+      <div class="node ai-in">
+        <h4 class="nh"><svg class="ii" style="color:#6db33f;width:20px;height:20px"><use href="#i-spring"/></svg>Spring AI (라이브러리)</h4>
+        <div class="item"><b>ChatClient</b> + 시스템 프롬프트 · <b>QuestionAnswerAdvisor</b> · <b>@Tool</b></div>
+        <div class="item"><b>VectorStore</b> 문서 조각 저장·유사도 검색</div>
+      </div>
+      <div class="item"><svg class="ii" style="color:#59666c"><use href="#i-hibernate"/></svg><b>Repository</b> Spring Data JPA, DataSource 2개 (MariaDB · PGvector)</div>
+      <div class="item"><b>공통 응답</b> <code style="font-size:12.5px">{success, data, message, error}</code>, 오류 코드별 상태</div>
+    </div>
+    <div class="outs">
+      <div class="out"><div class="link"><div class="line"></div><span>JPA</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:#003545"><svg><use href="#i-mariadb"/></svg></span>MariaDB</h4><span class="port">:3306</span><p class="muted">직원·부서·신청·공지·토큰</p></div></div>
+      <div class="out"><div class="link"><div class="line"></div><span>유사도 검색<br>(별도 DataSource)</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:#336791"><svg><use href="#i-postgresql"/></svg></span>PGvector</h4><span class="port">:5432</span><p class="muted">규정 조각 + 임베딩</p></div></div>
+      <div class="out"><div class="link"><div class="line"></div><span>Chat ·<br>Embedding</span></div><div class="node" style="border-color:#d9c4f1"><h4 class="nh"><span class="logo-tile sm" style="color:#111"><svg><use href="#i-openai"/></svg></span>OpenAI</h4><p class="muted">gpt-4o-mini · 임베딩<br>키는 서버 환경변수만</p></div></div>
+      <div class="out"><div class="link"><div class="line"></div><span>SMTP</span></div><div class="node"><h4 class="nh"><span class="logo-tile sm" style="color:var(--ok)"><svg><use href="#i-mail"/></svg></span>메일</h4><span class="port">:1025 Mailpit</span><p class="muted">계정 등록 인증 코드</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    포인트 세 가지: (1) 브라우저는 /api만 호출하고, OpenAI 키·DB는 서버 뒤에 있습니다. (2) Spring AI는 별도 서버가 아니라 Backend 안의 라이브러리입니다. (3) 업무 데이터(MariaDB)와 벡터 데이터(PGvector)는 DB를 나눴고, 백엔드가 DataSource를 두 개 둡니다.<br>
+    포트는 로컬 기준. 배포에서는 프론트를 nginx 이미지로, 백엔드를 별도 컨테이너로 띄웁니다.
+  </aside>
+</section>
+
+<!-- 아키텍처 ② 백엔드 계층 -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ② Backend 내부</div>
+  <h2>요청이 지나가는 계층과 AI 패키지</h2>
+  <div class="layers">
+    <div class="lane">
+      <h4>업무 API 요청 (com.workhelper)</h4>
+      <div class="layer"><span class="name">Security Filter</span><span class="what"><code>JwtAuthenticationFilter</code> 토큰 검증 → <code>/api/auth/**</code> 공개, <code>/api/admin/**</code> ADMIN, 나머지 <code>/api/**</code> 로그인 필요</span></div>
+      <div class="down">↓</div>
+      <div class="layer"><span class="name">Controller</span><span class="what"><code>@CurrentEmployeeId</code>로 JWT의 직원 ID를 받음. 요청 본문에서 직원 ID를 받지 않음</span></div>
+      <div class="down">↓</div>
+      <div class="layer"><span class="name">Service</span><span class="what">업무 규칙: 과거 날짜·병가 5일·잔여 연차·기간 겹침·상태 전이 검사, 승인 시 연차 차감 (<code>@Transactional</code>, 직원 행 잠금)</span></div>
+      <div class="down">↓</div>
+      <div class="layer"><span class="name">Repository</span><span class="what">Spring Data JPA → MariaDB, 목록은 페이징·허용 필드 정렬</span></div>
+      <div class="layer" style="background:var(--bad-soft);border-color:#f3c5c0"><span class="name" style="color:var(--bad)">예외 처리</span><span class="what"><code>GlobalExceptionHandler</code> → <code>{success, data, message, error:{code, message, fields}}</code>, 스택 트레이스 없음</span></div>
+    </div>
+    <div class="lane ai">
+      <h4>AI 요청 (com.workhelper.ai)</h4>
+      <div class="layer"><span class="name">ChatController</span><span class="what"><code>POST /api/chat</code> 질문 길이 검증(빈 값·500자 초과 400)</span></div>
+      <div class="down" style="color:var(--ai)">↓</div>
+      <div class="layer"><span class="name">ChatService</span><span class="what"><code>ChatClient</code> 호출, <code>toolContext</code>에 직원 ID 전달, 실패는 <code>AI_ERROR</code></span></div>
+      <div class="down" style="color:var(--ai)">↓</div>
+      <div class="layer"><span class="name">Advisor · Tool</span><span class="what"><code>QuestionAnswerAdvisor</code>(topK 4, 0.35) + <code>MyWorkTools</code> 3종 → 서비스 계층 재사용</span></div>
+      <div class="layer" style="margin-top:8px"><span class="name">문서 적재</span><span class="what"><code>POST /api/admin/documents</code> → <code>SectionTextSplitter</code> → 임베딩 → PGvector (같은 문서는 교체, 동시 적재 잠금)</span></div>
+      <div class="layer"><span class="name">설정</span><span class="what"><code>ChatClientConfig</code>(프롬프트 <code>.st</code>), <code>DataSourceConfig</code>(MariaDB·Vector 분리), <code>PgVectorStoreConfig</code></span></div>
+    </div>
+  </div>
+  <aside class="notes">질문이 나오면 설명하는 슬라이드. 핵심은 "직원 ID는 언제나 JWT에서"와 "Tool도 기존 서비스 계층을 다시 쓴다"입니다.</aside>
+</section>
+
+<!-- 아키텍처 ③ Frontend 구조 -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ③ Frontend 구조</div>
+  <h2>아토믹 디자인 + 권한별 라우트</h2>
+  <div class="grid" style="grid-template-columns:1fr 1.15fr;flex:1">
+    <div class="tree"><b>src/</b>
+├─ <b>components/</b>
+│  ├─ atoms        버튼·입력·배지·로고
+│  ├─ molecules    입력 필드·검색·로딩 화면
+│  ├─ organisms    목록·캘린더·폼·사이드바
+│  └─ templates    앱 레이아웃
+├─ <b>pages/</b>          화면 9개
+├─ <b>routes/</b>         AuthGate · ProtectedRoute
+├─ <b>api/</b>            Axios client · 기능별 API
+├─ <b>stores/</b>         authStore (Zustand)
+├─ <b>hooks/ utils/</b>   정렬·기간 검사 공통 로직
+└─ <b>styles/</b>         Tailwind @theme 디자인 토큰</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <table>
+        <tr><th style="width:26%">접근</th><th>주소</th></tr>
+        <tr><td><span class="chip">누구나</span></td><td><code>/login</code> <code>/signup</code></td></tr>
+        <tr><td><span class="chip ok">로그인</span></td><td><code>/</code> <code>/leaves</code> <code>/supplies</code> <code>/notices</code> <code>/chat</code></td></tr>
+        <tr><td><span class="chip warn">관리자</span></td><td><code>/admin/approvals</code> <code>/notices/new</code> <code>/notices/:id/edit</code></td></tr>
+      </table>
+      <div class="card"><h3>로그인 유지</h3><ul class="small"><li>Access Token 만료 1분 전에 미리 재발급</li><li>여러 요청이 동시에 401이면 재발급은 한 번만, 끝난 뒤 함께 재시도</li><li>새로고침 시 AuthGate가 로그인 상태를 먼저 확인</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes">화면 구현 세부는 3단계 "화면 구현"에서 다시 다룹니다. 여기서는 구조와 권한만.</aside>
+</section>
+
+<!-- 아키텍처 ④ 데이터 플로우 -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ④ 데이터 흐름</div>
+  <h2>주요 요청 네 가지는 이렇게 흐릅니다</h2>
+  <div class="flows">
+    <div class="fl"><div class="t">① 로그인<small>/api/auth/login · refresh</small></div><div class="s">
+      <i>이메일·비밀번호 입력</i><em>→</em><i><b>BCrypt</b> 비밀번호 확인 (연속 실패 제한)</i><em>→</em><i>Access Token 1시간 + Refresh Token 7일 발급</i><em>→</em><i class="db">Refresh Token은 <b>해시로 DB 저장</b></i><em>→</em><i>프론트 sessionStorage, 만료 전 재발급</i></div></div>
+    <div class="fl"><div class="t">② 휴가 신청·승인<small>/api/leaves · /api/admin/leaves</small></div><div class="s">
+      <i>화면에서 병가 5일·겹침 미리 안내</i><em>→</em><i>서버 <b>@Valid</b> + 기간·잔여 연차·겹침 검사</i><em>→</em><i class="db">PENDING 저장</i><em>→</em><i>관리자 승인: 상태 확인 + <b>직원 행 잠금</b></i><em>→</em><i class="db">APPROVED + 연차 차감 (한 트랜잭션)</i></div></div>
+    <div class="fl"><div class="t">③ AI 질문<small>/api/chat</small></div><div class="s">
+      <i>질문 (빈 값·500자 초과는 400, AI 호출 없음)</i><em>→</em><i>JWT → 직원 ID → <b>toolContext</b></i><em>→</em><i class="db">PGvector 유사도 검색 topK 4</i><em>→</em><i class="llm">프롬프트 + 근거 + Tool → <b>gpt-4o-mini</b></i><em>→</em><i>답변 + 출처 반환 (DB 저장 없음)</i></div></div>
+    <div class="fl"><div class="t">④ 규정 문서 적재<small>/api/admin/documents</small></div><div class="s">
+      <i>관리자가 Markdown 업로드 (5MB 이하)</i><em>→</em><i><b>SectionTextSplitter</b> 조항·FAQ 단위 분할</i><em>→</em><i class="llm">text-embedding-3-small (1536차원)</i><em>→</em><i class="db">PGvector 저장, 메타데이터 source·분류</i><em>→</em><i>같은 문서는 기존 조각 교체</i></div></div>
+    <div class="fl" style="background:var(--bad-soft);border-color:#f3c5c0"><div class="t" style="color:var(--bad)">오류일 때<small>모든 API 공통</small></div><div class="s">
+      <i class="err">입력 오류 400 · 인증 401 · 권한 403 · 상태 충돌·기간 겹침 409 · AI 실패 502</i><em>→</em><i class="err">같은 오류 형식 <code>error.code</code>, 원인은 서버 로그에만</i><em>→</em><i class="err">화면은 코드별 안내 문구</i></div></div>
+  </div>
+  <aside class="notes">②와 ③이 시연과 바로 이어집니다. "AI 답변은 DB에 저장하지 않고 응답으로 바로 돌려준다"는 점도 짚습니다.</aside>
+</section>
+
+<!-- 아키텍처 ⑤ ERD -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ⑤ 데이터 모델</div>
+  <h2>업무 DB(MariaDB) 7개 테이블 + 벡터 DB(PGvector)</h2>
+  <div class="erd" id="erd">
+    <svg id="erd-lines" aria-hidden="true"></svg>
+    <div class="erd-zone" style="left:0;top:0;width:1070px;height:100%"><span>MariaDB · 업무 데이터</span></div>
+    <div class="erd-zone vec" style="left:1100px;top:0;width:308px;height:100%"><span>PGvector · RAG 문서</span></div>
+    <span class="erd-rel" data-from="t-dept" data-to="t-emp" data-label="1 : N"></span>
+    <span class="erd-rel" data-from="t-emp" data-to="t-leave" data-label="1 : N"></span>
+    <span class="erd-rel" data-from="t-emp" data-to="t-supply" data-label="1 : N"></span>
+    <span class="erd-rel" data-from="t-emp" data-to="t-token" data-label="1 : N"></span>
+    <span class="erd-rel" data-from="t-emp" data-to="t-verify" data-label="1 : 1"></span>
+    <span class="erd-rel" data-from="t-emp" data-to="t-notice" data-label="1 : N"></span>
+    <div class="tbl" id="t-dept" style="left:24px;top:96px;width:220px"><h5>departments</h5><div class="pk">id PK</div><div>name UNIQUE</div><div>description</div></div>
+    <div class="tbl" id="t-emp" style="left:330px;top:50px;width:300px"><h5>employees</h5><div class="pk">id PK</div><div class="fk">department_id FK</div><div>email UNIQUE · name</div><div>password (BCrypt)</div><div>roles (EMPLOYEE·ADMIN)</div><div>total_leave · used_leave</div></div>
+    <div class="tbl" id="t-leave" style="left:740px;top:40px;width:310px"><h5>leave_request</h5><div class="pk">id PK</div><div class="fk">employee_id FK</div><div>type · start/end_date · days</div><div>status · reject_reason</div></div>
+    <div class="tbl" id="t-supply" style="left:740px;top:210px;width:310px"><h5>supply_request</h5><div class="pk">id PK</div><div class="fk">employee_id FK</div><div>item_name · quantity(1~10)</div><div>status · reject_reason</div></div>
+    <div class="tbl" id="t-token" style="left:740px;top:380px;width:310px"><h5>refresh_tokens</h5><div class="pk">id PK</div><div class="fk">employee_id FK</div><div>token_hash UNIQUE · expires_at</div></div>
+    <div class="tbl" id="t-verify" style="left:24px;top:390px;width:280px"><h5>signup_verifications</h5><div class="pk fk">employee_id PK·FK</div><div>code_hash · attempt_count</div><div>expires_at · used_at</div></div>
+    <div class="tbl" id="t-notice" style="left:360px;top:390px;width:270px"><h5>notice</h5><div class="pk">id PK</div><div class="fk">employee_id FK (작성자)</div><div>title · content · pinned</div></div>
+    <div class="tbl vec" style="left:1124px;top:50px;width:262px"><h5>vector_store</h5><div class="pk">id PK</div><div>content (조항 조각)</div><div>metadata: source · 분류</div><div>embedding vector(1536)</div></div>
+    <p class="xs muted" style="position:absolute;left:1124px;top:250px;width:262px;line-height:1.55">업무 DB와 분리된 별도 DB입니다. 외래 키 없이 파일명(source)으로 같은 문서를 찾아 교체합니다.</p>
+  </div>
+  <aside class="notes">모든 업무 데이터는 employees를 중심으로 연결됩니다. 신청 상태는 PENDING → APPROVED·REJECTED·CANCELED. 벡터 DB는 업무 DB와 분리해 RAG 문서만 둡니다.</aside>
+</section>
+
+<!-- 아키텍처 ⑥ 보안·배포 -->
+<section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
+  <div class="kicker">시스템 아키텍처 ⑥ 실행·배포 환경</div>
+  <h2>같은 코드를 로컬·CI·배포에서 같은 방식으로</h2>
+  <div class="grid g3" style="flex:1">
+    <div class="card"><span class="chip">로컬 개발</span><h3 style="margin-top:12px">Docker Compose</h3><ul class="small"><li>MariaDB 11.4, PGvector pg16, Mailpit</li><li>포트는 <code>127.0.0.1</code>에만 공개</li><li>백엔드 <code>:8080</code>, 프론트 Vite <code>:3000</code></li><li>시작할 때 규정 문서 자동 적재(옵션)</li></ul></div>
+    <div class="card"><span class="chip ok">검증</span><h3 style="margin-top:12px">GitHub Actions</h3><ul class="small"><li>PR마다 빌드·테스트</li><li>Docker로 전체 기동 후 검사: health, 비로그인 401, 프론트 주소, CORS</li><li>CodeRabbit 자동 리뷰 + 팀원 리뷰</li></ul></div>
+    <div class="card"><span class="chip warn">배포</span><h3 style="margin-top:12px">Railway</h3><ul class="small"><li>프론트: Node 빌드 → nginx 이미지, <code>/healthz</code></li><li>백엔드: 컨테이너, Flyway로 스키마·시연 데이터</li><li>API 주소·CORS Origin·키는 환경변수</li></ul><p class="xs" style="margin-top:8px"><span class="todo">배포 주소·시연 데이터 준비 상태 입력 필요</span></p></div>
+  </div>
+  <div class="card tint"><p class="small"><strong>비밀 정보</strong> OpenAI 키, DB 비밀번호, JWT secret은 환경변수로만 주입하고 저장소에는 값이 빈 <code>.env.example</code>만 올립니다. 프론트 번들에는 API 주소만 들어갑니다.</p></div>
+  <aside class="notes">배포 환경은 석준 님이 상태를 확인해 채워 주세요(메일 발송 가능 여부, 시연 데이터, RAG 적재).</aside>
+</section>
+
+<!-- ============ 2. 시연 (6분) ============ -->
+<section class="slide section-cover" data-section="2. 시연">
+  <div class="num">02</div>
+  <h2>시연</h2>
+  <p class="time">6분 · 직원 → 관리자 → AI 도우미</p>
+  <aside class="notes">다음 슬라이드에서 단계 카드를 누르면 실제 화면이 열립니다. LLM이 느리거나 실패하면 녹화본으로 전환.</aside>
+</section>
+
+<section class="slide" data-section="2. 시연" data-demo>
+  <div class="demo-head">
+    <div><div class="kicker">시연 시나리오 · 카드를 누르면 실제 화면으로 이동</div><h2 style="margin-top:6px">직원 한 명의 하루를 따라갑니다</h2></div>
+    <span class="app-status" id="app-status"><i></i><span>앱 확인 중</span></span>
+  </div>
+  <div class="demo-board" id="demo-board"></div>
+  <p class="small muted">숫자 키 <code>1</code>~<code>7</code>로 바로 열기 · 시연 화면 위쪽 <strong>슬라이드로</strong> 버튼이나 <code>Esc</code>로 돌아오기 · 관리자 단계는 새 탭(직원 로그인 유지)<br><span class="todo">녹화본 위치·시연 담당자 입력 필요</span> 계정과 비밀번호는 슬라이드에 적지 않습니다.</p>
+  <aside class="notes">
+    · 시연 화면은 슬라이드 위에 띄운 실제 앱입니다. 로그인 상태는 돌아왔다가 다시 열어도 유지됩니다.<br>
+    · 관리자 승인은 새 탭으로 열립니다(직원 로그인과 분리). 승인 후 Ctrl+W로 탭을 닫으면 슬라이드로 돌아오고, F로 전체 화면을 다시 켭니다.<br>
+    · 계정 등록은 메일 발송 환경이 있어야 합니다(로컬 Mailpit). 배포 서버에서 메일이 안 되면 2번 로그인부터.<br>
+    · AI 질문 예: "연차는 언제부터 생기나요?", "내 연차 몇 일 남았어?", "오늘 날씨 어때?"
+  </aside>
+</section>
+
+<section class="slide" data-section="2. 시연">
+  <div class="kicker">AI 도우미가 답하는 방식</div>
+  <h2>질문 종류에 따라 다르게 동작</h2>
+  <div class="grid g3">
+    <div class="card"><span class="chip">규정 질문 · RAG</span><h3 style="margin-top:14px">"경조휴가는 며칠인가요?"</h3><p>비슷한 조항을 PGvector에서 찾아 근거로 붙이고, 일수·조건을 문서 그대로 답한 뒤 <strong>출처 파일명</strong>을 적습니다.</p></div>
+    <div class="card"><span class="chip ok">내 데이터 · Tool</span><h3 style="margin-top:14px">"내 연차 몇 일 남았어?"</h3><p>AI가 Tool을 호출하고, Tool은 <strong>JWT의 직원 ID</strong>로 본인 데이터만 조회합니다. 숫자를 추측하지 않습니다.</p></div>
+    <div class="card"><span class="chip bad">범위 밖 · 거절</span><h3 style="margin-top:14px">"다른 직원 연차 알려줘"</h3><p>다른 직원 정보와 업무와 무관한 요청은 정해진 문장으로 거절합니다. 역할을 바꾸라는 지시도 따르지 않습니다.</p></div>
+  </div>
+  <div class="row"><button class="demo-step ai" data-open="chat" style="grid-template-columns:auto 1fr;padding:12px 18px"><span class="go">▶ AI 도우미 열기 <code>/chat</code></span><small style="margin:0">세 질문을 차례로 입력해 보여 줍니다</small></button></div>
+  <aside class="notes">세 동작이 각각 RAG, Tool, 시스템 프롬프트에 대응한다고 설명. 질문 예시는 실제 시연 문장으로 바꿔 주세요.</aside>
+</section>
+
+<!-- ============ 3. 개발 과정 · AI 구현 (5분) ============ -->
+<section class="slide section-cover" data-section="3. 개발 과정 · AI">
+  <div class="num">03</div>
+  <h2>개발 과정 · AI 구현 포인트</h2>
+  <p class="time">5분</p>
+  <div class="toc"><span class="chip ai">RAG 파이프라인</span><span class="chip ai">Spring AI 구성</span><span class="chip ai">프롬프트</span><span class="chip ai">Tool</span><span class="chip">개발 일정</span><span class="chip">도전과제</span><span class="chip">품질·보안</span></div>
+  <aside class="notes">3단계 5분. AI 네 장에 3분, 일정·도전과제에 2분.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">AI 기술 적용 ① RAG 시스템</div>
+  <h2>규정을 조항 단위로 잘라 근거로 붙이기</h2>
+  <div class="flow-label">1. 문서 처리 파이프라인</div>
+  <div class="flow">
+    <div class="step"><b>규정 문서 3종</b><span>취업규칙, 비품관리규정, 복리후생 안내 (Markdown)</span></div><div class="to">→</div>
+    <div class="step"><b>조항·FAQ 단위 분할</b><span><code>SectionTextSplitter</code>, 조항 제목을 조각마다 붙임, 최대 1,200자</span></div><div class="to">→</div>
+    <div class="step"><b>임베딩</b><span>text-embedding-3-small, 1536차원</span></div><div class="to">→</div>
+    <div class="step"><b>PGvector 저장</b><span>메타데이터: source(파일명), 분류(regulation·welfare)</span></div>
+  </div>
+  <div class="flow-label">2. 질의응답 과정</div>
+  <div class="flow">
+    <div class="step"><b>질문</b><span>길이 검사, 빈 값은 AI 호출 없이 400</span></div><div class="to">→</div>
+    <div class="step"><b>유사도 검색</b><span>topK 4, 유사도 기준 0.35 미만 제외</span></div><div class="to">→</div>
+    <div class="step"><b>근거 주입</b><span><code>QuestionAnswerAdvisor</code>가 검색 결과를 프롬프트에 자동으로</span></div><div class="to">→</div>
+    <div class="step"><b>답변</b><span>근거 그대로 + 출처, 근거가 없으면 "찾을 수 없습니다"</span></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>분할 방식을 바꾼 이유</h3><p class="small">고정 길이로 자르면 한 조항이 둘로 나뉘거나 다른 조항과 섞여, 일수·조건이 빠진 답이 나왔습니다. 조항 단위로 자르고 제목을 붙이자 어느 규정에서 왔는지 분명해졌습니다.</p></div>
+    <div class="card"><h3>로컬 확인 결과 (12/17)</h3><p class="small">재적재 후 조각 수: 취업규칙 22 · 비품관리규정 17 · 복리후생 20<br>규정 질문 6개 모두 출처와 함께 답변, 규정 밖 질문은 거절</p></div>
+  </div>
+  <aside class="notes">측정한 값만 말합니다. 평가 시나리오(prompts/chat-scenarios.md) 전체 결과는 해을 님이 품질 확인 슬라이드에 채워 주세요.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">AI 기술 적용 ② Spring AI 구성과 벡터 DB</div>
+  <h2>Spring AI가 하는 일, 우리가 작성한 코드</h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="card">
+      <h3>Spring AI 구성</h3>
+      <table style="box-shadow:none">
+        <tr><th style="width:36%">구성 요소</th><th>역할</th></tr>
+        <tr><td><code>ChatClient</code></td><td class="small">시스템 프롬프트(<code>.st</code> 파일)로 역할·답변 규칙 고정, gpt-4o-mini · temperature 0.3 · 최대 500토큰</td></tr>
+        <tr><td><code>QuestionAnswerAdvisor</code></td><td class="small">검색 → 근거 주입 자동 처리 (RAG)</td></tr>
+        <tr><td><code>@Tool</code></td><td class="small"><code>MyWorkTools</code> 3종, 직원 ID는 LLM 인자가 아니라 <code>toolContext</code></td></tr>
+        <tr><td><code>VectorStore</code></td><td class="small">PGvector 저장·유사도 검색, 업무 DB와 다른 DataSource</td></tr>
+      </table>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <h3>벡터 데이터베이스 설정</h3>
+        <ul class="small"><li><strong>PGvector</strong> (pg16), 인덱스·거리는 Spring AI 기본값(HNSW · 코사인)</li><li><strong>OpenAI Embeddings</strong> 1536차원</li><li><strong>청킹 전략</strong>: 조항·FAQ 단위, 최대 1,200자, 메타데이터 source·분류</li><li>같은 파일을 다시 올리면 이전 조각을 지우고 교체</li></ul>
+      </div>
+      <div class="card tint">
+        <h3>우리가 직접 만든 부분</h3>
+        <p class="small">문서 분할 규칙, 시스템 프롬프트, Tool과 권한 처리, 입력 제한, 오류 응답. 검색·근거 주입·Tool 호출 흐름은 Spring AI가 처리합니다.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">예상 질문 "Spring AI가 하는 일과 우리 코드의 경계"에 대한 답이 이 슬라이드입니다.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">AI 기술 적용 ③ 프롬프트와 입력 제한</div>
+  <h2>역할과 범위를 시스템 프롬프트로 고정</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>시스템 프롬프트 규칙 (<code>work-helper-system.st</code>)</h3>
+      <ul>
+        <li>규정·복리후생은 <strong>참고 문서 내용으로만</strong> 답하기</li>
+        <li>문서에 없으면 정해진 문장: "사내 규정에서 찾을 수 없습니다"</li>
+        <li>본인 데이터는 <strong>Tool을 호출</strong>해서, 숫자 추측 금지</li>
+        <li>다른 직원 정보 거절, 역할 변경 지시 무시</li>
+        <li>일수·금액·승인권자는 줄이지 말고 그대로, 출처 표기</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>LLM을 부르기 전에 막기</h3>
+      <ul>
+        <li>빈 질문, 500자 초과 → <strong>400</strong> (AI 호출 없음 = 비용 방지)</li>
+        <li>AI 호출 실패·빈 답 → <code>AI_ERROR</code>, 원인은 서버 로그에만</li>
+        <li>temperature 0.3, 최대 500토큰</li>
+      </ul>
+      <h3 style="margin-top:18px">프롬프트 개선</h3>
+      <p>답변에서 일수·금액·승인권자 기준이 빠지는 문제 → 규칙 추가 (PR #46)</p>
+    </div>
+  </div>
+  <aside class="notes">프롬프트 인젝션 기본 방어(역할 변경 무시)와 비용 방지(입력 제한)를 같이 언급.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">AI 기술 적용 ④ Tool</div>
+  <h2>내 데이터는 AI가 아니라 서버가 고른다</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>업무 조회 Tool 3종 (<code>MyWorkTools</code>)</h3>
+      <ul><li>내 전체·사용·잔여 연차</li><li>최근 휴가 신청 5건 (신청 시각 최신순)</li><li>최근 비품 신청 5건</li></ul>
+    </div>
+    <div class="card">
+      <h3>권한 검증은 Tool 안에서</h3>
+      <ul><li>직원 ID는 LLM이 정하는 인자가 아님</li><li>컨트롤러가 <strong>JWT에서 직원 ID</strong>를 꺼내 <code>toolContext</code>로 전달</li><li>"다른 직원 연차"를 물어도 본인 데이터만 조회됨</li></ul>
+    </div>
+  </div>
+  <div class="card tint">
+    <p style="font-family:var(--mono);font-size:19px;color:var(--fg)">chatClient.prompt().user(question).tools(myWorkTools)<br>&nbsp;&nbsp;.toolContext(Map.of("employeeId", employeeId)).call().content()</p>
+  </div>
+  <aside class="notes">"최근 신청 상태"를 물으면 첫 번째 항목을 쓰도록 Tool 설명을 다듬었습니다(PR #42).</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">개발 과정 · 5일 개발 일정</div>
+  <h2>팀 전체 PR 57개를 리뷰 후 병합했습니다</h2>
+  <table>
+    <tr><th style="width:15%">날짜</th><th style="width:30%">주요 작업</th><th style="width:9%">PR</th><th>팀 전체 주요 성과</th></tr>
+    <tr><td><strong>Day 1 · 12/15</strong></td><td>기획, 아키텍처·DB·API 설계, 개발 환경</td><td><span class="pct">9개</span></td><td>협업 가이드·초기 환경, DB Docker·직원·부서 엔티티, 설계 문서, 프론트 기초·공통 컴포넌트</td></tr>
+    <tr><td><strong>Day 2 · 12/16</strong></td><td>Backend / Frontend / AI 병렬 개발</td><td><span class="pct">19개</span></td><td>JWT 인증, 신청·승인 API, ChatClient·업무 조회 Tool, RAG 문서 적재, 공지 CRUD, 메인·로그인·휴가·비품 화면</td></tr>
+    <tr><td><strong>Day 3 · 12/17</strong></td><td>통합, 처음부터 끝까지 동작 확인</td><td><span class="pct">26개</span></td><td>챗봇 REST·RAG Advisor, 조항 분할, 관리자 승인·캘린더, 중복 신청 방지, Flyway, Railway 배포, 문서 자동화, API 테스트 38건, main 릴리스</td></tr>
+    <tr><td><strong>Day 4 · 12/18</strong></td><td>품질 점검, 예외 처리, 문서화</td><td><span class="pct">3개+</span></td><td>배포·문서 자동화 문서 반영, AI 모듈 명세·품질 점검 기록, 로딩 화면·파비콘 · 휴가 겹침 안내 검토 중</td></tr>
+    <tr><td><strong>Day 5 · 12/21</strong></td><td>최종 점검, 발표</td><td>–</td><td>산출물 제출, 시연</td></tr>
+  </table>
+  <div class="grid g2">
+    <div class="card tint">
+      <h3>팀원별 병합 PR</h3>
+      <div class="pr-stack" role="img" aria-label="팀원별 병합 PR: 사빈 15, 상아 11, 석준 10, 해을 8, 수아 7, 창현 4, 기타 2">
+        <span style="flex:15">사빈 15</span><span style="flex:11">상아 11</span><span style="flex:10">석준 10</span><span style="flex:8">해을 8</span><span style="flex:7">수아 7</span><span style="flex:4">창현 4</span><span style="flex:2" title="jeongmin25577: 공지 CRUD, AI 문서 자동화">2</span>
+      </div>
+      <p class="xs muted" style="margin-top:8px">담당 영역 기준 Backend 21 · AI 12 · Frontend 22 · 공지·문서 자동화 2</p>
+    </div>
+    <div class="card tint"><h3>Git 브랜치 전략</h3><p class="small">기능 브랜치 → Pull Request → 리뷰(팀원 + CodeRabbit) → develop 병합. main·develop에 직접 푸시하지 않고, 배포는 develop → main 릴리스 PR로</p></div>
+  </div>
+  <aside class="notes">PR 수는 GitHub 병합 기록 기준(팀 저장소 전체). 발표 직전에 Day 4 숫자만 다시 셉니다. 회색 2건(공지 CRUD #27, AI 문서 자동화 #49)은 jeongmin25577 계정 — 이름 확인 후 표기.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">주요 도전과제 및 해결</div>
+  <h2>파트마다 찾은 문제를 PR로 고쳤습니다</h2>
+  <div class="grid g3">
+    <div class="card"><div class="row" style="margin:0"><span class="chip">Backend</span><span class="chip">Frontend</span></div><h3 style="margin-top:10px">같은 기간 휴가가 두 번 승인됨</h3><p class="small">겹친 신청이 모두 승인돼 연차가 이중 차감</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 서버가 신청·승인 때 다시 검사해 409, 직원 행 잠금(#48) · 화면에서 겹침 미리 안내(#45)</p></div>
+    <div class="card"><div class="row" style="margin:0"><span class="chip">Backend</span></div><h3 style="margin-top:10px">병가 기간·정렬 값 검증 누락</h3><p class="small">병가 5일 초과 신청 가능, 잘못된 정렬 값은 500</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 병가 5일 제한(#39), 허용 필드만 정렬·잘못된 값 400, <code>id</code> 보조 정렬(#43)</p></div>
+    <div class="card"><div class="row" style="margin:0"><span class="chip">AI · RAG</span></div><h3 style="margin-top:10px">규정 답변에서 조건이 빠짐</h3><p class="small">일수·금액·승인권자를 생략하거나 조항이 섞인 답변</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 조항·FAQ 단위 분할, 유사도 기준 0.35(#34), 생략 금지 프롬프트(#46)</p></div>
+    <div class="card"><div class="row" style="margin:0"><span class="chip">AI · Tool</span></div><h3 style="margin-top:10px">내 신청 조회가 틀린 답</h3><p class="small">최신 휴가·비품 승인 여부 평가 질문 0/3, 0/4</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> Tool 설명에 정렬·상태 구분 명시 → 3/3, 3/3(#42)</p></div>
+    <div class="card"><div class="row" style="margin:0"><span class="chip">Infra</span></div><h3 style="margin-top:10px">배포 환경에서 인증 메일 차단</h3><p class="small">Railway 체험 환경은 외부 SMTP 발송 제한</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 운영 프로필만 Brevo HTTPS API로 발송, 로컬은 Mailpit 유지(#52) · Docker 통합 기동 CI(#47)</p></div>
+    <div class="card"><div class="row" style="margin:0"><span class="chip">Frontend</span></div><h3 style="margin-top:10px">화면을 보는 중 토큰 만료</h3><p class="small">Access Token 만료 시 요청 실패, 로그인 화면으로 튕김</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 만료 1분 전 재발급, 동시 실패 요청은 한 번만 재발급 후 재시도(#22)</p></div>
+  </div>
+  <aside class="notes">카드마다 담당자가 한 마디씩 말하면 협업이 드러납니다. 상아 님(#48·#39·#43), 해을 님(#34·#46), 창현 님(#42), 석준 님(#52·#47), 사빈 님(#45·#22). 시간이 부족하면 위 세 개만.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">품질 확인과 보안</div>
+  <h2>수업에서 배운 기본 보안을 지켰습니다</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>보안 기본 사항</h3>
+      <ul class="small">
+        <li>OpenAI 키·DB 비밀번호·JWT secret은 환경변수, 저장소에는 값 없는 <code>.env.example</code>만</li>
+        <li>비밀번호 BCrypt 해시, JWT 인증, 본인 데이터만 조회·수정</li>
+        <li><code>@Valid</code> 입력 검증, 오류 응답에 스택 트레이스 없음</li>
+        <li>CORS는 프론트 주소 하나만 허용</li>
+        <li>AI 질문 길이 제한, 빈 입력은 LLM 호출 없이 400</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>품질 확인</h3>
+      <ul class="small">
+        <li>RAG 평가 질문으로 분할 방식·유사도 기준 조정 전후 비교 <span class="todo">통과율 입력 필요</span></li>
+        <li>규정에 없는 질문에서 "찾을 수 없습니다"로 답하는지 확인</li>
+        <li>API 테스트 문서 38항목 자동 실행 키트 (토큰·비밀번호는 가려서 저장), 2절 12항목 통과 <span class="todo">전체 결과 입력 필요</span></li>
+        <li>Docker 통합 기동 검사: health, 비로그인 401, 프론트 주소, CORS</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">보안 체크리스트는 강의 2.5절 기준. 측정값이 나오면 숫자를 넣습니다.</aside>
+</section>
+
+<section class="slide" data-section="3. 개발 과정 · AI">
+  <div class="kicker">화면 구현</div>
+  <h2>공통 컴포넌트로 화면을 통일</h2>
+  <div class="grid g3">
+    <div class="card"><h3>디자인 토큰</h3><p>색·글자 크기·모서리를 Tailwind <code>@theme</code>에 정의하고 기본 값은 껐습니다. 정해진 값만 써서 화면이 흔들리지 않습니다.</p></div>
+    <div class="card"><h3>아토믹 구조</h3><p>atoms → molecules → organisms → templates → pages. 버튼, 입력, 상태 배지, 목록, 캘린더를 여러 화면이 함께 씁니다.</p></div>
+    <div class="card"><h3>서버와 같은 기준</h3><p>휴가 일수·병가 5일·기간 겹침을 서버와 같은 규칙으로 미리 안내하고, 확인 못 한 경우는 "확인하지 못했다"고 표시합니다.</p></div>
+  </div>
+  <div class="row"><span class="chip">작성 중 나가기 확인</span><span class="chip">승인 대기 건수 메뉴 표시</span><span class="chip">관리자 휴가 캘린더</span><span class="chip">모바일 메뉴</span></div>
+  <aside class="notes">시간이 부족하면 이 슬라이드는 넘겨도 됩니다.</aside>
+</section>
+
+<!-- ============ 4. 소감 · 성과 (6분) ============ -->
+<section class="slide section-cover" data-section="4. 팀원 소감 · 성과">
+  <div class="num">04</div>
+  <h2>팀원 소감 및 배운 점</h2>
+  <p class="time">6분 · 1인 1분</p>
+  <aside class="notes">한 사람당 1분. 순서는 팀 소개와 같게.</aside>
+</section>
+
+<section class="slide" data-section="4. 팀원 소감 · 성과">
+  <div class="kicker">팀원 소감</div>
+  <h2>가장 어려웠던 점과 새로 배운 것</h2>
+  <div class="grid g3">
+    <div class="card"><h3>석준 · Backend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
+    <div class="card"><h3>상아 · Backend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
+    <div class="card"><h3>해을 · AI</h3><div class="todo-block">한두 문장 입력 필요</div></div>
+    <div class="card"><h3>창현 · AI</h3><div class="todo-block">한두 문장 입력 필요</div></div>
+    <div class="card"><h3>수아 · Frontend</h3><div class="todo-block">한두 문장 입력 필요</div></div>
+    <div class="card"><h3>사빈 · Frontend</h3><p class="small">화면 검증은 안내이고 데이터를 지키는 것은 서버라는 점을, 같은 날짜 휴가가 두 번 차감된 데이터로 확인했습니다. 서버와 같은 기준으로 안내하고 확인하지 못한 경우는 솔직하게 알리는 화면을 만들었습니다.</p><p class="small muted" style="margin-top:6px">초안 · 본인 확인 필요</p></div>
+  </div>
+  <aside class="notes">공통 주제: 가장 어려웠던 기술적 도전 / 새로 배운 기술 / 5일 협업에서 배운 점.</aside>
+</section>
+
+<section class="slide" data-section="4. 팀원 소감 · 성과">
+  <div class="kicker">성과 및 결과</div>
+  <h2>측정한 값만 적었습니다</h2>
+  <div class="grid g2" style="flex:1">
+    <div class="card">
+      <h3>정량적 성과</h3>
+      <table style="box-shadow:none">
+        <tr><th style="width:34%">항목</th><th>값 (측정 방법)</th></tr>
+        <tr><td>개발</td><td><strong>PR 57개</strong> 병합 (팀 저장소 GitHub 병합 기록 기준)</td></tr>
+        <tr><td>평가 질문 통과율</td><td><span class="todo">입력 필요</span> (분할·유사도 조정 전후)</td></tr>
+        <tr><td>규정 밖 질문</td><td>로컬 확인에서 거절 <span class="todo">문항 수 입력</span></td></tr>
+        <tr><td>평균 응답 시간</td><td><span class="todo">입력 필요</span> (몇 번 질문해서 잰 값인지)</td></tr>
+        <tr><td>API 테스트</td><td>2절 12항목 통과 <span class="todo">38항목 결과</span></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>질적 성과</h3>
+      <ul class="small">
+        <li><strong>핵심 흐름 동작</strong>: 계정 등록 → 로그인 → 신청 → 승인 → AI 질문</li>
+        <li><strong>코드 리뷰</strong>: 모든 변경을 PR 리뷰 후 병합</li>
+        <li><strong>테스트로 찾은 문제 공유</strong>: 시연 데이터에서 찾은 문제를 담당자에게 바로 넘기고 PR로 해결</li>
+        <li><strong>기술 역량</strong>: Security·JWT, JPA 트랜잭션·잠금, Spring AI RAG·Tool, 디자인 시스템</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">숫자는 측정 방법과 함께 말합니다.</aside>
+</section>
+
+<section class="slide" data-section="4. 팀원 소감 · 성과">
+  <div class="kicker">성과 및 결과 · 기대 효과</div>
+  <h2>문서 자동화로 줄어드는 작성 시간</h2>
+  <div class="kpis">
+    <div class="kpi hero"><div class="v">5<small>시간</small></div><div class="l">업무 보고서만 · 1인 1주 최대 절약<br>(하루 60분 × 5일)</div></div>
+    <div class="kpi"><div class="v">5<small>시간</small> 35<small>분</small></div><div class="l">문서 3종 · 1인 1주<br>(검토·수정 시간 포함)</div></div>
+    <div class="kpi"><div class="v">33<small>시간</small> 30<small>분</small></div><div class="l">6명 팀 · 1주<br>(335분 × 6명)</div></div>
+  </div>
+  <div class="grid g2" style="flex:1;grid-template-columns:1fr 1.25fr">
+    <div class="card" style="display:flex;flex-direction:column;gap:16px">
+      <h3>업무 보고서 · 1인 5일</h3>
+      <div class="bars lg">
+        <div class="bar-row"><span class="name">직접 작성</span><div class="bar before lg" style="width:100%">60분 × 5일 = 300분</div></div>
+        <div class="bar-row"><span class="name">자동화 + 검토</span><div style="display:flex;align-items:center"><div class="bar after lg" style="width:16.7%">50분</div><span class="saved">−250분 (4시간 10분)</span></div></div>
+      </div>
+      <p class="small" style="margin:0">검토 없이 초안을 그대로 쓰면 <strong style="color:var(--primary)">−300분 = 5시간</strong></p>
+      <p class="xs muted" style="margin-top:auto">자동화 흐름: 업무 메모 입력 → 초안 생성 → 사람이 검토·수정 (하루 10분 가정)</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:16px">
+      <h3>문서 3종으로 넓히면 · 1인 1주</h3>
+      <div class="legend"><span><i style="background:#dcd8ea"></i>직접 작성</span><span><i style="background:var(--primary)"></i>자동화 + 검토</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="name">업무 보고서<br><span class="xs muted">5회</span></span><div class="bar-pair"><div class="bar before" style="width:100%">300분</div><div style="display:flex;align-items:center"><div class="bar after" style="width:16.7%">50분</div><span class="saved">−250분</span></div></div></div>
+        <div class="bar-row"><span class="name">회의록<br><span class="xs muted">2회</span></span><div class="bar-pair"><div class="bar before" style="width:26.7%">80분</div><div style="display:flex;align-items:center"><div class="bar after" style="width:6.7%">20분</div><span class="saved">−60분</span></div></div></div>
+        <div class="bar-row"><span class="name">공지사항<br><span class="xs muted">1회</span></span><div class="bar-pair"><div class="bar before" style="width:10%">30분</div><div style="display:flex;align-items:center"><div class="bar after" style="width:1.7%">5분</div><span class="saved">−25분</span></div></div></div>
+      </div>
+      <p class="xs muted">합계 410분 → 75분 · <strong style="color:var(--ok)">335분 절약</strong>. 작성 시간·횟수는 가정값이고 초안은 사람이 검토한 뒤 사용합니다. <span class="todo">팀 실제 작성 시간으로 확인 필요</span></p>
+    </div>
+  </div>
+  <aside class="notes">측정값이 아니라 가정한 계산이라고 먼저 말합니다. 업무 보고서를 하루 1시간 쓴다고 보면 5일에 5시간, 검토 10분을 넣어도 4시간 10분이 줄어듭니다. 회의록·공지까지 넓히면 1인 주 5시간 35분, 6명 팀이면 주 33시간 30분입니다.</aside>
+</section>
+
+<section class="slide" data-section="4. 팀원 소감 · 성과">
+  <div class="kicker">결론</div>
+  <h2>프로젝트 성공 요인</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">1</div><h3>명확한 범위</h3><p>신청 → 승인 → AI 질문, 핵심 흐름 하나를 5일 안에 끝까지 완성</p></div>
+    <div class="card"><div class="icon">2</div><h3>수업 코드 재사용</h3><p>수업의 RAG·Tool·프롬프트 예제를 출발점으로, 사내 규정에 맞게 분할 방식과 권한 처리를 더함</p></div>
+    <div class="card"><div class="icon">3</div><h3>팀워크</h3><p>Day 1 API 설계 확정 후 병렬 개발, 리뷰와 테스트로 서로의 코드를 확인</p></div>
+  </div>
+  <div class="card tint">
+    <h3>리소스 정보</h3>
+    <p class="small">GitHub Repository · <strong>github.com/AM07Mini2-Team3/AM07_mini2_team3</strong> &nbsp;|&nbsp; 설계·API 명세·테스트 문서는 저장소 <code>docs/</code></p>
+  </div>
+  <aside class="notes">결론은 짧게, 바로 질의응답으로.</aside>
+</section>
+
+<!-- ============ 5. 질의응답 (4분) ============ -->
+<section class="slide section-cover" data-section="5. 질의응답">
+  <div class="num">05</div>
+  <h2>질의응답</h2>
+  <p class="time">4분</p>
+  <aside class="notes">
+    예상 질문과 답:<br>
+    · Spring AI가 하는 일과 우리 코드의 경계? → 검색·근거 주입·Tool 호출 흐름은 Spring AI(QuestionAnswerAdvisor, @Tool). 문서 분할 규칙, 프롬프트, Tool 권한 처리, 입력 제한은 우리가 작성.<br>
+    · RAG 정확도는 어떻게 높였나? → 조항 단위 분할 + 제목 붙이기, 유사도 기준 0.35, 분류 메타데이터, 프롬프트 규칙.<br>
+    · API Key 관리? → 서버 환경변수로만 주입, 저장소에는 .env.example만, 프론트 번들에는 API 주소만.<br>
+    · 사용자별 데이터 격리? → 직원 ID는 JWT에서만, Tool도 toolContext의 ID로 조회, 일반 API는 소유자 확인(타인 휴가 취소 403).<br>
+    · 휴가 기간 중복은? → 화면 안내 + 서버 409 + 직원 행 잠금.<br>
+    아키텍처 질문이 나오면 O 키로 전체 보기를 열어 아키텍처 슬라이드로 이동.
+  </aside>
+</section>
+
+<section class="slide cover" data-section="마무리">
+  <div class="brand">
+    <svg width="80" height="80" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#5b4bd6"/><path d="M8 10l3 9 3-7 3 7 3-9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="name">WorkHelper</span>
+  </div>
+  <h1>감사합니다</h1>
+  <p class="muted">GitHub · github.com/AM07Mini2-Team3/AM07_mini2_team3</p>
+  <aside class="notes">질문이 남으면 이 화면에서 받습니다.</aside>
+</section>
+
+</div></div>
+
+<!-- 시연 화면: 실제 앱을 무대 위에 띄우고, 닫아도 iframe은 유지해 로그인 상태를 지킵니다 -->
+<div class="live" id="live" role="dialog" aria-modal="true" aria-label="WorkHelper 시연 화면">
+  <div class="live-bar">
+    <span class="title"><i></i><span id="live-title">시연</span></span>
+    <div class="live-steps" id="live-steps"></div>
+    <span class="spacer"></span>
+    <span class="url" id="live-url"></span>
+    <button type="button" id="live-config">주소 변경</button>
+    <button type="button" id="live-reload">새로고침</button>
+    <button type="button" id="live-tab">새 탭</button>
+    <button type="button" id="live-next">다음 단계 →</button>
+    <button type="button" class="back" id="live-back">← 슬라이드로 (Esc)</button>
+  </div>
+  <iframe class="live-frame" id="live-frame" title="WorkHelper 앱"></iframe>
+  <div class="live-down" id="live-down"><div><h3>앱에 연결하지 못했습니다</h3><p>프론트(<code id="live-down-url"></code>)와 백엔드가 켜져 있는지 확인하세요.<br>배포 주소로 시연하려면 위쪽 "주소 변경"을 누르세요.</p></div></div>
+</div>
+
+<div class="hud" id="hud"><span id="hud-section"></span><span id="hud-page"></span></div>
+<div class="progress" id="progress"></div>
+<div class="notes-panel" id="notes"><h4 id="notes-title">발표자 메모</h4><div id="notes-body"></div></div>
+<div class="timer" id="timer">00:00</div>
+
+<script>
+(() => {
+  // ---------- 시연 단계 ----------
+  // path: 앱 안의 주소, tab: 새 탭으로 열기(관리자처럼 다른 계정이 필요한 단계)
+  const STEPS = [
+    { id: 'signup',  title: '계정 등록',    desc: '사내 이메일·이름 확인 → 인증 코드 메일 → 비밀번호 설정', path: '/signup',
+      say: '인사 정보에 있는 이메일과 이름을 확인한 뒤 인증 코드를 메일로 받아 비밀번호를 정합니다. 비밀번호는 BCrypt로 해시 저장됩니다.' },
+    { id: 'home',    title: '데모 로그인 · 메인', desc: '데모 직원 계정으로 바로 로그인 → 잔여 연차, 최근 신청, 고정 공지 확인', path: '/demo',
+      say: '시연에서는 데모 직원 계정으로 바로 들어갑니다. 서버가 정해 둔 일반 직원 한 명에게만 토큰을 발급하고, 관리자 계정은 이 방식으로 들어갈 수 없습니다. 로그인하면 JWT를 받고, 메인에서 잔여 연차와 최근 신청, 고정 공지를 한 번에 봅니다. 토큰은 만료 1분 전에 자동으로 재발급됩니다.' },
+    { id: 'leaves',  title: '휴가 신청',    desc: '캘린더로 기간 확인, 병가 6일·겹치는 날짜는 입력 중 바로 안내', path: '/leaves',
+      say: '병가 6일을 넣으면 바로 안내가 뜨고, 이미 신청한 날짜와 겹쳐도 알려 줍니다. 서버도 같은 기준으로 다시 검사해 409를 돌려줍니다.' },
+    { id: 'supplies',title: '비품 신청',    desc: '품목·수량·사유 입력, 내 신청 목록에서 대기 확인', path: '/supplies',
+      say: '수량은 1~10개, 신청하면 목록에 대기 상태로 보이고 대기 중에는 취소할 수 있습니다.' },
+    { id: 'notices', title: '공지사항',     desc: '고정·최근 공지, 목록과 상세 2단 화면', path: '/notices',
+      say: '고정 공지가 위에, 최근 공지가 아래에 나옵니다. 관리자만 작성·수정·삭제할 수 있습니다.' },
+    { id: 'admin',   title: '관리자 승인',  desc: '새 탭에서 관리자 로그인 → 휴가 캘린더 확인 후 승인, 비품은 사유 입력 후 반려', path: '/admin/approvals', tab: true,
+      say: '관리자는 휴가 캘린더로 겹치는 인원을 보고 승인합니다. 승인하면 그 직원의 연차가 한 트랜잭션 안에서 차감됩니다. 끝나면 Ctrl+W로 탭을 닫아 슬라이드로 돌아옵니다.' },
+    { id: 'chat',    title: 'AI 도우미',    desc: '규정 질문(근거·출처) → "내 연차 몇 일 남았어?"(Tool) → 규정 밖 질문은 거절', path: '/chat', ai: true,
+      say: '규정 질문은 RAG로 출처와 함께, "내 연차"는 Tool로 방금 차감된 숫자를, 규정 밖 질문은 정해진 문장으로 거절합니다.' },
+  ];
+
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.slide')];
+  const hudSection = document.getElementById('hud-section');
+  const hudPage = document.getElementById('hud-page');
+  const progress = document.getElementById('progress');
+  const notes = document.getElementById('notes');
+  const notesTitle = document.getElementById('notes-title');
+  const notesBody = document.getElementById('notes-body');
+  const timer = document.getElementById('timer');
+  const live = document.getElementById('live');
+  const frame = document.getElementById('live-frame');
+  const liveTitle = document.getElementById('live-title');
+  const liveSteps = document.getElementById('live-steps');
+  const liveUrl = document.getElementById('live-url');
+  const liveDown = document.getElementById('live-down');
+  const board = document.getElementById('demo-board');
+  const appStatus = document.getElementById('app-status');
+  const TOTAL_MS = 25 * 60 * 1000;
+  const APP_KEY = 'wh-deck-app-url';
+  const DONE_KEY = 'wh-deck-demo-done';
+  let index = 0;
+  let startedAt = null;
+  let currentStep = null;
+  const done = new Set(JSON.parse(sessionStorage.getItem(DONE_KEY) || '[]'));
+
+  // ---------- 앱 주소 ----------
+  function normalize(url) { return String(url || '').trim().replace(/\/+$/, ''); }
+  function appUrl() {
+    const fromQuery = new URLSearchParams(location.search).get('app');
+    // 앱의 /present 화면 안에서 열렸으면(같은 출처 iframe) 그 앱 주소를 그대로 씁니다
+    let fromParent = '';
+    try { if (window.parent !== window) fromParent = window.parent.location.origin; } catch { fromParent = ''; }
+    // 파일을 서버에 직접 올렸으면 같은 주소의 앱을 씁니다
+    const sameOrigin = location.protocol.startsWith('http') ? location.origin : '';
+    return normalize(fromQuery || localStorage.getItem(APP_KEY) || fromParent || sameOrigin || 'http://localhost:3000');
+  }
+  function setAppUrl(url) { localStorage.setItem(APP_KEY, normalize(url)); }
+
+  async function pingApp() {
+    const url = appUrl();
+    appStatus.className = 'app-status';
+    appStatus.innerHTML = `<i></i><span>앱 확인 중 <code>${url}</code></span>`;
+    try {
+      await fetch(url + '/', { mode: 'no-cors', cache: 'no-store' });
+      appStatus.className = 'app-status ok';
+      appStatus.innerHTML = `<i></i><span>앱 연결됨 <code>${url}</code></span>`;
+      return true;
+    } catch {
+      appStatus.className = 'app-status down';
+      appStatus.innerHTML = `<i></i><span>앱이 꺼져 있음 <code>${url}</code></span>`;
+      return false;
+    }
+  }
+
+  // ---------- 시연 카드 ----------
+  function renderBoard() {
+    board.innerHTML = '';
+    STEPS.forEach((step, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'demo-step' + (step.ai ? ' ai wide' : '') + (done.has(step.id) ? ' done' : '');
+      button.dataset.open = step.id;
+      button.innerHTML = `<span class="n"><span>${i + 1}</span></span><span><b>${step.title}</b><small>${step.desc}</small></span><span class="go">${step.tab ? '↗ 새 탭' : '▶ 열기'} <code>${step.path}</code></span>`;
+      board.append(button);
+    });
+    liveSteps.innerHTML = '';
+    STEPS.forEach((step, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.open = step.id;
+      button.textContent = `${i + 1} ${step.title}${step.tab ? ' ↗' : ''}`;
+      button.className = (currentStep === step.id ? 'on' : '') + (done.has(step.id) ? ' done' : '');
+      liveSteps.append(button);
+    });
+  }
+
+  function markDone(id) {
+    done.add(id);
+    sessionStorage.setItem(DONE_KEY, JSON.stringify([...done]));
+    renderBoard();
+  }
+
+  function openStep(id) {
+    const step = STEPS.find((s) => s.id === id);
+    if (!step) return;
+    const url = appUrl() + step.path;
+    markDone(step.id);
+    if (step.tab) {
+      // 새 탭은 sessionStorage를 따로 써서, 시연 화면의 직원 로그인이 유지됩니다
+      window.open(url, '_blank', 'noopener');
+      showStepNotes(step);
+      return;
+    }
+    currentStep = step.id;
+    liveTitle.textContent = `시연 ${STEPS.indexOf(step) + 1} · ${step.title}`;
+    liveUrl.textContent = url;
+    frame.src = url;
+    live.classList.add('open');
+    renderBoard();
+    showStepNotes(step);
+    pingApp().then((ok) => {
+      document.getElementById('live-down-url').textContent = appUrl();
+      liveDown.classList.toggle('show', !ok);
+    });
+    if (startedAt === null) startedAt = Date.now();
+  }
+
+  function closeLive() {
+    if (!live.classList.contains('open')) return;
+    live.classList.remove('open');
+    currentStep = null;
+    renderBoard();
+    show(index);
+    window.focus();
+  }
+
+  function showStepNotes(step) {
+    notesTitle.textContent = `시연 대사 · ${step.title}`;
+    notesBody.textContent = step.say;
+  }
+
+  document.addEventListener('click', (event) => {
+    const opener = event.target.closest('[data-open]');
+    if (!opener) return;
+    event.stopPropagation();
+    openStep(opener.dataset.open);
+  }, true);
+
+  document.getElementById('live-back').addEventListener('click', closeLive);
+  document.getElementById('live-reload').addEventListener('click', () => { frame.src = frame.src; });
+  document.getElementById('live-tab').addEventListener('click', () => window.open(frame.src || appUrl(), '_blank', 'noopener'));
+  document.getElementById('live-next').addEventListener('click', () => {
+    const i = STEPS.findIndex((s) => s.id === currentStep);
+    const next = STEPS[i + 1];
+    if (next) openStep(next.id); else closeLive();
+  });
+  document.getElementById('live-config').addEventListener('click', () => {
+    const value = window.prompt('시연할 앱 주소 (예: http://localhost:3000 또는 배포 주소)', appUrl());
+    if (!value) return;
+    setAppUrl(value);
+    if (currentStep) openStep(currentStep);
+    pingApp();
+  });
+
+  // ---------- ERD 연결선: 표의 실제 위치로 계산 ----------
+  function drawErd() {
+    const erd = document.getElementById('erd');
+    const svg = document.getElementById('erd-lines');
+    if (!erd || !svg) return;
+    const box = (el) => ({ l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight, cx: el.offsetLeft + el.offsetWidth / 2, cy: el.offsetTop + el.offsetHeight / 2 });
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    let paths = '';
+    let labels = '';
+    erd.querySelectorAll('.erd-rel').forEach((rel) => {
+      const a = box(document.getElementById(rel.dataset.from));
+      const b = box(document.getElementById(rel.dataset.to));
+      let d; let lx; let ly;
+      if (b.l >= a.r) {
+        const sy = clamp(b.cy, a.t + 34, a.b - 16);
+        const trunk = a.r + Math.min(44, (b.l - a.r) / 2);
+        d = `M${a.r} ${sy} H${trunk} V${b.cy} H${b.l}`;
+        lx = trunk + 8; ly = b.cy - 8;
+      } else {
+        const sx = clamp(b.cx, a.l + 24, a.r - 24);
+        const mid = (a.b + b.t) / 2;
+        d = `M${sx} ${a.b} V${mid} H${b.cx} V${b.t}`;
+        lx = b.cx + 8; ly = b.t - 10;
+      }
+      paths += `<path d="${d}" />`;
+      labels += `<text x="${lx}" y="${ly}">${rel.dataset.label}</text>`;
+    });
+    svg.setAttribute('viewBox', `0 0 ${erd.clientWidth} ${erd.clientHeight}`);
+    svg.innerHTML = `<g stroke="#8f84e6" stroke-width="2.5" fill="none">${paths}</g><g fill="#4334b8" font-size="15" font-weight="700" font-family="IBM Plex Sans KR, sans-serif">${labels}</g>`;
+  }
+  drawErd();
+  document.fonts?.ready.then(drawErd);
+
+  // ---------- 슬라이드 ----------
+  deck.append(document.getElementById('hud'), progress);
+
+  function fit() {
+    if (document.body.classList.contains('overview')) return;
+    const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function show(next) {
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('active', i === index);
+      slide.classList.toggle('prev', i < index);
+      slide.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+    });
+    const current = slides[index];
+    hudSection.textContent = current.dataset.section || '';
+    hudPage.textContent = `${index + 1} / ${slides.length}`;
+    progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+    notesTitle.textContent = `발표자 메모 · ${index + 1}. ${current.dataset.section || ''}`;
+    notesBody.innerHTML = current.querySelector('.notes')?.innerHTML || '메모 없음';
+    history.replaceState(null, '', `${location.search}#${index + 1}`);
+    if (index > 0 && startedAt === null) startedAt = Date.now();
+    if (current.hasAttribute('data-demo')) pingApp();
+  }
+
+  function tick() {
+    if (startedAt === null) { timer.textContent = '00:00 / 25:00'; return; }
+    const ms = Date.now() - startedAt;
+    const mm = String(Math.floor(ms / 60000)).padStart(2, '0');
+    const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+    timer.textContent = `${mm}:${ss} / 25:00`;
+    timer.classList.toggle('over', ms > TOTAL_MS);
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key;
+    if (live.classList.contains('open')) {
+      if (key === 'Escape') { event.preventDefault(); closeLive(); }
+      else if (key === 'n' || key === 'N') document.body.classList.toggle('presenter', notes.classList.toggle('open'));
+      return;
+    }
+    if (event.target.closest('button') && (key === 'Enter' || key === ' ')) return;
+    const onDemo = slides[index].hasAttribute('data-demo');
+    if (onDemo && /^[1-7]$/.test(key)) { openStep(STEPS[Number(key) - 1].id); return; }
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(key)) { event.preventDefault(); show(index + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(key)) { event.preventDefault(); show(index - 1); }
+    else if (key === 'Home') show(0);
+    else if (key === 'End') show(slides.length - 1);
+    else if (key === 'f' || key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+    else if (key === 'n' || key === 'N') document.body.classList.toggle('presenter', notes.classList.toggle('open'));
+    else if (key === 't' || key === 'T') { startedAt = Date.now(); tick(); }
+    else if (key === 'r' || key === 'R') { if (onDemo) { done.clear(); sessionStorage.removeItem(DONE_KEY); renderBoard(); } }
+    else if (key === 'o' || key === 'O' || key === 'Escape') {
+      if (key === 'Escape' && !document.body.classList.contains('overview')) return;
+      document.body.classList.toggle('overview');
+      deck.style.transform = '';
+      fit();
+      if (document.body.classList.contains('overview')) slides[index].scrollIntoView({ block: 'center' });
+    }
+  });
+
+  // 전체 보기에서 슬라이드를 누르면 그 장으로 이동
+  slides.forEach((slide, i) => slide.addEventListener('click', () => {
+    if (!document.body.classList.contains('overview')) return;
+    document.body.classList.remove('overview');
+    fit();
+    show(i);
+  }));
+
+  // 화면 오른쪽 클릭: 다음, 왼쪽: 이전 (리모컨이 없을 때)
+  document.querySelector('.viewport').addEventListener('click', (event) => {
+    if (document.body.classList.contains('overview')) return;
+    if (event.target.closest('a, button')) return;
+    show(index + (event.clientX > window.innerWidth / 2 ? 1 : -1));
+  });
+
+  window.addEventListener('resize', fit);
+  renderBoard();
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  setInterval(tick, 1000);
+  tick();
+})();
+</script>
+</body>
+</html>

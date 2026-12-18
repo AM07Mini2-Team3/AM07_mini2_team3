@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import NoticeFormPage from './pages/NoticeFormPage.jsx';
 import DocumentAutomationPage from './pages/DocumentAutomationPage.jsx';
 import NoticePage from './pages/NoticePage.jsx';
+import PresentationPage from './pages/PresentationPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import SupplyPage from './pages/SupplyPage.jsx';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './routes/AuthGate.jsx';
@@ -40,6 +41,10 @@ export default function App() {
             <Route path={ROUTES.NOTICE_EDIT(':noticeId')} element={<NoticeFormPage />} />
             <Route path={ROUTES.ADMIN_APPROVALS} element={<AdminApprovalPage />} />
           </Route>
+        </Route>
+        {/* 발표 자료: 관리자 전용, 사이드바 없이 화면 전체 */}
+        <Route element={<AdminRoute />}>
+          <Route path={ROUTES.PRESENT} element={<PresentationPage />} />
         </Route>
       </Route>
 
