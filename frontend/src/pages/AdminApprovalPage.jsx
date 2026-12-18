@@ -29,6 +29,7 @@ import {
   SUPPLY_SORTS,
 } from '../utils/adminRequests.js';
 import { maxOthersOnSameDay } from '../utils/leaveCalendar.js';
+import { LEAVE_OVERLAP_CODE } from '../utils/leaveValidation.js';
 
 const KIND = {
   leaves: { label: '휴가', describe: describeLeave, summarize: summarizeLeave, approve: approveLeave, reject: rejectLeave },
@@ -108,10 +109,15 @@ export default function AdminApprovalPage() {
     setTarget(null);
     setFocusListTick((n) => n + 1);
     const done = action === 'approve' ? '승인' : '반려';
+    let failMessage = result.message; // 다른 관리자가 먼저 처리한 경우 등
+    if (result.code === LEAVE_OVERLAP_CODE) {
+      // 서버 문구("기존 휴가 신청과 기간이 겹칩니다.")만으로는 관리자가 다음에 할 일을 알기 어려워 풀어서 안내
+      failMessage = `${config.describe(row)} 신청은 ${row.employeeName} 님의 이미 승인된 휴가와 기간이 겹쳐 승인할 수 없어요. 캘린더에서 확인한 뒤 반려해 주세요.`;
+    }
     setNotice(
       result.ok
         ? { message: `${config.describe(row)} 신청을 ${done}했어요.`, tone: 'info' }
-        : { message: result.message, tone: 'error' }, // 다른 관리자가 먼저 처리한 경우 등
+        : { message: failMessage, tone: 'error' },
     );
     // 성공·실패 모두 최신 상태로 맞춤
     (targetKind === 'leaves' ? leaveList : supplyList).reload();

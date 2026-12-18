@@ -1,7 +1,8 @@
 /**
  * 휴가 신청 입력 검증과 일수 계산
- * 날짜·반차·주말 연차·잔여·병가 일수는 백엔드 LeaveService와 같은 규칙이고 서버가 다시 검사합니다.
- * 기존 휴가와의 기간 겹침은 아직 서버 검사가 없어(백엔드 작업 예정) 화면에서만 확인합니다.
+ * 날짜·반차·주말 연차·잔여·병가 일수·기간 겹침은 백엔드 LeaveService와 같은 규칙이고 서버가 다시 검사합니다.
+ * 겹침 기준(내 대기·승인 휴가, 시작일·종료일 포함)도 서버와 같아, 화면 검사를 통과했는데 서버가 막는 경우는
+ * 다른 탭에서 방금 낸 신청처럼 화면 목록이 오래된 때뿐입니다. (서버 응답 409 OVERLAPPING_LEAVE_REQUEST)
  */
 
 import { LEAVE_TYPE_LABEL } from '../constants/leaveType.js';
@@ -61,6 +62,15 @@ export function findOverlappingLeave({ startDate, endDate }, existing) {
   if (!startDate || !endDate || endDate < startDate) return null;
   return existing.find((leave) => leave.startDate <= endDate && leave.endDate >= startDate) ?? null;
 }
+
+/** 서버 409 OVERLAPPING_LEAVE_REQUEST 코드 */
+export const LEAVE_OVERLAP_CODE = 'OVERLAPPING_LEAVE_REQUEST';
+
+/**
+ * 서버가 겹침으로 막았을 때 기간 칸에 보일 문구. 화면 검사 문구("…와 기간이 겹쳐요.")와 말투를 맞춤.
+ * 휴가 목록을 다시 불러오면 어떤 휴가와 겹치는지 나오는 화면 검사 문구로 바뀝니다.
+ */
+export const LEAVE_OVERLAP_MESSAGE = '이미 신청한 휴가와 기간이 겹쳐요. 캘린더에서 날짜를 확인해 주세요.';
 
 /** 기간 문제를 붙일 칸: 반차는 종료일이 잠겨 있어 시작일, 그 외는 종료일 */
 export const leavePeriodField = (type) => (type === 'HALF' ? 'startDate' : 'endDate');

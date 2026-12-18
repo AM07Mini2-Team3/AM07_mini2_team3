@@ -145,11 +145,11 @@ src/
 │   ├── LoginPage.jsx              # ✅
 │   ├── SignupPage.jsx             # ✅ 3단계 진행 상태 · API 호출 (단계·비밀번호는 화면 상태에만)
 │   ├── HomePage.jsx
-│   ├── LeavePage.jsx
+│   ├── LeavePage.jsx              # ✅ 휴가 신청: 폼 + 내 휴가 캘린더 + 내 신청 목록. 서버가 기간 겹침(409)으로 막으면 기간 칸에 안내하고 캘린더 다시 불러옴
 │   ├── SupplyPage.jsx
 │   ├── NoticePage.jsx             # ✅ 공지 목록 + 상세 2단 (/notices, /notices/:id, 좁은 화면은 하나씩)
 │   ├── NoticeFormPage.jsx         # ✅ 공지 작성·수정 2단 (왼쪽 공지 목록 + 폼, 입력 중 나가기 확인, 관리자 전용)
-│   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려
+│   ├── AdminApprovalPage.jsx      # ✅ 승인 관리 (관리자 전용): 휴가·비품 탭, 휴가 캘린더, 승인·반려 (승인된 휴가와 겹쳐 409면 반려 안내)
 │   └── ChatPage.jsx
 ├── routes/
 │   └── AuthGate.jsx               # ✅ ProtectedRoute(로그인 필요, Access Token 만료 전·만료 시 미리 재발급, 확인 중에는 SplashScreen) · GuestRoute(로그인 전 전용) · AdminRoute
@@ -181,7 +181,7 @@ src/
 │   ├── leaveCalendar.js           # ✅ 휴가 캘린더 계산 (주 만들기, 막대 배치, 날짜별 인원)
 │   ├── authValidation.js          # ✅ 이메일·비밀번호·인증 코드 입력 검증 (Backend DTO 규칙과 같게)
 │   ├── noticeValidation.js        # ✅ 공지 제목(100자)·내용(5,000자) 입력 검증
-│   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침)
+│   ├── leaveValidation.js         # ✅ 휴가 신청 검증·일수 계산 (병가 최대 5일, 내 대기·승인 휴가와 기간 겹침, 서버 409 OVERLAPPING_LEAVE_REQUEST 안내 문구)
 │   └── safeRedirect.js            # ✅ 로그인 후 돌아갈 주소 정리 (외부 주소 차단)
 ├── styles/
 │   └── global.css                 # ✅ Tailwind 불러오기 + @theme 디자인 값 + 기본 스타일
