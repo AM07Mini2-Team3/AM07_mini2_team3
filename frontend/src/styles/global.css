@@ -87,6 +87,30 @@
   --shadow-fab: 0 8px 24px -6px rgb(91 75 214 / 0.45);
   /* shadow-float: 화면 위에 떠 있는 알약 메뉴(PillNav) */
   --shadow-float: 0 10px 30px -8px rgb(67 52 184 / 0.16);
+
+  /* 첫 로딩 화면(SplashScreen, index.html): 0.2초 뒤 서서히 나타남 · 진행 막대 왕복 */
+  --animate-splash-in: splash-in 300ms ease-out 200ms both;
+  --animate-splash-bar: splash-bar 1.2s ease-in-out infinite;
+
+  @keyframes splash-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes splash-bar {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
 }
 
 @layer base {
