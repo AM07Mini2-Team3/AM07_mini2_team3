@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore.js';
 import { logout } from '../../services/authService.js';
@@ -29,10 +29,29 @@ export default function UserMenu({ placement, className }) {
   const name = employee?.name ?? '사용자';
   const meta = [employee?.departmentName, employee?.position].filter(Boolean).join(' · ');
 
-  // 서버 로그아웃(Refresh Token 폐기) + 로컬 상태 정리
-  const handleLogout = () => {
+  const [ending, setEnding] = useState(false);
+  const [failedSession, setFailedSession] = useState(null);
+  const sessionId = useAuthStore((s) => s.sessionId);
+  const failed = sessionId && failedSession === sessionId;
+
+  const handleLogout = async () => {
+    if (ending) return;
+    setEnding(true);
+    const ended = await logout();
+    setEnding(false);
+    if (!ended) {
+      if (useAuthStore.getState().sessionId === sessionId) setFailedSession(sessionId);
+      return;
+    }
+    if (useAuthStore.getState().sessionId) return;
     close();
-    logout();
+    navigate(ROUTES.LOGIN, { replace: true });
+  };
+
+  const leaveLocally = () => {
+    if (useAuthStore.getState().sessionId !== sessionId) return;
+    useAuthStore.getState().logout();
+    close();
     navigate(ROUTES.LOGIN, { replace: true });
   };
 
@@ -68,11 +87,20 @@ export default function UserMenu({ placement, className }) {
           <button
             type="button"
             onClick={handleLogout}
+            disabled={ending}
             className="mt-1 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-button-sm px-3 text-danger hover:bg-surface-muted"
           >
             <Icon name="logout" />
-            로그아웃
+            {ending ? '종료 중…' : failed ? '로그아웃 다시 시도' : '로그아웃'}
           </button>
+          {failed && (
+            <div className="p-2 text-caption">
+              <p role="alert">서버에서 체험이 종료됐는지 확인하지 못했어요. 이 탭에서만 나가면 만료 전까지 서버에 체험이 남을 수 있어요.</p>
+              <button type="button" className="mt-2 underline" disabled={ending} onClick={leaveLocally}>
+                이 탭에서만 나가기
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

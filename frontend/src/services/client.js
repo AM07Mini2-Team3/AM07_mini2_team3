@@ -25,14 +25,22 @@ const client = axios.create({
 
 client.interceptors.request.use((config) => {
   if (!API_URL) return Promise.reject(Object.assign(new Error('VITE_API_URL is not set'), { code: CONFIG_ERROR }));
-  const { token, sessionId } = useAuthStore.getState();
+  const { token, sessionId, employee } = useAuthStore.getState();
   if ('sessionId' in config) {
     // 다시 보내는 요청: 토큰을 붙이기 직전에 세션을 한 번 더 확인 (다른 직원의 새 토큰이 붙지 않게)
     if (config.sessionId !== sessionId) return Promise.reject(Object.assign(new Error('session changed'), { code: SESSION_CHANGED, config }));
   } else {
     config.sessionId = sessionId; // 처음 보낼 때의 로그인 세션을 기록
   }
-  if (token && !config.skipAuth) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.skipAuth) {
+    if (employee?.adminDemo) {
+      config.url = '/admin-demo' + config.url;
+      config.headers.Authorization = 'Demo ' + token;
+      config.adminDemo = true;
+    } else {
+      config.headers.Authorization = 'Bearer ' + token;
+    }
+  }
   return config;
 });
 
@@ -82,6 +90,10 @@ client.interceptors.response.use(
     // 요청을 보낸 뒤 로그아웃·재로그인했으면 다시 보내지 않음
     if (!isSameSession(config.sessionId) || !useAuthStore.getState().token) return Promise.reject(error);
 
+    if (config.adminDemo) {
+      useAuthStore.getState().logout();
+      return Promise.reject(error);
+    }
     if (config.retried) {
       // 새 토큰으로 다시 보냈는데도 401: 권한·계정 상태 문제 → 지금 토큰으로 보낸 요청일 때만 로그아웃
       if (sentAuth === `Bearer ${useAuthStore.getState().token}`) useAuthStore.getState().logout();

@@ -15,20 +15,22 @@ import { useAuthStore } from '../store/authStore.js';
 export default function AdminDocumentsPage() {
   const sessionId = useAuthStore((s) => s.sessionId);
   const documents = useAsync(listDocuments);
+  const demo = useAuthStore((s) => s.employee?.adminDemo);
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="규정 문서"
-        description="여기 올린 사내 규정·복리후생 문서를 AI 도우미가 바로 답변 근거로 사용해요. 같은 분류와 파일명으로 올리면 교체됩니다."
+        description={demo ? '관리자 체험에서는 예시 목록만 볼 수 있어요. 등록과 삭제는 제한됩니다.'
+          : '여기 올린 사내 규정·복리후생 문서를 AI 도우미가 바로 답변 근거로 사용해요. 같은 분류와 파일명으로 올리면 교체됩니다.'}
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className={demo ? 'grid' : 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}>
         <Card aria-label="등록된 규정 문서" className="gap-3">
-          <RegisteredDocumentList result={documents.data} loading={documents.loading} onReload={documents.reload} />
+          <RegisteredDocumentList readOnly={demo} result={documents.data} loading={documents.loading} onReload={documents.reload} />
         </Card>
         {/* 계정이 바뀌면 입력 중인 파일·상태를 비움 */}
-        <DocumentRegistrationCard key={sessionId} onRegistered={documents.reload} />
+        {!demo && <DocumentRegistrationCard key={sessionId} onRegistered={documents.reload} />}
       </div>
     </div>
   );

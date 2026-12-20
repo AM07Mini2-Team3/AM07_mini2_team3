@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.cors.allowed-origin=http://localhost:3000"
 })
 @Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class,
-        JwtTokenProvider.class, AuthService.class, LoginAttemptService.class})
+        JwtTokenProvider.class, AuthService.class, DemoLoginLimiter.class, LoginAttemptService.class})
 class DemoLoginTest {
     static final String URL = "/api/auth/demo-login";
     static final String EMAIL = "employee1@example.com";

@@ -92,7 +92,7 @@ public class LeaveService {
 		return LeaveResponse.from(request);
 	}
 
-	private void validateDates(LeaveType type, LocalDate startDate, LocalDate endDate) {
+	static void validateDates(LeaveType type, LocalDate startDate, LocalDate endDate) {
 		if (endDate.isBefore(startDate)
 				|| startDate.isBefore(LocalDate.now())
 				|| (type == LeaveType.HALF && !startDate.equals(endDate))
@@ -103,7 +103,7 @@ public class LeaveService {
 		}
 	}
 
-	private BigDecimal calculateDays(LeaveType type, LocalDate startDate, LocalDate endDate) {
+	static BigDecimal calculateDays(LeaveType type, LocalDate startDate, LocalDate endDate) {
 		return switch (type) {
 			case HALF -> new BigDecimal("0.5");
 			case SICK -> BigDecimal.ZERO.setScale(1);
@@ -111,7 +111,7 @@ public class LeaveService {
 		};
 	}
 
-	private long countWeekdays(LocalDate startDate, LocalDate endDate) {
+	static long countWeekdays(LocalDate startDate, LocalDate endDate) {
 		long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
 		long completeWeeks = totalDays / 7;
 		long weekdays = completeWeeks * 5;
