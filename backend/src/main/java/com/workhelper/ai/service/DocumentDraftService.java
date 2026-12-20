@@ -6,35 +6,10 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.StringJoiner;
 
 @Service
 public class DocumentDraftService {
     private static final System.Logger LOG = System.getLogger(DocumentDraftService.class.getName());
-    private static final java.util.regex.Pattern STATUS = java.util.regex.Pattern.compile(
-            "(?i)(?:^|HTTP(?:/\\d\\.\\d)?\\s+|status(?: code)?[ :=]+|error[ :=]+)([45]\\d{2})\\b");
-    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile(
-            "\\b(invalid_api_key|insufficient_quota|rate_limit_exceeded|model_not_found|unsupported_parameter|invalid_request_error|permission_denied|billing_hard_limit_reached|invalid_model|context_length_exceeded|server_error|account_deactivated)\\b");
-
-    // Only log exception types, HTTP status hints and known codes. Never print raw messages.
-    private static String diagnostic(Throwable error) {
-        String status = "unknown", code = "unknown";
-        StringJoiner types = new StringJoiner(">");
-        for (int i = 0; error != null && i < 12; i++, error = error.getCause()) {
-            types.add(error.getClass().getSimpleName());
-            String message = String.valueOf(error.getMessage());
-            var http = STATUS.matcher(message);
-            if (http.find()) status = http.group(1);
-            var known = CODE.matcher(message);
-            while (known.find()) {
-                if (code.equals("unknown") || !known.group().equals("invalid_request_error")) {
-                    code = known.group();
-                }
-            }
-        }
-        return "DRAFT_AI_FAILURE types=" + types + " statusHint=" + status + " codeHint=" + code;
-    }
-
     private static final Map<String, String> FORMATS = Map.of(
         "REPORT", "업무보고서 | 제목, 진행 업무, 성과, 문제점, 다음 계획",
         "MINUTES", "회의록 | 회의명, 일시, 참석자, 논의 내용, 결정 사항, 후속 작업(담당자와 기한)",
@@ -60,17 +35,21 @@ public class DocumentDraftService {
             """).build();
     }
 
-    public String generate(String type, String notes) {
+    public static void validateInput(String type, String notes) {
         if (type == null || !FORMATS.containsKey(type) || notes == null
                 || notes.isBlank() || notes.length() > 3000) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
+    }
+
+    public String generate(String type, String notes) {
+        validateInput(type, notes);
         String result;
         try {
             result = writer.prompt().user("서식: " + FORMATS.get(type) + "\n메모:\n" + notes.strip())
                     .call().content();
         } catch (RuntimeException ex) {
-            LOG.log(System.Logger.Level.WARNING, diagnostic(ex));
+            LOG.log(System.Logger.Level.WARNING, "DRAFT_AI_FAILURE " + AiFailureLog.describe(ex));
             throw new BusinessException(ErrorCode.AI_ERROR);
         }
         if (result == null || result.isBlank()) {

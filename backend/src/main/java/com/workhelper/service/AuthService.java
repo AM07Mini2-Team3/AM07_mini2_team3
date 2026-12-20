@@ -48,7 +48,7 @@ public class AuthService {
 
     // 일반 토큰의 Base64 URL 문자에 없는 점으로 데모 토큰을 구분한다.
     private static final String DEMO_PREFIX = "demo.";
-    private final DemoLoginLimiter demoLimiter = new DemoLoginLimiter();
+    private final DemoLoginLimiter demoLimiter;
 
     @Value("${app.demo-login.enabled:false}")
     private boolean demoEnabled;

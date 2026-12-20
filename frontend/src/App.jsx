@@ -27,6 +27,7 @@ export default function App() {
       </Route>
 
       {/* 시연용 링크: 로그인 여부와 상관없이 데모 직원 계정으로 바로 로그인 */}
+      <Route path={ROUTES.ADMIN_DEMO} element={<DemoLoginPage key="admin" admin />} />
       <Route path={ROUTES.DEMO} element={<DemoLoginPage />} />
 
       {/* 로그인 필요 (안 했으면 /login?callbackUrl=원래 주소) + 사이드바 레이아웃 */}

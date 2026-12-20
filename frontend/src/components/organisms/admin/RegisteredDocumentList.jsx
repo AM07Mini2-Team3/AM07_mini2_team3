@@ -27,7 +27,7 @@ const DELETE_FAILURE = {
  * @param {boolean} props.loading
  * @param {() => void} props.onReload 목록 다시 불러오기
  */
-export default function RegisteredDocumentList({ result, loading, onReload }) {
+export default function RegisteredDocumentList({ result, loading, onReload, readOnly = false }) {
   const [target, setTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState('');
@@ -64,7 +64,7 @@ export default function RegisteredDocumentList({ result, loading, onReload }) {
         </Button>
       </div>
       <p className="text-label leading-normal text-fg-muted">
-        {result?.ok
+        {readOnly ? '체험용 예시입니다. 운영 문서와 연결되지 않습니다.' : result?.ok
           ? `AI 도우미가 조각 ${chunks}개에서 답변 근거를 찾아요.`
           : 'AI 도우미가 답변 근거로 쓰는 문서예요.'}
         {missingBase > 0 && ' 기본 규정 문서가 빠져 있으면 규정 질문에 답하지 못해요.'}
@@ -83,7 +83,7 @@ export default function RegisteredDocumentList({ result, loading, onReload }) {
       ) : (
         <ul className="flex flex-col gap-0.5" aria-busy={loading || undefined}>
           {rows.map((doc) => (
-            <DocumentRow key={`${doc.collection}/${doc.source}`} doc={doc} onDelete={() => setTarget(doc)} />
+            <DocumentRow readOnly={readOnly} key={`${doc.collection}/${doc.source}`} doc={doc} onDelete={() => setTarget(doc)} />
           ))}
         </ul>
       )}
@@ -106,7 +106,7 @@ export default function RegisteredDocumentList({ result, loading, onReload }) {
   );
 }
 
-function DocumentRow({ doc, onDelete }) {
+function DocumentRow({ doc, onDelete, readOnly }) {
   return (
     <li className="flex items-center gap-3 rounded-control px-3 py-2.5 hover:bg-surface-muted">
       <Icon name="doc" size={18} className={cn('shrink-0', doc.missing ? 'text-fg-muted' : 'text-primary')} />
@@ -120,7 +120,7 @@ function DocumentRow({ doc, onDelete }) {
           {!doc.missing && ` · 조각 ${doc.chunkCount}개`}
         </span>
       </span>
-      {doc.missing ? (
+      {readOnly ? <Badge tone="neutral">읽기 전용</Badge> : doc.missing ? (
         <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-tag bg-pending-soft px-2 py-[3px] text-caption font-medium text-pending">
           없음
         </span>

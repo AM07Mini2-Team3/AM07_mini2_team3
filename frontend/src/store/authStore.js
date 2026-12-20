@@ -16,11 +16,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
  */
 /* 예측할 수 없는 값으로 만듭니다 (crypto.getRandomValues는 https가 아닌 주소에서도 동작) */
 const newSessionId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-const tokens = ({ accessToken, refreshToken, expiresIn, employee }) => ({
+const tokens = ({ accessToken, refreshToken, expiresIn, employee, tokenType }) => ({
   token: accessToken,
   refreshToken,
   expiresAt: Date.now() + expiresIn * 1000,
-  employee,
+  employee: tokenType === 'Demo' ? { ...employee, adminDemo: true } : employee,
 });
 
 export const useAuthStore = create(
