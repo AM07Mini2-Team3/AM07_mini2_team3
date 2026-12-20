@@ -94,19 +94,22 @@ public final class DemoWorkspace {
         return required(leaves, id);
     }
 
+    // 대기 중인 신청은 일정 중복만 막는다. 잔여 연차는 조회와 같은 기준으로 확인한다.
+    private void requireBalance(BigDecimal days) {
+        if (days.compareTo(me().remainingLeave()) > 0) throw new BusinessException(INSUFFICIENT_LEAVE);
+    }
+
     public synchronized LeaveResponse addLeave(LeaveRequestCreateRequest body) {
         capacity(leaves);
         LeaveService.validateDates(body.type(), body.startDate(), body.endDate());
         var days = LeaveService.calculateDays(body.type(), body.startDate(), body.endDate());
-        var remaining = TOTAL;
         for (var r : leaves.values()) {
             if (!NAME.equals(r.employeeName()) || (r.status() != PENDING && r.status() != APPROVED)) continue;
             if (!r.endDate().isBefore(body.startDate()) && !r.startDate().isAfter(body.endDate())) {
                 throw new BusinessException(OVERLAPPING_LEAVE_REQUEST);
             }
-            remaining = remaining.subtract(r.days());
         }
-        if (remaining.compareTo(days) < 0) throw new BusinessException(INSUFFICIENT_LEAVE);
+        requireBalance(days);
         var item = new LeaveResponse(++next, body.type().name(), body.startDate(), body.endDate(), days,
                 body.reason(), PENDING, null, LocalDateTime.now(), NAME, "경영지원팀");
         leaves.put(item.id(), item);
@@ -149,6 +152,9 @@ public final class DemoWorkspace {
         if ("leaves".equals(type)) {
             var r = leave(id);
             check(r.status(), r.employeeName(), status);
+            if (status == APPROVED && NAME.equals(r.employeeName())) {
+                requireBalance(r.days());
+            }
             var updated = new LeaveResponse(id, r.type(), r.startDate(), r.endDate(), r.days(), r.reason(),
                     status, reason, r.createdAt(), r.employeeName(), r.departmentName());
             leaves.put(id, updated);

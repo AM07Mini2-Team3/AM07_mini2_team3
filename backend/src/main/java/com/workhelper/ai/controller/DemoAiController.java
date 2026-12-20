@@ -2,6 +2,7 @@ package com.workhelper.ai.controller;
 
 import com.workhelper.ai.dto.ChatRequest;
 import com.workhelper.ai.dto.ChatResponse;
+import com.workhelper.ai.service.AiFailureLog;
 import com.workhelper.ai.service.DocumentDraftService;
 import com.workhelper.dto.common.ApiResponse;
 import com.workhelper.exception.BusinessException;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/admin-demo")
 public class DemoAiController {
+    private static final System.Logger LOG = System.getLogger(DemoAiController.class.getName());
     private final AdminDemoService demo;
     private final DocumentDraftService drafts;
     private final ChatClient chat;
@@ -40,22 +42,28 @@ public class DemoAiController {
         if (question == null || question.isBlank() || question.length() > 500)
             throw new BusinessException(ErrorCode.INVALID_CHAT_INPUT);
         if (!budget.allow(0)) return limited();
+        String answer;
         try {
-            String answer = chat.prompt().user("체험 계정 잔여 연차 " + data.me().remainingLeave()
+            answer = chat.prompt().user("체험 계정 잔여 연차 " + data.me().remainingLeave()
                     + "일, 승인 대기 휴가 " + data.requests("leaves", false, null, 0, 1).totalElements()
                     + "건, 승인 대기 비품 " + data.requests("supplies", false, null, 0, 1).totalElements()
                     + "건. 질문: " + question).call().content();
-            if (answer == null || answer.isBlank()) throw new BusinessException(ErrorCode.AI_ERROR);
-            return ResponseEntity.ok(ApiResponse.success(new ChatResponse(answer)));
         } catch (RuntimeException ex) {
+            LOG.log(System.Logger.Level.WARNING, "DEMO_CHAT_FAILURE " + AiFailureLog.describe(ex));
             throw new BusinessException(ErrorCode.AI_ERROR);
         }
+        if (answer == null || answer.isBlank()) {
+            LOG.log(System.Logger.Level.WARNING, "DEMO_CHAT_FAILURE empty_response");
+            throw new BusinessException(ErrorCode.AI_ERROR);
+        }
+        return ResponseEntity.ok(ApiResponse.success(new ChatResponse(answer)));
     }
 
     @PostMapping("/documents/draft")
     ResponseEntity<?> draft(@RequestHeader(value="Authorization", defaultValue="") String auth,
                             @RequestBody DocumentDraftController.DraftRequest body) {
         demo.workspace(auth);
+        DocumentDraftService.validateInput(body.type(), body.notes());
         if (!budget.allow(0)) return limited();
         return ResponseEntity.ok(ApiResponse.success(new DocumentDraftController.DraftResponse(
                 drafts.generate(body.type(), body.notes()))));

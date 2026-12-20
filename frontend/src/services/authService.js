@@ -6,9 +6,12 @@ import client, { callApi } from './client.js';
  * 모든 함수는 Promise<ApiResult>를 돌려줍니다. (types.js)
  */
 
+// 만료된 관리자 체험 정보가 남아 있어도 인증 요청에는 세션을 붙이지 않는다.
+const publicAuth = { skipAuth: true, skipRefresh: true };
+
 /* 로그인. 성공 data는 LoginResult */
 export function login({ email, password }) {
-  return callApi(client.post('/auth/login', { email, password }));
+  return callApi(client.post('/auth/login', { email, password }, publicAuth));
 }
 
 /*
@@ -18,37 +21,42 @@ export function login({ email, password }) {
  */
 export function demoLogin(admin = false) {
   const path = admin ? '/auth/admin-demo-login' : '/auth/demo-login';
-  return callApi(client.post(path, null, { skipAuth: true, skipRefresh: true }));
+  return callApi(client.post(path, null, publicAuth));
 }
 
 /* 계정 등록 1단계: 인증 코드 메일 요청 (비밀번호는 보내지 않음). 정보가 맞지 않아도 같은 성공 응답 */
 export function sendSignupCode({ email, name }) {
-  return callApi(client.post('/auth/signup/verification-code', { email, name }));
+  return callApi(client.post('/auth/signup/verification-code', { email, name }, publicAuth));
 }
 
 /* 계정 등록 2단계: 인증 코드 + 비밀번호로 등록 */
 export function signup({ email, name, verificationCode, password, passwordConfirm }) {
   return callApi(
-    client.post('/auth/signup', { email, name, verificationCode, password, passwordConfirm }),
+    client.post('/auth/signup', { email, name, verificationCode, password, passwordConfirm }, publicAuth),
   );
 }
 
-/*
- * 로그아웃: 로컬 로그인 상태를 먼저 지우고, 서버에 Refresh Token 폐기를 요청합니다. (POST /auth/logout)
- * 서버 요청이 실패해도 사용자에게 따로 알리지 않습니다. 화면에서는 이미 로그아웃됐고,
- * 폐기되지 않은 Refresh Token은 최초 발급 7일 뒤 만료됩니다. (docs/6.Frontend_개발_명세서.md 7.3)
- * 서버 응답을 기다리지 않으므로 호출한 쪽은 바로 로그인 화면으로 이동하면 됩니다.
- */
-export function logout() {
-  const { refreshToken, token, employee } = useAuthStore.getState();
-  useAuthStore.getState().logout();
+// 체험은 서버 폐기를 확인한 뒤 종료한다. 응답 유실 후 재시도하면 이미 폐기된 세션은 401이다.
+export async function logout() {
+  const { refreshToken, token, employee, sessionId } = useAuthStore.getState();
   if (employee?.adminDemo && token) {
-    client.post('/admin-demo/logout', null, {
-      skipAuth: true, skipRefresh: true, headers: { Authorization: 'Demo ' + token },
-    }).catch(() => {});
-    return;
+    try {
+      const response = await client.post('/admin-demo/logout', null, {
+        ...publicAuth, sessionId, headers: { Authorization: 'Demo ' + token },
+      });
+      if (response.data?.success !== true) return false;
+    } catch (error) {
+      if (error.response?.status !== 401) return false;
+    }
+    if (useAuthStore.getState().sessionId !== sessionId) return false;
+    useAuthStore.getState().logout();
+    return true;
   }
+
+  // 일반·직원 데모는 기존처럼 로컬 세션을 먼저 지운다.
+  useAuthStore.getState().logout();
   if (refreshToken) {
-    client.post('/auth/logout', { refreshToken }, { skipAuth: true, skipRefresh: true }).catch(() => {});
+    client.post('/auth/logout', { refreshToken }, publicAuth).catch(() => {});
   }
+  return true;
 }

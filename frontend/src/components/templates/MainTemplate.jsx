@@ -16,6 +16,7 @@ import PillNav from '../organisms/common/PillNav.jsx';
  */
 export default function MainTemplate() {
   const { pathname } = useLocation();
+  const activeSession = useAuthStore((s) => s.sessionId);
   const adminDemo = useAuthStore((s) => s.employee?.adminDemo);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +35,7 @@ export default function MainTemplate() {
   // 메뉴 옆 승인 대기 건수: 화면을 옮길 때마다 새로 받음 (신청·취소 직후는 각 화면에서 따로 부름)
   useEffect(() => {
     refreshPendingCounts();
-  }, [pathname]);
+  }, [pathname, activeSession]);
 
   return (
     <div className="flex min-h-screen">

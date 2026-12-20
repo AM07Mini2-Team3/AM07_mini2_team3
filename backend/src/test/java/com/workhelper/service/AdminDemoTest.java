@@ -131,6 +131,38 @@ class AdminDemoTest {
         assertEquals(ErrorCode.UNAUTHORIZED, assertThrows(BusinessException.class, () -> on.workspace(auth)).getErrorCode());
     }
 
+    @Test void invalidDraftDoesNotSpendSharedBudget() throws Exception {
+        String first = login();
+        String second = login();
+        for (String invalid : java.util.List.of("{}", "{\"type\":\"UNKNOWN\",\"notes\":\"x\"}",
+                "{\"type\":\"REPORT\",\"notes\":\"  \"}",
+                "{\"type\":\"REPORT\",\"notes\":\"" + "a".repeat(3001) + "\"}")) {
+            mvc.perform(post(ROOT + "/documents/draft").header("Authorization", first)
+                    .contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(drafts, model);
+        when(drafts.generate("REPORT", "test")).thenReturn("draft");
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post(ROOT + "/documents/draft").header("Authorization", second)
+                    .contentType("application/json").content("{\"type\":\"REPORT\",\"notes\":\"test\"}"))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(post(ROOT + "/chat").header("Authorization", first)
+                .contentType("application/json").content("{\"question\":\"test\"}"))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
+        verify(drafts, times(5)).generate("REPORT", "test");
+        verifyNoInteractions(model);
+    }
+
+    @Test void diagnosticsExcludeRawModelMessages() {
+        var error = new IllegalStateException("private question", new RuntimeException("HTTP 429 rate_limit_exceeded secret"));
+        String safe = com.workhelper.ai.service.AiFailureLog.describe(error);
+        assertTrue(safe.contains("rate_limit_exceeded"));
+        assertTrue(safe.contains("IllegalStateException"));
+        assertFalse(safe.contains("private question"));
+        assertFalse(safe.contains("secret"));
+    }
+
     @Test void noProductionAuthority() throws Exception {
         String a = login();
         for (String auth : java.util.List.of(a, a.replace("Demo ", "Bearer "))) {
