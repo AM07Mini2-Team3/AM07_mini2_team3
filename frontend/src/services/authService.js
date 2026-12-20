@@ -16,8 +16,9 @@ export function login({ email, password }) {
  * 서버가 정해 둔 일반 직원 계정 하나에만 토큰을 발급하므로 프론트에는 계정 정보를 두지 않습니다.
  * 서버에서 꺼 두면 404, 너무 자주 부르면 429
  */
-export function demoLogin() {
-  return callApi(client.post('/auth/demo-login', null, { skipAuth: true, skipRefresh: true }));
+export function demoLogin(admin = false) {
+  const path = admin ? '/auth/admin-demo-login' : '/auth/demo-login';
+  return callApi(client.post(path, null, { skipAuth: true, skipRefresh: true }));
 }
 
 /* 계정 등록 1단계: 인증 코드 메일 요청 (비밀번호는 보내지 않음). 정보가 맞지 않아도 같은 성공 응답 */
@@ -39,8 +40,14 @@ export function signup({ email, name, verificationCode, password, passwordConfir
  * 서버 응답을 기다리지 않으므로 호출한 쪽은 바로 로그인 화면으로 이동하면 됩니다.
  */
 export function logout() {
-  const { refreshToken } = useAuthStore.getState();
+  const { refreshToken, token, employee } = useAuthStore.getState();
   useAuthStore.getState().logout();
+  if (employee?.adminDemo && token) {
+    client.post('/admin-demo/logout', null, {
+      skipAuth: true, skipRefresh: true, headers: { Authorization: 'Demo ' + token },
+    }).catch(() => {});
+    return;
+  }
   if (refreshToken) {
     client.post('/auth/logout', { refreshToken }, { skipAuth: true, skipRefresh: true }).catch(() => {});
   }

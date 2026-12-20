@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.concurrent.TimeUnit;
 
 // 서버 인스턴스 기준 최근 1분간 IP별 10회, 전체 100회. 성공 요청도 포함한다.
+@org.springframework.stereotype.Component
 final class DemoLoginLimiter {
     private record Attempt(String ip, long time) {}
     private final ArrayDeque<Attempt> attempts = new ArrayDeque<>();

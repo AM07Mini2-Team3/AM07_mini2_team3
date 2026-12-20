@@ -8,6 +8,7 @@ export const ROUTES = {
   SIGNUP: '/signup',
   /** 시연용 링크: 들어오면 데모 직원 계정으로 바로 로그인 */
   DEMO: '/demo',
+  ADMIN_DEMO: '/demo/admin',
   CHAT: '/chat',
   DOCUMENTS: '/documents',
   LEAVES: '/leaves',

@@ -19,12 +19,13 @@ import { routeKey, safeCallbackPath } from '../utils/safeRedirect.js';
  * 서버에서 데모 로그인을 꺼 두었거나(404) 너무 자주 들어오면(429) 안내를 보여 줍니다.
  * 이때 원래 로그인이 있으면 그대로 두고 홈으로, 없으면 로그인 화면으로 가는 버튼을 보여 줍니다.
  */
-export default function DemoLoginPage() {
+export default function DemoLoginPage({ admin = false }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const callback = safeCallbackPath(params.get(CALLBACK_PARAM));
   // /demo 자신으로 돌아오면 같은 화면이 유지돼 로딩에 머무르므로 홈으로
-  const target = routeKey(callback.split(/[?#]/)[0]) === ROUTES.DEMO ? ROUTES.HOME : callback;
+  const target = admin || [ROUTES.ADMIN_DEMO, ROUTES.DEMO].includes(routeKey(callback.split(/[?#]/)[0]))
+    ? ROUTES.HOME : callback;
   const saveLogin = useAuthStore((state) => state.login);
   const loggedIn = useAuthStore(isLoggedIn);
   const [error, setError] = useState(null);
@@ -36,7 +37,7 @@ export default function DemoLoginPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    demoLogin().then((result) => {
+    demoLogin(admin).then((result) => {
       if (!mountedRef.current) return;
       if (!result.ok) {
         setError(result.status === 429 ? '잠시 후 다시 시도해 주세요.' : '지금은 데모 계정을 사용할 수 없어요.');
@@ -45,7 +46,7 @@ export default function DemoLoginPage() {
       saveLogin(result.data);
       navigate(target, { replace: true });
     });
-  }, [navigate, saveLogin, mountedRef, target]);
+  }, [admin, navigate, saveLogin, mountedRef, target]);
 
   if (!error) return <SplashScreen label="데모 계정으로 들어가는 중" />;
   return (

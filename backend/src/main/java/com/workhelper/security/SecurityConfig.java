@@ -76,9 +76,15 @@ public class SecurityConfig {
                                 "/api/auth/signup",
                                 "/api/auth/login",
                                 "/api/auth/demo-login",
+                                "/api/auth/admin-demo-login",
                                 "/api/auth/refresh",
                                 "/api/auth/logout"
                         ).permitAll()
+
+                        // 체험 컨트롤러에서 전용 서명과 메모리 세션을 검증한다. 문서 쓰기는 필터에서도 차단한다.
+                        .requestMatchers(HttpMethod.GET, "/api/admin-demo/admin/documents").permitAll()
+                        .requestMatchers("/api/admin-demo/admin/documents/**").denyAll()
+                        .requestMatchers("/api/admin-demo/**").permitAll()
 
                         // 공지 등록 관리자 전용
                         .requestMatchers(
