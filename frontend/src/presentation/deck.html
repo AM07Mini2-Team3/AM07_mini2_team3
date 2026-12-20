@@ -470,6 +470,16 @@
     .brand svg rect, .brand svg path, .brand .name { animation: none; }
   }
   .fl .s i { word-break: keep-all; }
+  .grid.deploy4 { grid-template-columns: 1fr 1fr 1.25fr 1.15fr; gap: 16px; }
+  .grid.deploy4 .card { padding: 20px 22px; }
+  .grid.deploy4 .small { font-size: 16px; }
+  .grid.deploy4 .small li { word-break: keep-all; }
+  table.team td { padding-top: 11px; padding-bottom: 11px; }
+  .grid.trouble { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid.trouble .card { padding: 18px 20px; }
+  .grid.trouble h3 { font-size: 19px; }
+  .grid.trouble .small { font-size: 15px; line-height: 1.5; word-break: keep-all; }
+  .card.sec li { word-break: keep-all; }
   table.perf th, table.perf td { padding: 8px 14px; font-size: 17px; line-height: 1.4; word-break: keep-all; }
 </style>
 </head>
@@ -567,9 +577,9 @@
 <section class="slide" data-section="1. 프로젝트 소개">
   <div class="kicker">팀 소개</div>
   <h2>7명, 역할을 나눠 병렬로 개발</h2>
-  <table style="word-break:keep-all">
+  <table class="team" style="word-break:keep-all">
     <tr><th style="width:9%">이름</th><th style="width:17%">역할</th><th style="width:34%">담당 업무</th><th>주요 성과</th></tr>
-    <tr><td><strong>석준</strong></td><td>Backend · 인증 · 배포</td><td>Spring Security, JWT, 개발 환경, Flyway, Railway</td><td>JWT 로그인·재발급, 시연 DB 마이그레이션, Docker 통합 기동 검사</td></tr>
+    <tr><td><strong>석준</strong></td><td>Backend · 인증 · 배포</td><td>Spring Security, JWT, 이메일 인증, 공통 개발 환경, Flyway, Railway 배포</td><td>JWT 인증 및 재발급, 이메일 인증 기반 회원가입, 관리자 규정 문서 관리, 직원·관리자 데모 로그인 구현, Docker 통합 기동 검사</td></tr>
     <tr><td><strong>상아</strong></td><td>Backend · DB · API</td><td>직원·부서 엔티티 및 DB 연동, 휴가·비품 신청·취소와 관리자 승인·반려 API</td><td>병가 5일 제한·휴가 기간 중복 승인 방지, 관리자 목록 정렬·페이징 검증, Railway 운영 API 테스트 68건 결과 정리</td></tr>
     <tr><td><strong>해을</strong></td><td>AI · Chat · RAG</td><td>챗봇 AI 연동, 시스템 프롬프트, RAG 문서 적재 API·평가 시나리오, 벡터 검색 구현</td><td>문서 조항 단위 분할, 임계값 조정 등 검색 품질 관리</td></tr>
     <tr><td><strong>창현</strong></td><td>AI · Tool Calling · 챗봇 API</td><td>챗봇 REST API 및 ChatService 구현, JWT 인증 사용자 연동</td><td>업무 조회 Tool 3종 구현, ToolContext 기반 본인 정보 조회, 입력값 검증 및 예외 처리, 답변 정확도 및 개인정보 접근 제한 검증</td></tr>
@@ -673,7 +683,7 @@
   <div class="layers">
     <div class="lane">
       <h4>업무 API 요청 (com.workhelper)</h4>
-      <div class="layer"><span class="name">Security Filter</span><span class="what"><code>JwtAuthenticationFilter</code> 토큰 검증 → <code>/api/auth/**</code> 공개, <code>/api/admin/**</code> ADMIN, 나머지 <code>/api/**</code> 로그인 필요</span></div>
+      <div class="layer"><span class="name">Security Filter</span><span class="what"><code>JwtAuthenticationFilter</code> 토큰 검증 시 DB의 직원 등록 상태·현재 권한·토큰 버전까지 확인 →<code>/api/auth/**</code> 공개, <code>/api/admin/**</code> ADMIN, 나머지 <code>/api/**</code> 로그인 필요</span></div>
       <div class="down">↓</div>
       <div class="layer"><span class="name">Controller</span><span class="what"><code>@AuthenticationPrincipal</code>로 인증된 직원 ID를 받고 <code>CurrentEmployeeId.from()</code>으로 검증. 요청 본문에서 직원 ID를 받지 않음</span></div>
       <div class="down">↓</div>
@@ -732,13 +742,13 @@
   <h2>주요 요청 네 가지는 이렇게 흐릅니다</h2>
   <div class="flows">
     <div class="fl"><div class="t">① 로그인<small>/api/auth/login · refresh</small></div><div class="s">
-      <i>이메일·비밀번호 입력</i><em>→</em><i><b>BCrypt</b> 비밀번호 확인 (연속 실패 제한)</i><em>→</em><i>Access Token 1시간 + Refresh Token 7일 발급</i><em>→</em><i class="db">Refresh Token은 <b>해시로 DB 저장</b></i><em>→</em><i>프론트 sessionStorage, 만료 전 재발급</i></div></div>
+      <i>이메일·비밀번호 입력</i><em>→</em><i><b>BCrypt</b> 비밀번호 확인 (연속 실패 제한)</i><em>→</em><i>Access Token 1시간 + Refresh Token 7일 발급</i><em>→</em><i class="db">Refresh Token은 <b>SHA-256 해시</b>로 DB 저장</i><em>→</em><i>재발급 시 기존 토큰을 새 토큰으로 교체해 재사용 방지 (<b>Rotation</b>)</i><em>→</em><i class="db">로그아웃 시 DB의 해당 Refresh Token 삭제</i></div></div>
     <div class="fl"><div class="t">② 휴가 신청·승인<small>/api/leaves · /api/admin/leaves</small></div><div class="s">
       <i>화면에서 병가 5일·겹침 미리 안내</i><em>→</em><i>서버 <b>@Valid</b> + 기간·잔여 연차·겹침 검사</i><em>→</em><i class="db">PENDING 저장</i><em>→</em><i>관리자 승인: 상태 확인 + <b>직원 행 잠금</b></i><em>→</em><i class="db">APPROVED + 연차 차감 (한 트랜잭션)</i></div></div>
     <div class="fl"><div class="t">③ AI 질문<small>/api/chat</small></div><div class="s">
       <i>JWT 인증 및 직원 ID 확인</i><em>→</em><i>질문 입력값 검증 및 호출 횟수 제한</i><em>→</em><i class="db">PGvector 기본 RAG 검색 (topK 4)</i><em>→</em><i class="llm">LLM이 필요에 따라 Tool 선택, <b>ToolContext</b> 기반 본인 데이터 조회</i><em>→</em><i>최종 답변 반환 (규정 문서 활용 시 출처 포함)</i></div></div>
     <div class="fl"><div class="t">④ 규정 문서 적재<small>/api/admin/documents</small></div><div class="s">
-      <i>관리자가 MD·TXT·PDF 업로드 (5MB 이하)</i><em>→</em><i><b>SectionTextSplitter</b> 조항·FAQ 단위 분할</i><em>→</em><i class="llm">text-embedding-3-small (1536차원)</i><em>→</em><i class="db">PGvector 저장, 메타데이터 source·분류</i><em>→</em><i>같은 문서는 기존 조각 교체</i></div></div>
+      <i>관리자가 MD·TXT·PDF 업로드 (5MB 이하)</i><em>→</em><i><b>SectionTextSplitter</b> 조항·FAQ 단위 분할</i><em>→</em><i class="llm">text-embedding-3-small (1536차원)</i><em>→</em><i class="db">PGvector 저장, 같은 문서는 기존 조각 교체</i><em>→</em><i>등록된 문서 목록 조회·삭제</i><em>→</em><i>문서 버전 검증으로 동시 수정·삭제 충돌 방지 (<b>409</b>)</i></div></div>
     <div class="fl" style="background:var(--bad-soft);border-color:#f3c5c0"><div class="t" style="color:var(--bad)">오류일 때<small>모든 API 공통</small></div><div class="s">
       <i class="err">입력 오류 400 · 인증 401 · 권한 403 · 상태 충돌·기간 겹침 409 · 호출 제한 429 · AI 실패 502</i><em>→</em><i class="err">같은 오류 형식 <code>error.code</code>, 원인은 서버 로그에만</i><em>→</em><i class="err">화면은 코드별 안내 문구</i></div></div>
   </div>
@@ -767,7 +777,8 @@
     <div class="tbl" id="t-verify" style="left:24px;top:390px;width:280px"><h5>signup_verifications</h5><div class="pk fk">employee_id PK·FK</div><div>code_hash · attempt_count</div><div>sent_at · expires_at · used_at</div></div>
     <div class="tbl" id="t-notice" style="left:360px;top:390px;width:270px"><h5>notice</h5><div class="pk">id PK</div><div class="fk">employee_id FK (작성자)</div><div>title · content · pinned</div></div>
     <div class="tbl vec" style="left:1124px;top:50px;width:262px"><h5>vector_store</h5><div class="pk">id PK</div><div>content (조항 조각)</div><div>metadata: source · 분류</div><div>embedding vector(1536)</div></div>
-    <p class="xs muted" style="position:absolute;left:1124px;top:250px;width:262px;line-height:1.55">업무 DB와 분리해 저장합니다. 문서 분류(<code>collection</code>)와 파일명(<code>source</code>)이 모두 같으면 기존 청크를 교체합니다.</p>
+    <div class="tbl vec" style="left:1124px;top:236px;width:262px"><h5>workhelper_document_deletions</h5><div class="pk">store_name · collection · source 복합 PK</div><div>version_id (UUID)</div></div>
+    <p class="xs muted" style="position:absolute;left:1124px;top:372px;width:262px;line-height:1.55">업무 DB와 분리해 저장합니다. 분류(<code>collection</code>)와 파일명(<code>source</code>)이 같으면 기존 청크를 교체합니다. 문서를 삭제할 때마다 새 버전을 부여해, 삭제 전에 요청한 등록이 늦게 반영되는 것을 막습니다.</p>
   </div>
   <aside class="notes">모든 업무 데이터는 employees를 중심으로 연결됩니다. 신청 상태는 PENDING → APPROVED·REJECTED·CANCELED. 벡터 DB는 업무 DB와 분리해 RAG 문서만 둡니다.</aside>
 </section>
@@ -776,10 +787,11 @@
 <section class="slide" data-section="1. 프로젝트 소개 · 아키텍처">
   <div class="kicker">시스템 아키텍처 ⑥ 실행·배포 환경</div>
   <h2>같은 코드를 로컬·CI·배포에서 같은 방식으로</h2>
-  <div class="grid g3" style="flex:1">
+  <div class="grid deploy4" style="flex:1">
     <div class="card"><span class="chip">로컬 개발</span><h3 style="margin-top:12px">Docker Compose</h3><ul class="small"><li>MariaDB 11.4, PGvector pg16, Mailpit</li><li>포트는 <code>127.0.0.1</code>에만 공개</li><li>백엔드 <code>:8080</code>, 프론트 Vite <code>:3000</code></li><li>시작할 때 규정 문서 자동 적재(옵션)</li></ul></div>
     <div class="card"><span class="chip ok">검증</span><h3 style="margin-top:12px">GitHub Actions</h3><ul class="small"><li>PR마다 빌드·테스트</li><li>Docker로 전체 기동 후 검사: health, 비로그인 401, 프론트 주소, CORS</li><li>CodeRabbit 자동 리뷰 + 팀원 리뷰</li></ul></div>
     <div class="card"><span class="chip warn">배포</span><h3 style="margin-top:12px">Railway</h3><ul class="small"><li>프론트: Node 빌드 → nginx 이미지, <code>/healthz</code></li><li>백엔드: 컨테이너, Flyway로 스키마·시연 데이터</li><li>API 주소·CORS Origin·키는 환경변수</li><li>시연 데이터: 관리자·직원 계정, 휴가·비품 신청, 공지 (Flyway)</li><li>규정 문서 59조각을 벡터 DB에 적재</li><li>인증 메일은 Brevo API로 발송</li></ul><p class="xs" style="margin-top:8px"><code>frontend-production-bf3c5a27.up.railway.app</code></p></div>
+    <div class="card"><span class="chip ai">데모</span><h3 style="margin-top:12px">데모 로그인</h3><ul class="small"><li>직원 데모: 지정된 직원 계정으로 자동 로그인</li><li>관리자 데모: 운영 관리자와 분리된 전용 JWT 발급</li><li>관리자 데모 데이터(신청·승인·공지)는 방문자별 메모리에서 관리, 15분 후 만료</li><li>실제 AI 답변에 영향을 주는 규정 문서 등록·삭제 제한</li></ul></div>
   </div>
   <div class="card tint"><p class="small"><strong>비밀 정보</strong> OpenAI 키, DB 비밀번호, JWT secret은 환경변수로만 주입하고 저장소에는 값이 빈 <code>.env.example</code>만 올립니다. 프론트 번들에는 API 주소만 들어갑니다.</p></div>
   <aside class="notes">배포 환경은 석준 님 담당. 규정 문서 59조각은 #64 운영 환경 확인 기준. 시연은 이 배포 주소에서 진행합니다.</aside>
@@ -1001,34 +1013,36 @@
 
 <section class="slide" data-section="3. 개발 과정 · AI">
   <div class="kicker">개발 과정 · 5일 개발 일정</div>
-  <h2>PR 72개를 모두 리뷰 후 병합했습니다</h2>
+  <h2>PR 80개를 모두 리뷰 후 병합했습니다</h2>
   <table style="word-break:keep-all">
     <tr><th style="width:14%">날짜</th><th style="width:20%">주요 작업</th><th style="width:11%">병합 PR · 커밋</th><th>팀 전체 주요 성과</th></tr>
     <tr><td><strong>Day 1 · 12/15</strong></td><td>기획, 설계, 개발 환경</td><td><span class="pct">9</span> · 35</td><td>협업 가이드·CODEOWNERS, DB Docker·직원·부서 엔티티, 설계 문서, 프론트 공통 컴포넌트</td></tr>
     <tr><td><strong>Day 2 · 12/16</strong></td><td>BE / FE / AI 병렬 개발</td><td><span class="pct">19</span> · 61</td><td>JWT 인증, 휴가·비품·공지 API, 시스템 프롬프트·업무 조회 Tool 3종, RAG 적재, 주요 화면</td></tr>
     <tr><td><strong>Day 3 · 12/17</strong></td><td>통합, 전체 흐름 확인</td><td><span class="pct">26</span> · 54</td><td>RAG Advisor, 휴가·비품 조회 Tool 답변 정확도 개선(PR #42), 관리자 승인·캘린더, Flyway, Railway 배포, AI 문서 자동화, API 테스트 38건</td></tr>
-    <tr><td><strong>Day 4 · 12/18</strong></td><td>품질 점검, 시연 준비</td><td><span class="pct">18</span> · 34</td><td>RAG/Tool 호출 및 개인정보 접근 제한 검증, AI 모듈 연동 명세서 테스트 결과 반영(PR #61), 데모 로그인, 챗봇 호출 제한, 좁은 화면·캘린더 개선, 휴가 겹침 안내, 발표 자료 화면</td></tr>
+    <tr><td><strong>Day 4 · 12/18</strong></td><td>품질 점검, 시연 준비</td><td><span class="pct">23</span> · 45</td><td>RAG/Tool 호출 및 개인정보 접근 제한 검증, AI 모듈 연동 명세서 테스트 결과 반영(PR #61), 데모 로그인, 챗봇 호출 제한, 좁은 화면·캘린더 개선, 휴가 겹침 안내, 발표 자료 화면</td></tr>
+    <tr><td><strong>12/19 ~ 12/20</strong></td><td>추가 개발, 운영 배포</td><td><span class="pct">3</span> · 5</td><td>관리자 규정 문서 목록 조회·삭제, 문서 버전 관리·동시 변경 충돌 방지, 포트폴리오용 관리자 데모 로그인·독립 체험 환경, Railway 운영 배포·테스트</td></tr>
     <tr><td><strong>Day 5 · 12/21</strong></td><td>최종 점검, 발표</td><td>–</td><td>산출물 제출, 시연</td></tr>
   </table>
   <div class="grid g2">
-    <div class="card tint"><h3>개발 규모</h3><p class="small">병합 PR <strong>72개</strong> (develop 70 + main 릴리스 2) · 작업 커밋 <strong>184개</strong> (병합 커밋 제외) · 모든 PR에 CodeRabbit 자동 리뷰와 빌드·통합 기동 검사</p></div>
+    <div class="card tint"><h3>개발 규모</h3><p class="small">병합 PR <strong>80개</strong> (develop 76 + main 릴리스 4) · 작업 커밋 <strong>200개</strong> (병합 커밋 제외) · 모든 PR에 CodeRabbit 자동 리뷰와 빌드·통합 기동 검사</p></div>
     <div class="card tint"><h3>Git 브랜치 전략</h3><p class="small">기능 브랜치 → Pull Request → 리뷰(팀원 + CodeRabbit) → develop 병합. main·develop에 직접 푸시하지 않고, 배포는 develop → main 릴리스 PR로</p></div>
   </div>
-  <aside class="notes">팀 저장소 GitHub 기록 기준(12/18 오후). PR은 날짜별 병합 시각(KST), 커밋은 develop의 병합 커밋을 뺀 수. 발표 직전에 Day 4 숫자만 다시 셉니다.</aside>
+  <aside class="notes">팀 저장소 GitHub 기록 기준(12/20 최종, #80 릴리스까지). PR은 날짜별 병합 시각(KST), 커밋은 develop의 병합 커밋을 뺀 수.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
   <div class="kicker">주요 도전과제 및 해결</div>
   <h2>파트마다 찾은 문제를 PR로 고쳤습니다</h2>
-  <div class="grid g3">
+  <div class="grid g3 trouble">
     <div class="card"><div class="row" style="margin:0"><span class="chip">Backend</span><span class="chip">Frontend</span></div><h3 style="margin-top:10px">같은 기간 휴가가 두 번 승인됨</h3><p class="small">겹친 신청이 모두 승인돼 연차가 이중 차감</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 서버가 신청·승인 때 다시 검사해 409, 직원 행 잠금(#48) · 화면에서 겹침 미리 안내(#45)</p></div>
     <div class="card"><div class="row" style="margin:0"><span class="chip">Backend</span></div><h3 style="margin-top:10px">병가 기간·정렬 값 검증 누락</h3><p class="small">병가 5일 초과 신청 가능, 잘못된 정렬 값은 500</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 병가 5일 제한(#39), 허용 필드만 정렬·잘못된 값 400, <code>id</code> 보조 정렬(#43)</p></div>
     <div class="card"><div class="row" style="margin:0"><span class="chip">AI · RAG</span></div><h3 style="margin-top:10px">규정 답변에서 조건이 빠짐</h3><p class="small">일수·금액·승인권자를 생략하거나 조항이 섞인 답변</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 조항·FAQ 단위 분할, 유사도 기준 0.35(#34), 생략 금지 프롬프트(#46)</p></div>
     <div class="card"><div class="row" style="margin:0"><span class="chip">AI · Tool</span></div><h3 style="margin-top:10px">내 신청 조회가 틀린 답</h3><p class="small">가장 최근 휴가 신청 내역 선택 오류 및 비품 신청 상태 요약 과정에서 취소 상태 누락 발생</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> Tool 설명에 신청 시각 기준 최신순 정렬, 첫 번째 항목 선택 기준 및 전체 처리 상태 구분 명시(PR #42)</p></div>
     <div class="card"><div class="row" style="margin:0"><span class="chip">Infra</span></div><h3 style="margin-top:10px">배포 환경에서 인증 메일 차단</h3><p class="small">Railway 체험 환경은 외부 SMTP 발송 제한</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 운영 프로필만 Brevo HTTPS API로 발송, 로컬은 Mailpit 유지(#52) · Docker 통합 기동 CI(#47)</p></div>
     <div class="card"><div class="row" style="margin:0"><span class="chip">Frontend</span></div><h3 style="margin-top:10px">화면을 보는 중 토큰 만료</h3><p class="small">Access Token 만료 시 요청 실패, 로그인 화면으로 튕김</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 만료 1분 전 재발급, 동시 실패 요청은 한 번만 재발급 후 재시도(#22)</p></div>
+    <div class="card" style="grid-column:span 2"><div class="row" style="margin:0"><span class="chip">Backend</span><span class="chip ai">RAG</span></div><h3 style="margin-top:10px">삭제한 규정 문서가 다시 등록됨</h3><p class="small">문서 삭제 이전에 요청한 등록 작업이 뒤늦게 처리되면서 삭제된 문서가 다시 등록될 수 있음</p><p class="small" style="margin-top:8px"><span class="chip ok">해결</span> 삭제 이력을 별도 테이블에 저장하고 UUID 기반 버전 검증으로 이전 요청 차단(409 Conflict, #73)</p></div>
   </div>
-  <aside class="notes">카드마다 담당자가 한 마디씩 말하면 협업이 드러납니다. 상아 님(#48·#39·#43), 해을 님(#34·#46), 창현 님(#42), 석준 님(#52·#47), 사빈 님(#45·#22). 시간이 부족하면 위 세 개만.</aside>
+  <aside class="notes">카드마다 담당자가 한 마디씩 말하면 협업이 드러납니다. 상아 님(#48·#39·#43), 해을 님(#34·#46), 창현 님(#42), 석준 님(#52·#47·#73), 사빈 님(#45·#22). 시간이 부족하면 위 세 개만.</aside>
 </section>
 
 <section class="slide" data-section="3. 개발 과정 · AI">
@@ -1042,7 +1056,9 @@
     <div class="card sec"><div class="hd"><div class="icon">2</div><h3>인증</h3></div><ul>
       <li>비밀번호 <strong>BCrypt</strong> 해시, JWT 1시간 + 재발급 토큰 7일</li>
       <li>로그인 실패 이메일 5회·IP 20회(10분) → 10분 차단 <code>429</code></li>
-      <li>인증 코드는 HMAC으로 저장, 10분 유효·5회까지</li></ul></div>
+      <li>이메일 인증 코드 <strong>HMAC-SHA256</strong> 해시 저장, 10분 유효·5회까지</li>
+      <li>Refresh Token <strong>Rotation</strong>으로 재사용 방지, <strong>Token Version</strong> 검증으로 기존 토큰 무효화</li>
+      <li>데모 로그인 IP별 분당 10회, 서버 인스턴스 전체 분당 100회</li></ul></div>
     <div class="card sec"><div class="hd"><div class="icon">3</div><h3>인가 · 소유자 확인</h3></div><ul>
       <li>승인·공지 작성 등 관리자 API는 <code>ADMIN</code>만</li>
       <li>직원 ID는 요청 본문이 아니라 <strong>JWT에서</strong> (<code>CurrentEmployeeId.from()</code>)</li>
@@ -1121,7 +1137,7 @@
       <h3>정량적 성과</h3>
       <table class="perf" style="box-shadow:none">
         <tr><th style="width:34%">항목</th><th>값 (측정 방법)</th></tr>
-        <tr><td>개발</td><td><strong>PR 72개</strong> 병합, 작업 커밋 <strong>184개</strong> (팀 저장소 GitHub 기록, 병합 커밋 제외)</td></tr>
+        <tr><td>개발</td><td><strong>PR 80개</strong> 병합, 작업 커밋 <strong>200개</strong> (팀 저장소 GitHub 기록, 병합 커밋 제외)</td></tr>
         <tr><td>채팅 시나리오 평가</td><td>8/8 통과 (규정 5 · 거절 2 · 업무 외 1, AI 모듈 연동 명세서 7.3)</td></tr>
         <tr><td>RAG 평가</td><td>12/12 통과 (<code>RagIngestSearchTests</code>, 문서 적재 후 topK 4)</td></tr>
         <tr><td>RAG 테스트</td><td>업무 외 질문에 불필요한 문서가 붙는 비율: 임계값 0.3에서 1/4 → 0.35에서 0/4</td></tr>
@@ -1179,7 +1195,7 @@
     <div class="card win"><div class="hd"><div class="icon">3</div><h3>부족한 부분은 스스로</h3></div><p>맡은 일만 하지 않고, 시연 데이터로 직접 써 보며 찾은 문제를 담당자에게 넘기거나 직접 PR로 고쳤습니다.</p><div class="ev"><span class="chip ok">도전과제 6건 해결</span><span class="chip ok">운영 API 테스트 68/68</span></div></div>
     <div class="card win ai-card"><div class="hd"><div class="icon">4</div><h3>수업 코드와 강사님 조언</h3></div><p>수업에서 만든 RAG·Tool·프롬프트 코드를 재사용하고, 강사님의 조언과 다양한 코드 샘플로 방향을 빨리 잡았습니다.</p><div class="ev"><span class="chip ai">RAG</span><span class="chip ai">@Tool</span><span class="chip ai">시스템 프롬프트</span></div></div>
     <div class="card win"><div class="hd"><div class="icon">5</div><h3>요청은 문서로</h3></div><p>필요한 자료나 API는 메시지만 남기지 않고, 요청 내용을 문서로 정리해 담당자에게 전달했습니다.</p><div class="ev"><span class="chip">API 요청 명세</span><span class="chip">설계 문서 <code>docs/</code></span></div></div>
-    <div class="card win"><div class="hd"><div class="icon">6</div><h3>PR과 리뷰에 기록</h3></div><p>어떤 PR에 무엇이 들어가야 하는지 PR 본문과 리뷰 댓글에 남겨, 누가 봐도 변경 이유를 알 수 있게 했습니다.</p><div class="ev"><span class="chip">PR 템플릿</span><span class="chip">팀원 + CodeRabbit 리뷰</span><span class="chip">PR 72개</span></div></div>
+    <div class="card win"><div class="hd"><div class="icon">6</div><h3>PR과 리뷰에 기록</h3></div><p>어떤 PR에 무엇이 들어가야 하는지 PR 본문과 리뷰 댓글에 남겨, 누가 봐도 변경 이유를 알 수 있게 했습니다.</p><div class="ev"><span class="chip">PR 템플릿</span><span class="chip">팀원 + CodeRabbit 리뷰</span><span class="chip">PR 80개</span></div></div>
   </div>
   <div class="card tint" style="padding:14px 22px">
     <p class="small" style="margin:0"><strong>리소스</strong> &nbsp;GitHub Repository · <strong>github.com/AM07Mini2-Team3/AM07_mini2_team3</strong> &nbsp;|&nbsp; 설계·API 명세·테스트 문서는 저장소 <code>docs/</code></p>
